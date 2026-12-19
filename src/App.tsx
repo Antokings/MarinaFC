@@ -1,36 +1,38 @@
-import { Loader } from './components/ui/Loader'
-import { Navbar } from './components/layout/Navbar'
-import { Footer } from './components/layout/Footer'
-import { Hero } from './components/sections/Hero'
-import { About } from './components/sections/About'
-import { Academy } from './components/sections/Academy'
-import { Arena } from './components/sections/Arena'
-import { Facilities } from './components/sections/Facilities'
-import { Tournaments } from './components/sections/Tournaments'
-import { Corporate } from './components/sections/Corporate'
-import { Gallery } from './components/sections/Gallery'
-import { Contact } from './components/sections/Contact'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/layout/Layout'
+import Home from './pages/Home'
+import About from './pages/About'
+import Academy from './pages/Academy'
+import Arena from './pages/Arena'
+import Facilities from './pages/Facilities'
+import Tournaments from './pages/Tournaments'
+import Events from './pages/Events'
+import Gallery from './pages/Gallery'
+import Contact from './pages/Contact'
+import NotFound from './pages/NotFound'
 
+/**
+ * Page registry. Paths must match src/config/routes.ts (which drives nav, SEO, sitemap and
+ * the per-route HTML files generated at build time). Future modules (e.g. /book) are added here
+ * behind their feature flag.
+ */
 export default function App() {
   return (
-    <>
-      <Loader />
-      <a href="#main" className="sr-only z-[100] bg-lime px-4 py-2 font-bold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-        Skip to content
-      </a>
-      <Navbar />
-      <main id="main">
-        <Hero />
-        <About />
-        <Academy />
-        <Arena />
-        <Facilities />
-        <Tournaments />
-        <Corporate />
-        <Gallery />
-        <Contact />
-      </main>
-      <Footer />
-    </>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="about" element={<About />} />
+          <Route path="academy" element={<Academy />} />
+          <Route path="arena" element={<Arena />} />
+          <Route path="facilities" element={<Facilities />} />
+          <Route path="tournaments" element={<Tournaments />} />
+          <Route path="events" element={<Events />} />
+          <Route path="gallery" element={<Gallery />} />
+          <Route path="contact" element={<Contact />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }

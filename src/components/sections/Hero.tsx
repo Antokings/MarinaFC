@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { content } from '../../config/content'
@@ -76,22 +77,22 @@ export function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.35, duration: 0.7 }}
         >
-          <a href={h.primary.href} className="btn-primary">
+          <Link to={h.primary.href} className="btn-primary">
             {h.primary.label}
-          </a>
-          <a href={h.secondary.href} className="btn-ghost">
+          </Link>
+          <Link to={h.secondary.href} className="btn-ghost">
             {h.secondary.label}
-          </a>
+          </Link>
         </motion.div>
       </div>
 
-      <a href="#about" aria-label="Scroll to About" className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition hover:text-lime">
+      <button type="button" onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })} aria-label="Scroll down" className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition hover:text-lime">
         <span className="font-display text-xs font-semibold uppercase tracking-[0.35em]">Scroll</span>
         <span className="relative block h-10 w-6 rounded-full border border-white/40">
           <span className="absolute left-1/2 top-2 h-2 w-[3px] -translate-x-1/2 animate-scrollcue rounded bg-lime" />
         </span>
         <ChevronDown size={16} className="-mt-1" />
-      </a>
+      </button>
     </section>
   )
 }

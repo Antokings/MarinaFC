@@ -2,7 +2,7 @@
 
 Premium, responsive, **informational** website for Marina FC: a football turf, football academy (coming soon), tournaments, spectator gallery, pickleball court and parking.
 
-Built with **React 19 · Vite · TypeScript · Tailwind CSS · Framer Motion · Lucide icons**. It is a fully static site, so it deploys free on GitHub Pages. No backend, database, login, booking or payments exist in Version 1 by design.
+Built with **React 19 · React Router · Vite · TypeScript · Tailwind CSS · Framer Motion · Lucide icons**. It is a **multi-page site** (Home, About, Academy, Arena, Facilities, Tournaments, Events, Gallery, Contact). It is a fully static site, so it deploys free on GitHub Pages. No backend, database, login, booking or payments exist in Version 1 by design.
 
 ---
 
@@ -29,8 +29,9 @@ The dev and preview URLs include the repository name (`/marina-fc/`) because the
 | `content.ts` | Headings and paragraphs for every section |
 | `sports.ts` | Academy areas, football/pickleball highlights, **facilities (with `confirmed` flag)**, competitions, corporate ideas, footer offerings |
 | `gallery.ts` | Gallery images, categories, captions, placeholder vs real flag |
-| `navigation.ts` | Header/footer navigation |
-| `seo.ts` | Page title, description, keywords, social-share image, sitemap sections |
+| `routes.ts` | **Every page**: path, nav label, SEO title and description (drives router, nav, sitemap and per-page HTML) |
+| `navigation.ts` | Header/footer navigation (derived from `routes.ts`) |
+| `seo.ts` | Site-wide keywords and social-share image |
 | `deploy.ts` | Repository name, GitHub username, custom domain |
 | `features.ts` | Feature flags for future versions 2–5 |
 
@@ -63,22 +64,36 @@ Anything not yet supplied is `null` in `contact.ts`. The site then shows a clear
 
 All assets are referenced through `asset()` (`src/lib/asset.ts`) or Vite's base URL, so images and fonts load correctly under the sub-path. Fonts are self-hosted via Fontsource (no external requests).
 
-## 4. Project structure
+## 4. Pages, routing and project structure
+
+| URL | Page |
+|---|---|
+| `/` | Home: hero, about teaser, links to every page, gallery preview |
+| `/about` | About Marina FC |
+| `/academy` | Football academy (coming soon) |
+| `/arena` | Football arena + pickleball court (`/arena#pickleball` jumps to the court) |
+| `/facilities` | Confirmed facilities |
+| `/tournaments` | Tournaments & competitions |
+| `/events` | Corporate & private events |
+| `/gallery` | Filterable gallery with lightbox |
+| `/contact` | Contact details and map placeholder |
+
+**GitHub Pages and multiple pages:** Pages has no server-side routing, so the build writes a real `index.html` for every route (e.g. `dist/academy/index.html`) with its own title, description, canonical and Open Graph tags (HTTP 200, indexable). Unknown URLs fall back to `404.html`, which shows the in-app "Offside" page. Links inside the site use client-side navigation, so page changes are instant.
+
+**Adding a page:** add an entry to `src/config/routes.ts`, create `src/pages/<Name>.tsx`, and add a `<Route>` in `src/App.tsx`. The nav, sitemap and static HTML pick it up automatically.
 
 ```
 src/
   config/            # every editable detail (see table above)
+  pages/             # one file per route
   components/
-    layout/          # Navbar, Footer
-    sections/        # Hero, About, Academy, Arena, Facilities, Tournaments, Corporate, Gallery, Contact
-    ui/              # Logo, Loader, Reveal, SectionHeading, Lightbox, SocialIcons, Placeholder tag
-  hooks/             # useScrollSpy
-  lib/               # asset() path helper
+    layout/          # Layout (shell, scroll + SEO handling), Navbar, Footer
+    sections/        # Hero, About, Academy, Arena, Facilities, Tournaments, Corporate, Gallery, Contact, ExploreGrid, ...
+    ui/              # Logo, Loader, PageBanner, Reveal, SectionHeading, Lightbox, SocialIcons, Placeholder tag
+  hooks/ lib/        # helpers
   features/          # future modules live here (see features/README.md)
-scripts/
-  generate-art.mjs   # builds placeholder SVG artwork
-  check-dist.mjs     # post-build verification
-public/              # favicon, og-image, placeholder images (sitemap.xml/robots.txt are generated at build)
+scripts/             # generate-art.mjs (placeholder SVGs), check-dist.mjs (post-build verification)
+public/              # favicon, og-image, placeholder images
 ```
 
 ## 5. Future-ready architecture
@@ -90,12 +105,12 @@ public/              # favicon, og-image, placeholder images (sitemap.xml/robots
 - **Version 4** `tournamentHub`: team registration, fixtures, leaderboards, results, player profiles
 - **Version 5** `business`: corporate enquiries, memberships, payments, admin dashboard, CRM, campaigns
 
-Navigation, sections and CTAs read these flags, and each module gets its own folder in `src/features/`. See `src/features/README.md` for how to switch one on without redesigning the site.
+Navigation, pages and CTAs read these flags, and each module gets its own folder in `src/features/`. See `src/features/README.md` for how to switch one on without redesigning the site.
 
 ## 6. SEO, accessibility and performance
 
 - Per-page title, meta description, keywords, canonical, Open Graph and Twitter tags, injected from `seo.ts` at build.
-- `sitemap.xml` and `robots.txt` generated at build from the deploy URL.
+- `sitemap.xml` (all 9 pages) and `robots.txt` generated at build from the deploy URL; each page has its own static HTML, unique title and canonical.
 - Structured data (`SportsActivityLocation`) containing **only verified fields**: phone, email and address are added automatically once configured, never invented.
 - Semantic landmarks, skip link, descriptive alt text, keyboard-accessible menu and lightbox (Esc / ← →), visible focus states.
 - `prefers-reduced-motion` is respected (Framer Motion `reducedMotion="user"` plus a CSS override). Animations use transform/opacity only.

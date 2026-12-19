@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
 import { SocialIcons } from '../ui/SocialIcons'
 import { brand } from '../../config/brand'
@@ -28,7 +29,7 @@ export function Footer() {
           <ul className="space-y-3">
             {visibleNav.map((n) => (
               <li key={n.id}>
-                <a href={n.href} className={link}>{n.label}</a>
+                <Link to={n.href} className={link}>{n.label}</Link>
               </li>
             ))}
           </ul>
@@ -39,7 +40,7 @@ export function Footer() {
           <ul className="space-y-3">
             {offerings.map((o) => (
               <li key={o.label}>
-                <a href={o.href} className={link}>{o.label}</a>
+                <Link to={o.href} className={link}>{o.label}</Link>
                 {o.soon && soon}
               </li>
             ))}

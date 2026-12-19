@@ -1,9 +1,11 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { content } from '../../config/content'
 import { sectionImages } from '../../config/gallery'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
-export function About() {
+export function About({ compact = false }: { compact?: boolean }) {
   const a = content.about
   return (
     <section id="about" className="section-pad relative" aria-labelledby="about-title">
@@ -11,12 +13,19 @@ export function About() {
         <div>
           <SectionHeading eyebrow={a.eyebrow} title={a.heading} id="about-title" />
           <div className="mt-8 space-y-5 text-lg leading-relaxed text-mist">
-            {a.paragraphs.map((p, i) => (
+            {(compact ? a.paragraphs.slice(0, 2) : a.paragraphs).map((p, i) => (
               <Reveal key={i} delay={0.08 * i}>
                 <p>{p}</p>
               </Reveal>
             ))}
           </div>
+          {compact && (
+            <Reveal className="mt-8">
+              <Link to="/about" className="btn-ghost">
+                More about Marina FC <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </Reveal>
+          )}
         </div>
 
         <Reveal className="relative">
@@ -32,6 +41,7 @@ export function About() {
         </Reveal>
       </div>
 
+      {!compact && (
       <div className="container-x mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {a.pillars.map((p, i) => (
           <Reveal key={p.title} delay={0.07 * i} className="card card-hover p-6">
@@ -41,6 +51,7 @@ export function About() {
           </Reveal>
         ))}
       </div>
+      )}
     </section>
   )
 }

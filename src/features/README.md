@@ -17,7 +17,7 @@ component. To switch one on:
 1. Build the module in its folder.
 2. Set `enabled: true` for it in `src/config/features.ts`.
 3. Uncomment / add its entry in `src/config/navigation.ts`.
-4. Swap the matching "coming soon" state in the relevant section for the live CTA.
+4. Add a page for it (route + `src/pages/`) and swap the matching "coming soon" state for the live CTA.
 
 Backend services (auth, database, payments) are intentionally absent in Version 1; add them as
 separate services and talk to them through a thin API client inside the module.

@@ -27,20 +27,41 @@ ok(`${refs.length} index.html asset references resolve under ${base}`)
 
 const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'))
 const js = assets.map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n')
-if (/localhost|127\.0\.0\.1/.test(js)) fail('bundle contains a localhost reference')
+// (react-router uses a bare http://localhost internally as a URL-parsing base; only ports / loopback IPs are ours)
+if (/localhost:\d+|127\.0\.0\.1/.test(js)) fail('bundle contains a localhost reference')
 else ok('no localhost references in bundle')
 
 const imgs = new Set([...js.matchAll(/images\/(?:placeholders|marina)\/[\w.-]+\.(?:svg|png|jpe?g|webp)/g)].map((m) => m[0]))
 for (const i of imgs) if (!existsSync(join(dist, i))) fail(`image missing in dist: ${i}`)
 ok(`${imgs.size} images referenced in bundle exist`)
 
-// Anchors: compare every "#target" used in src/ with the section ids declared in src/
+// Routes: every page must have its own static HTML with its own title, plus a 404 fallback
+const routesSrc = readFileSync(join(root, 'src/config/routes.ts'), 'utf8')
+const routePaths = [...routesSrc.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1])
+const titles = new Set()
+for (const rp of routePaths) {
+  const file = join(dist, rp === '/' ? 'index.html' : join(rp.slice(1), 'index.html'))
+  if (!existsSync(file)) { fail(`no static HTML for route ${rp}`); continue }
+  const h = readFileSync(file, 'utf8')
+  const title = h.match(/<title>([^<]*)<\/title>/)?.[1]
+  if (!title) fail(`route ${rp}: missing <title>`)
+  else if (titles.has(title)) fail(`route ${rp}: duplicate <title> "${title}"`)
+  titles.add(title)
+  if (!/rel="canonical"/.test(h)) fail(`route ${rp}: missing canonical`)
+  if ((h.match(/<script type="module"/g) || []).length !== 1 || !/rel="stylesheet"/.test(h)) fail(`route ${rp}: bundle tags missing`)
+}
+ok(`${routePaths.length} routes have their own HTML with unique titles`)
+existsSync(join(dist, '404.html')) ? ok('404.html present') : fail('404.html missing')
+const sm = readFileSync(join(dist, 'sitemap.xml'), 'utf8')
+if ((sm.match(/<loc>/g) || []).length !== routePaths.length) fail('sitemap does not list every route')
+else ok('sitemap lists every route')
+
+// Internal links used in src/ must point at real routes (anchors after # are ignored)
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]))
-const src = walk(join(root, 'src')).filter((f) => /\.(tsx?|ts)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n')
-const anchors = new Set([...src.matchAll(/["'`]#([a-z-]+)["'`]/g)].map((m) => m[1]))
-const ids = new Set([...src.matchAll(/\bid[=:]\s*["'{]+([a-z-]+)["'}]/g)].map((m) => m[1]))
-for (const a of anchors) if (a !== 'top' && a !== 'main' && !ids.has(a)) fail(`anchor #${a} has no matching id`)
-ok(`${anchors.size} internal anchors checked against section ids`)
+const src = walk(join(root, 'src')).filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '')).join('\n')
+const links = new Set([...src.matchAll(/(?:\bto=|\bhref:\s*|\bto:\s*|\bhref=)\{?["'`](\/[a-z-]*)(?:#[a-z-]+)?["'`]/g)].map((m) => m[1]))
+for (const l of links) if (!routePaths.includes(l)) fail(`internal link ${l} does not match any route`)
+ok(`${links.size} internal page links checked`)
 
 for (const f of ['sitemap.xml', 'robots.txt', 'og-image.png', 'favicon.svg']) existsSync(join(dist, f)) ? ok(`${f} present`) : fail(`${f} missing`)
 process.exit(errors ? 1 : 0)

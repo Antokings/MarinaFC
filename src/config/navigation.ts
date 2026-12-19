@@ -1,4 +1,5 @@
 import { features } from './features'
+import { routes } from './routes'
 
 export interface NavItem {
   id: string
@@ -8,18 +9,11 @@ export interface NavItem {
   feature?: keyof typeof features
 }
 
-/** Main navigation. Section ids must match the `id` on each section component. */
+/** Main navigation, derived from src/config/routes.ts (entries with nav: true). */
 export const navItems: NavItem[] = [
-  { id: 'about', label: 'About', href: '#about' },
-  { id: 'academy', label: 'Academy', href: '#academy' },
-  { id: 'arena', label: 'Arena', href: '#arena' },
-  { id: 'facilities', label: 'Facilities', href: '#facilities' },
-  { id: 'tournaments', label: 'Tournaments', href: '#tournaments' },
-  { id: 'corporate', label: 'Events', href: '#corporate' },
-  { id: 'gallery', label: 'Gallery', href: '#gallery' },
-  { id: 'contact', label: 'Contact', href: '#contact' },
+  ...routes.filter((r) => r.nav).map((r) => ({ id: r.id, label: r.label, href: r.path })),
   // Future versions plug in here – hidden until the feature flag is switched on:
-  // { id: 'booking', label: 'Book', href: '#/book', feature: 'booking' },
+  // { id: 'booking', label: 'Book', href: '/book', feature: 'booking' },
 ]
 
 export const visibleNav = navItems.filter((n) => !n.feature || features[n.feature].enabled)
