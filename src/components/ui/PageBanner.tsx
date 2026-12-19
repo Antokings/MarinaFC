@@ -2,16 +2,17 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { KickText } from '../fx/KickText'
 import { BallField } from '../fx/BallField'
+import type { SceneName } from '../fx/scenes'
 
 /** Top banner for inner pages: breadcrumb, large page title (the page's single <h1>) and a subtle visual. */
-export function PageBanner({ title, kicker, image, imageAlt = '' }: { title: string; kicker: string; image: string; imageAlt?: string }) {
+export function PageBanner({ title, kicker, image, imageAlt = '', scene = 'free' }: { title: string; kicker: string; image: string; imageAlt?: string; scene?: SceneName }) {
   return (
-    <header className="relative isolate overflow-hidden border-b border-white/10 pb-14 pt-36 sm:pb-20 sm:pt-44">
+    <header className="relative isolate overflow-hidden border-b border-white/10 pb-52 pt-36 sm:pb-20 sm:pt-44">
       <img src={image} alt={imageAlt} aria-hidden={imageAlt ? undefined : true} width={1200} height={800} className="absolute inset-0 -z-20 h-full w-full object-cover opacity-50" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/40" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/50" />
       <div className="pitch-lines absolute inset-0 -z-10 opacity-30" />
-      <BallField className="absolute inset-0 -z-10" />
+      <BallField scene={scene} className="absolute inset-0 -z-10" />
       <div className="container-x pointer-events-none">
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-[0.22em] text-mist">
           <Link to="/" className="pointer-events-auto transition hover:text-lime">Home</Link>

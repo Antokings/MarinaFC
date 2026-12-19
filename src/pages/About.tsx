@@ -7,7 +7,7 @@ import { sectionImages } from '../config/gallery'
 export default function AboutPage() {
   return (
     <>
-      <PageBanner title="About" kicker="A football-first destination for play, development, competition and community." image={sectionImages.about} />
+      <PageBanner title="About" kicker="A football-first destination for play, development, competition and community." image={sectionImages.about} scene="juggle" />
       <About />
       <PlayTrainCompete />
       <CtaBand />
