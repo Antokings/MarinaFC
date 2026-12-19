@@ -84,6 +84,22 @@
   .chip {
     @apply inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-4 py-1.5 font-display text-xs font-bold uppercase tracking-[0.22em] text-lime;
   }
+  .tilt {
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s;
+  }
+  .tilt::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(183, 242, 58, 0.22), transparent 70%);
+  }
+  .tilt:hover::after {
+    opacity: 1;
+  }
   .pitch-lines {
     background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
+import { ScrollProgress } from '../fx/ScrollProgress'
 import { Loader } from '../ui/Loader'
 import { routeByPath } from '../../config/routes'
 
@@ -44,6 +45,7 @@ export function Layout() {
   return (
     <>
       <Loader />
+      <ScrollProgress />
       <a href="#main" className="sr-only z-[100] bg-lime px-4 py-2 font-bold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>

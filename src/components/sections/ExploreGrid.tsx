@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
+import { TiltCard } from '../fx/TiltCard'
 import { asset } from '../../lib/asset'
 
 const cards: { to: string; title: string; text: string; image: string; tag?: string; wide?: boolean }[] = [
@@ -21,7 +22,7 @@ export function ExploreGrid() {
         <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {cards.map((c, i) => (
             <Reveal as="li" key={c.to} delay={0.06 * i} className={`list-none ${i === 0 ? 'lg:col-span-4' : 'lg:col-span-2'} ${i === 0 ? 'sm:col-span-2' : ''}`}>
-              <Link to={c.to} className="group card card-hover relative block h-full min-h-[280px] p-0">
+              <TiltCard as={Link} to={c.to} className="group card card-hover relative block h-full min-h-[280px] p-0">
                 <img src={c.image} alt="" aria-hidden="true" width={1200} height={800} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-700 group-hover:scale-110 group-hover:opacity-90" />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/10" />
                 <div className="relative flex h-full min-h-[280px] flex-col justify-end p-7">
@@ -34,7 +35,7 @@ export function ExploreGrid() {
                   </div>
                   <p className="mt-2 max-w-md text-sm text-white/75">{c.text}</p>
                 </div>
-              </Link>
+              </TiltCard>
             </Reveal>
           ))}
         </ul>

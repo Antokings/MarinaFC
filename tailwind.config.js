@@ -20,12 +20,14 @@ export default {
       keyframes: {
         floaty: { '0%,100%': { transform: 'translateY(0) rotate(0)' }, '50%': { transform: 'translateY(-14px) rotate(8deg)' } },
         scrollcue: { '0%': { transform: 'translateY(0)', opacity: '0' }, '30%': { opacity: '1' }, '100%': { transform: 'translateY(14px)', opacity: '0' } },
+        marquee: { to: { transform: 'translateX(-50%)' } },
         pulseglow: { '0%,100%': { opacity: '.5' }, '50%': { opacity: '.9' } },
       },
       animation: {
         floaty: 'floaty 7s ease-in-out infinite',
         scrollcue: 'scrollcue 1.8s ease-in-out infinite',
         pulseglow: 'pulseglow 5s ease-in-out infinite',
+        marquee: 'marquee 38s linear infinite',
       },
     },
   },
