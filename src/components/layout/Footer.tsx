@@ -60,7 +60,7 @@ export function Footer() {
       <div className="relative border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-2 py-6 text-sm text-mist sm:flex-row">
           <p>© {new Date().getFullYear()} {brand.copyrightHolder}. All rights reserved.</p>
-          <p>Informational website · Booking & registrations coming in future updates.</p>
+          <p>Online slot booking for the football turf and pickleball court.</p>
         </div>
       </div>
     </footer>

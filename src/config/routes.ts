@@ -13,6 +13,8 @@ export interface RouteDef {
   description: string
   /** Show in the main navigation. */
   nav: boolean
+  /** Keep out of search engines and the sitemap (e.g. the admin dashboard). */
+  noindex?: boolean
 }
 
 export const routes: RouteDef[] = [
@@ -82,12 +84,29 @@ export const routes: RouteDef[] = [
     description: 'Football, coaching, tournaments, pickleball and arena visuals from Marina FC.',
   },
   {
+    id: 'book',
+    path: '/book',
+    label: 'Book Your Slot',
+    nav: false,
+    title: 'Book Your Slot | Football Turf & Pickleball | Marina FC',
+    description: 'Book the Marina FC football turf (₹2,400 per hour) or reserve the pickleball court online. Live availability, instant confirmation.',
+  },
+  {
     id: 'contact',
     path: '/contact',
     label: 'Contact',
     nav: true,
     title: 'Contact Marina FC',
     description: 'Get in touch with Marina FC. Contact details will be published here as soon as they are confirmed.',
+  },
+  {
+    id: 'admin',
+    path: '/admin',
+    label: 'Admin',
+    nav: false,
+    noindex: true,
+    title: 'Admin | Marina FC',
+    description: 'Marina FC booking administration.',
   },
 ]
 

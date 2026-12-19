@@ -1,6 +1,7 @@
 import { content } from '../../config/content'
 import { footballHighlights, pickleballFacts } from '../../config/sports'
 import { sectionImages } from '../../config/gallery'
+import { Link } from 'react-router-dom'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -21,6 +22,7 @@ export function Arena() {
             <p className="eyebrow">{a.football.eyebrow}</p>
             <h3 className="display text-5xl sm:text-7xl">{a.football.heading}</h3>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">{a.football.text}</p>
+            <Link to="/book?sport=football" className="btn-primary mt-8">Book the football turf</Link>
           </Reveal>
           <ul className="grid gap-3 sm:grid-cols-2">
             {footballHighlights.map(({ title, text, icon: Icon }, i) => (
@@ -60,7 +62,10 @@ export function Arena() {
                 </li>
               ))}
             </ul>
-            <p className="mt-8 chip">Dedicated court</p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <p className="chip">Dedicated court</p>
+              <Link to="/book?sport=pickleball" className="btn-primary">Book the pickleball court</Link>
+            </div>
           </Reveal>
         </div>
       </div>

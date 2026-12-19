@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import Home from './pages/Home'
@@ -10,6 +11,11 @@ import Events from './pages/Events'
 import Gallery from './pages/Gallery'
 import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
+
+// Booking + admin are code-split: visitors who only read the site never download the booking code.
+const Book = lazy(() => import('./pages/Book'))
+const Admin = lazy(() => import('./pages/Admin'))
+const Fallback = () => <div className="grid min-h-[60vh] place-items-center text-mist">Loading…</div>
 
 /**
  * Page registry. Paths must match src/config/routes.ts (which drives nav, SEO, sitemap and
@@ -30,6 +36,8 @@ export default function App() {
           <Route path="events" element={<Events />} />
           <Route path="gallery" element={<Gallery />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="book" element={<Suspense fallback={<Fallback />}><Book /></Suspense>} />
+          <Route path="admin" element={<Suspense fallback={<Fallback />}><Admin /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

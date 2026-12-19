@@ -4,8 +4,8 @@ export const content = {
     eyebrow: 'Football · Training · Competition · Community',
     lines: ['MORE THAN A GAME.', "IT'S A MOVEMENT."],
     sub: 'A home for football, competition, training and community.',
-    primary: { label: 'EXPLORE OUR ARENA', href: '/arena' },
-    secondary: { label: 'DISCOVER FOOTBALL ACADEMY', href: '/academy' },
+    primary: { label: 'BOOK YOUR SLOT', href: '/book' },
+    secondary: { label: 'EXPLORE OUR ARENA', href: '/arena' },
   },
   about: {
     eyebrow: 'About Marina FC',

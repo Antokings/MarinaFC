@@ -37,7 +37,9 @@ ok(`${imgs.size} images referenced in bundle exist`)
 
 // Routes: every page must have its own static HTML with its own title, plus a 404 fallback
 const routesSrc = readFileSync(join(root, 'src/config/routes.ts'), 'utf8')
-const routePaths = [...routesSrc.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1])
+const routeBlocks = [...routesSrc.matchAll(/path:\s*'([^']+)'([\s\S]*?)\n  \}/g)]
+const routePaths = routeBlocks.map((m) => m[1])
+const indexable = routeBlocks.filter((m) => !/noindex:\s*true/.test(m[2])).map((m) => m[1])
 const titles = new Set()
 for (const rp of routePaths) {
   const file = join(dist, rp === '/' ? 'index.html' : join(rp.slice(1), 'index.html'))
@@ -47,13 +49,13 @@ for (const rp of routePaths) {
   if (!title) fail(`route ${rp}: missing <title>`)
   else if (titles.has(title)) fail(`route ${rp}: duplicate <title> "${title}"`)
   titles.add(title)
-  if (!/rel="canonical"/.test(h)) fail(`route ${rp}: missing canonical`)
+  if (!/rel="canonical"/.test(h) && !/noindex/.test(h)) fail(`route ${rp}: missing canonical`)
   if ((h.match(/<script type="module"/g) || []).length !== 1 || !/rel="stylesheet"/.test(h)) fail(`route ${rp}: bundle tags missing`)
 }
 ok(`${routePaths.length} routes have their own HTML with unique titles`)
 existsSync(join(dist, '404.html')) ? ok('404.html present') : fail('404.html missing')
 const sm = readFileSync(join(dist, 'sitemap.xml'), 'utf8')
-if ((sm.match(/<loc>/g) || []).length !== routePaths.length) fail('sitemap does not list every route')
+if ((sm.match(/<loc>/g) || []).length !== indexable.length) fail('sitemap does not list every indexable route')
 else ok('sitemap lists every route')
 
 // Internal links used in src/ must point at real routes (anchors after # are ignored)

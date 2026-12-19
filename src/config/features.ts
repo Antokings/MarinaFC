@@ -17,7 +17,7 @@ export interface FeatureFlag {
 
 export const features = {
   booking: {
-    enabled: false,
+    enabled: true,
     version: 2,
     title: 'Online booking',
     scope: ['Football turf booking', 'Pickleball court booking', 'Available slot calendar', 'Booking confirmation', 'WhatsApp notifications'],

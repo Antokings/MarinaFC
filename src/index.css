@@ -100,9 +100,30 @@
   .tilt:hover::after {
     opacity: 1;
   }
+  .field {
+    @apply mt-1.5 w-full rounded-xl border border-white/15 bg-ink/70 px-4 py-3 text-base text-white placeholder:text-white/30 transition focus:border-lime focus:outline-none focus:ring-2 focus:ring-lime/30 aria-[invalid=true]:border-red-400;
+  }
+  .label {
+    @apply font-display text-sm font-semibold uppercase tracking-[0.16em] text-mist;
+  }
+  .err {
+    @apply mt-1 block text-sm text-red-300;
+  }
   .pitch-lines {
     background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
     background-size: 64px 64px;
   }
+}
+
+/* ---- printing the booking confirmation ---- */
+.print-sheet { display: none; }
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  body > #root > *:not(main), header, footer, nav, .print-hide, canvas { display: none !important; }
+  main > *:not(section), main section > *:not(.container-x) { display: none !important; }
+  .print-sheet { display: block !important; color: #000; font-family: Calibri, Arial, sans-serif; padding: 24px; }
+  .print-sheet h1 { font-size: 22px; margin-bottom: 16px; }
+  .print-sheet th { text-align: left; width: 160px; padding: 6px 8px; border-bottom: 1px solid #ccc; }
+  .print-sheet td { padding: 6px 8px; border-bottom: 1px solid #ccc; }
 }

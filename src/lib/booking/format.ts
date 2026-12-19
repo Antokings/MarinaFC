@@ -1,0 +1,33 @@
+export const inr = (n: number) => (n === 0 ? 'FREE' : `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
+
+/** '16:00' -> '4:00 PM' */
+export function t12(hhmm: string): string {
+  const [h, m] = hhmm.slice(0, 5).split(':').map(Number)
+  const ap = h >= 12 ? 'PM' : 'AM'
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ap}`
+}
+
+/** Today's date in India (the venue's time zone), as YYYY-MM-DD. */
+export function istToday(): string {
+  return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
+}
+
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+export function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
+export const addMinutes = (hhmm: string, mins: number) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  const t = h * 60 + m + mins
+  return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+
+export const duration = (mins: number) => (mins % 60 === 0 ? `${mins / 60} hour${mins === 60 ? '' : 's'}` : `${mins} minutes`)
+export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
+export const sportName = (s: string) => (s === 'football' ? 'Football Turf' : 'Pickleball Court')

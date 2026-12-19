@@ -78,6 +78,7 @@ function seoPlugin(): Plugin {
     generateBundle() {
       const today = new Date().toISOString().slice(0, 10)
       const urls = routes
+        .filter((r) => !r.noindex)
         .map((r) => `  <url><loc>${pageUrl(r)}</loc><lastmod>${today}</lastmod><priority>${r.path === '/' ? '1.0' : '0.8'}</priority></url>`)
         .join('\n')
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` })
@@ -92,7 +93,7 @@ function seoPlugin(): Plugin {
       for (const r of routes.slice(1)) {
         const out = join(dir, r.path.slice(1))
         mkdirSync(out, { recursive: true })
-        writeFileSync(join(out, 'index.html'), swap(r.title, r.description, pageUrl(r)))
+        writeFileSync(join(out, 'index.html'), swap(r.title, r.description, pageUrl(r), !!r.noindex))
       }
       // 404.html: unknown URLs render the in-app "page not found" screen
       writeFileSync(join(dir, '404.html'), swap('Page not found | Marina FC', 'This page could not be found.', siteUrl, true))

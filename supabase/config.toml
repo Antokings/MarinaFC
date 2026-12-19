@@ -1,0 +1,12 @@
+# Supabase CLI config (only the parts this project needs). Create a project, then:  supabase link --project-ref <ref>
+project_id = "marina-fc"
+
+[functions.create-booking]
+verify_jwt = true
+
+[functions.verify-payment]
+verify_jwt = true
+
+# Razorpay calls this server-to-server and signs the body itself; it cannot send a Supabase JWT.
+[functions.razorpay-webhook]
+verify_jwt = false
