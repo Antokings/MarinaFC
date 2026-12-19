@@ -1,0 +1,92 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+@import '@fontsource/barlow-condensed/800.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: #101312;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ink font-sans text-white antialiased;
+    overflow-x: hidden;
+  }
+  section[id],
+  div[id] {
+    scroll-margin-top: 76px;
+  }
+  ::selection {
+    background: #b7f23a;
+    color: #101312;
+  }
+  :focus-visible {
+    outline: 2px solid #b7f23a;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
+  }
+  .section-pad {
+    @apply py-20 sm:py-28;
+  }
+  .display {
+    @apply font-display font-bold uppercase leading-[0.92] tracking-tight;
+  }
+  .eyebrow {
+    @apply mb-4 inline-flex items-center gap-3 font-display text-sm font-semibold uppercase tracking-[0.28em] text-lime;
+  }
+  .eyebrow::before {
+    content: '';
+    @apply h-[2px] w-8 bg-lime;
+  }
+  .h-section {
+    @apply display text-[2.6rem] sm:text-6xl lg:text-7xl;
+  }
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2 px-7 py-4 font-display text-base font-bold uppercase tracking-[0.14em] transition duration-300 will-change-transform;
+  }
+  .btn-primary {
+    @apply btn bg-lime text-ink hover:-translate-y-0.5 hover:bg-lime-soft hover:shadow-glow;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+  .btn-ghost {
+    @apply btn border border-white/30 text-white hover:-translate-y-0.5 hover:border-lime hover:text-lime;
+  }
+  .card {
+    @apply relative overflow-hidden rounded-2xl border border-white/10 bg-graphite transition duration-300;
+  }
+  .card-hover {
+    @apply hover:-translate-y-1.5 hover:border-lime/50 hover:shadow-glow;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-4 py-1.5 font-display text-xs font-bold uppercase tracking-[0.22em] text-lime;
+  }
+  .pitch-lines {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+}

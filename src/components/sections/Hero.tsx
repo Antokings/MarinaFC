@@ -1,0 +1,97 @@
+import { motion } from 'framer-motion'
+import { ChevronDown } from 'lucide-react'
+import { content } from '../../config/content'
+import { sectionImages } from '../../config/gallery'
+import { brand } from '../../config/brand'
+
+/** Outlined football used as subtle floating decoration. */
+function BallOutline({ className = '', size = 120 }: { className?: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.500">
+      <circle cx="50" cy="50" r="46" />
+      <path d="m50 32 15 11-5.700 17.500H40.700L35 43z" />
+      <path d="M50 32V10M65 43l21-7M60.300 60.500 73 78M40.700 60.500 27 78M35 43l-21-7" />
+    </svg>
+  )
+}
+
+export function Hero() {
+  const h = content.hero
+  return (
+    <section id="top" className="relative isolate flex min-h-[100svh] items-center overflow-hidden" aria-labelledby="hero-title">
+      <img
+        src={sectionImages.hero}
+        alt="Illustration of a floodlit football stadium at night"
+        width={1920}
+        height={1080}
+        // @ts-expect-error fetchpriority is valid HTML but not yet in React's types
+        fetchpriority="high"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_70%]"
+      />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/30" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/60" />
+      <div className="pitch-lines absolute inset-0 -z-10 opacity-40 [mask-image:linear-gradient(to_bottom,transparent,black_40%,transparent)]" />
+
+      <BallOutline className="absolute right-[8%] top-[22%] hidden animate-floaty text-lime/25 md:block" size={150} />
+      <BallOutline className="absolute right-[24%] top-[58%] hidden animate-floaty text-white/10 [animation-delay:-3s] md:block" size={70} />
+      <div className="absolute -right-24 top-1/3 -z-10 h-96 w-96 animate-pulseglow rounded-full bg-lime/20 blur-[110px]" aria-hidden="true" />
+
+      <div className="container-x pb-24 pt-32">
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.7, duration: 0.6 }}
+          className="eyebrow"
+        >
+          {brand.name} · {h.eyebrow}
+        </motion.p>
+
+        <h1 id="hero-title" className="display text-[3.2rem] leading-[0.9] sm:text-7xl lg:text-[8.2rem]">
+          {h.lines.map((line, i) => (
+            <span key={line} className="block overflow-hidden pb-1">
+              <motion.span
+                className={`block ${i === 1 ? 'text-lime' : ''}`}
+                initial={{ y: '110%' }}
+                animate={{ y: 0 }}
+                transition={{ delay: 0.8 + i * 0.15, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {line}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+
+        <motion.p
+          className="mt-7 max-w-xl text-lg text-white/80 sm:text-xl"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.2, duration: 0.7 }}
+        >
+          {h.sub}
+        </motion.p>
+
+        <motion.div
+          className="mt-10 flex flex-col gap-4 sm:flex-row"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.35, duration: 0.7 }}
+        >
+          <a href={h.primary.href} className="btn-primary">
+            {h.primary.label}
+          </a>
+          <a href={h.secondary.href} className="btn-ghost">
+            {h.secondary.label}
+          </a>
+        </motion.div>
+      </div>
+
+      <a href="#about" aria-label="Scroll to About" className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition hover:text-lime">
+        <span className="font-display text-xs font-semibold uppercase tracking-[0.35em]">Scroll</span>
+        <span className="relative block h-10 w-6 rounded-full border border-white/40">
+          <span className="absolute left-1/2 top-2 h-2 w-[3px] -translate-x-1/2 animate-scrollcue rounded bg-lime" />
+        </span>
+        <ChevronDown size={16} className="-mt-1" />
+      </a>
+    </section>
+  )
+}

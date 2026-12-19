@@ -1,0 +1,69 @@
+import { content } from '../../config/content'
+import { footballHighlights, pickleballFacts } from '../../config/sports'
+import { sectionImages } from '../../config/gallery'
+import { Reveal } from '../ui/Reveal'
+import { SectionHeading } from '../ui/SectionHeading'
+
+export function Arena() {
+  const a = content.arena
+  return (
+    <section id="arena" className="section-pad" aria-labelledby="arena-title">
+      <div className="container-x">
+        <SectionHeading eyebrow={a.eyebrow} title={a.heading} id="arena-title" />
+      </div>
+
+      {/* A · FOOTBALL – stadium identity: full-bleed, immersive */}
+      <div id="football-arena" className="relative mt-14 isolate overflow-hidden border-y border-white/10">
+        <img src={sectionImages.football} alt="Illustration of a floodlit football pitch" width={1200} height={800} loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/90 to-ink/40" />
+        <div className="container-x grid gap-12 py-16 sm:py-24 lg:grid-cols-[1fr_1.1fr]">
+          <Reveal>
+            <p className="eyebrow">{a.football.eyebrow}</p>
+            <h3 className="display text-5xl sm:text-7xl">{a.football.heading}</h3>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">{a.football.text}</p>
+          </Reveal>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {footballHighlights.map(({ title, text, icon: Icon }, i) => (
+              <Reveal as="li" key={title} delay={0.06 * i} className={`list-none rounded-xl border border-white/10 bg-ink/70 p-5 backdrop-blur transition hover:border-lime/60 ${i === 0 ? 'sm:col-span-2' : ''}`}>
+                <div className="flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-lime text-ink">
+                    <Icon size={22} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h4 className="font-display text-xl font-bold uppercase tracking-wide">{title}</h4>
+                    <p className="mt-1 text-sm leading-relaxed text-mist">{text}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* B · PICKLEBALL – its own identity: court-first, lighter teal, split layout */}
+      <div id="pickleball" className="container-x mt-20">
+        <div className="grid overflow-hidden rounded-3xl border border-lime/30 bg-gradient-to-br from-pine to-graphite lg:grid-cols-2">
+          <Reveal className="relative order-2 min-h-[320px] lg:order-1">
+            <img src={sectionImages.pickleball} alt="Top-down illustration of a pickleball court with kitchen zones and net" width={1200} height={800} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <span className="absolute left-4 top-4 chip bg-ink/70 backdrop-blur">Placeholder visual</span>
+          </Reveal>
+          <Reveal className="order-1 p-8 sm:p-12 lg:order-2">
+            <p className="eyebrow">{a.pickleball.eyebrow}</p>
+            <h3 className="display text-5xl sm:text-6xl">{a.pickleball.heading}</h3>
+            <p className="mt-6 text-lg leading-relaxed text-white/80">{a.pickleball.text}</p>
+            <p className="mt-8 font-display text-sm font-semibold uppercase tracking-[0.25em] text-lime">A paddle sport that borrows from</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {pickleballFacts.map((f) => (
+                <li key={f.name} className="rounded-xl border border-white/15 bg-ink/40 p-4">
+                  <p className="font-display text-xl font-bold uppercase tracking-wide">{f.name}</p>
+                  <p className="mt-1 text-sm text-mist">{f.text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-8 chip">Dedicated court</p>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  )
+}

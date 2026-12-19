@@ -1,0 +1,107 @@
+# Marina FC – Play. Train. Compete.
+
+Premium, responsive, **informational** website for Marina FC: a football turf, football academy (coming soon), tournaments, spectator gallery, pickleball court and parking.
+
+Built with **React 19 · Vite · TypeScript · Tailwind CSS · Framer Motion · Lucide icons**. It is a fully static site, so it deploys free on GitHub Pages. No backend, database, login, booking or payments exist in Version 1 by design.
+
+---
+
+## 1. Quick start
+
+Requires Node.js 20+ (22 recommended).
+
+```bash
+npm install
+npm run dev        # local development at http://localhost:5173/marina-fc/
+npm run build      # type-check + production build into dist/
+npm run preview    # serve the production build locally
+npm run check      # post-build checks: asset paths, anchors, localhost leaks, SEO files
+```
+
+The dev and preview URLs include the repository name (`/marina-fc/`) because the site is built for GitHub Pages sub-path hosting.
+
+## 2. Where to edit things (all in `src/config/`)
+
+| File | What it controls |
+|---|---|
+| `brand.ts` | Name, tagline, footer description |
+| `contact.ts` | Location, phone, email, WhatsApp, Maps embed, enquiry link, hours, **social links** |
+| `content.ts` | Headings and paragraphs for every section |
+| `sports.ts` | Academy areas, football/pickleball highlights, **facilities (with `confirmed` flag)**, competitions, corporate ideas, footer offerings |
+| `gallery.ts` | Gallery images, categories, captions, placeholder vs real flag |
+| `navigation.ts` | Header/footer navigation |
+| `seo.ts` | Page title, description, keywords, social-share image, sitemap sections |
+| `deploy.ts` | Repository name, GitHub username, custom domain |
+| `features.ts` | Feature flags for future versions 2–5 |
+
+### Placeholders
+Anything not yet supplied is `null` in `contact.ts`. The site then shows a clearly marked "to be announced" state, never a dead link and never invented data. Fill a value in and it appears everywhere (contact section, footer, enquiry CTA, structured data).
+
+- **Corporate enquiry CTA** shows "Enquiries opening soon" until `enquiryUrl`, `email` or `whatsapp` is set; then it becomes a real button.
+- **Facilities**: only entries with `confirmed: true` render. Add new amenities with `confirmed: false`, then flip when verified.
+- **Tournaments** deliberately show only "Upcoming events will be announced soon." No fake fixtures or results.
+- **No counters, ratings, testimonials, prices, timings or coach names** exist anywhere.
+
+### Replacing gallery images
+1. Copy photos to `public/images/marina/`.
+2. In `src/config/gallery.ts`, change the item's `src` to `asset('images/marina/your-photo.jpg')` and `source` to `'marina'` (this removes the "Placeholder" badge).
+3. The current images in `public/images/placeholders/` are **generated illustrations, not photographs** (`npm run art` regenerates them). Use only photos you own or are licensed to use.
+
+### Social share image
+`public/og-image.png` (1200×630) is a simple placeholder. Replace it with a branded image of the same name.
+
+## 3. Deploying to GitHub Pages (free)
+
+1. Create a GitHub repository (any name, e.g. `marina-fc`) and push this project to the `main` branch.
+2. In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push to `main`. The workflow in `.github/workflows/deploy.yml` builds and publishes automatically.
+4. Your site appears at `https://<your-username>.github.io/<repository-name>/`.
+
+**Repository name is configurable.** The workflow passes the real repo name as `REPO_NAME` and sets `SITE_URL`, so the Vite base path, canonical URL, Open Graph URLs, sitemap and robots.txt all follow it automatically. For local builds, set `repoName` and `githubUser` in `src/config/deploy.ts`, or run e.g. `REPO_NAME=my-club npm run build`.
+
+**Custom domain?** Set `customDomain: true` and `siteUrl: 'https://www.yourdomain.com/'` in `deploy.ts` (base becomes `/`), add the domain in Settings → Pages, and add a `CNAME` file to `public/`.
+
+All assets are referenced through `asset()` (`src/lib/asset.ts`) or Vite's base URL, so images and fonts load correctly under the sub-path. Fonts are self-hosted via Fontsource (no external requests).
+
+## 4. Project structure
+
+```
+src/
+  config/            # every editable detail (see table above)
+  components/
+    layout/          # Navbar, Footer
+    sections/        # Hero, About, Academy, Arena, Facilities, Tournaments, Corporate, Gallery, Contact
+    ui/              # Logo, Loader, Reveal, SectionHeading, Lightbox, SocialIcons, Placeholder tag
+  hooks/             # useScrollSpy
+  lib/               # asset() path helper
+  features/          # future modules live here (see features/README.md)
+scripts/
+  generate-art.mjs   # builds placeholder SVG artwork
+  check-dist.mjs     # post-build verification
+public/              # favicon, og-image, placeholder images (sitemap.xml/robots.txt are generated at build)
+```
+
+## 5. Future-ready architecture
+
+`src/config/features.ts` declares the roadmap as independent modules, all `enabled: false` for now:
+
+- **Version 2** `booking`: turf and pickleball booking, slot calendar, confirmations, WhatsApp notifications
+- **Version 3** `academyAdmissions`: admissions, student/parent accounts, batches, coach profiles, attendance, fees
+- **Version 4** `tournamentHub`: team registration, fixtures, leaderboards, results, player profiles
+- **Version 5** `business`: corporate enquiries, memberships, payments, admin dashboard, CRM, campaigns
+
+Navigation, sections and CTAs read these flags, and each module gets its own folder in `src/features/`. See `src/features/README.md` for how to switch one on without redesigning the site.
+
+## 6. SEO, accessibility and performance
+
+- Per-page title, meta description, keywords, canonical, Open Graph and Twitter tags, injected from `seo.ts` at build.
+- `sitemap.xml` and `robots.txt` generated at build from the deploy URL.
+- Structured data (`SportsActivityLocation`) containing **only verified fields**: phone, email and address are added automatically once configured, never invented.
+- Semantic landmarks, skip link, descriptive alt text, keyboard-accessible menu and lightbox (Esc / ← →), visible focus states.
+- `prefers-reduced-motion` is respected (Framer Motion `reducedMotion="user"` plus a CSS override). Animations use transform/opacity only.
+- Images lazy-load with explicit dimensions; the hero image is high priority. Placeholders are lightweight SVGs.
+- No claims such as "best", "largest" or "certified" appear anywhere.
+
+## 7. Content rules followed
+
+No invented history, achievements, pricing, schedules, coach names, tournaments, testimonials, ratings or contact details. Academy areas are labelled as proposed areas of development, with an "Academy programmes coming soon" label. Features that are not live are marked as coming soon or omitted, and there are no non-functional booking buttons.
