@@ -22,6 +22,9 @@ export interface SportConfig {
   courts: number
   base_rate: number
   weekend_rate: number | null
+  /** share of the total paid online to confirm (e.g. 40); the rest is paid at the venue */
+  advance_percent?: number
+  payment_mode?: 'demo' | 'razorpay'
 }
 export type PublicConfig = Partial<Record<Sport, SportConfig>>
 
@@ -33,9 +36,11 @@ export interface Quote {
 }
 export interface Booking {
   id: string; ref: string; sport: Sport; game?: Game; court: string; status: 'pending' | 'confirmed' | 'cancelled' | 'expired'
-  payment_status: 'not_required' | 'unpaid' | 'paid' | 'failed' | 'refund_due' | 'refunded'
+  payment_status: 'not_required' | 'unpaid' | 'advance_paid' | 'paid' | 'failed' | 'refund_due' | 'refunded'
   date: string; start_time: string; end_time: string; duration_minutes: number; players: number; special_requests: string | null
   rate_per_hour: number; discount: number; promo_code: string | null; amount: number
+  advance_amount?: number; amount_paid?: number; balance_due?: number; payment_method?: string | null; payment_provider?: string | null
+  balance_paid_at?: string | null
   customer_name: string; customer_phone: string; customer_email?: string | null
   seconds_left?: number | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; cancel_reason?: string | null
 }

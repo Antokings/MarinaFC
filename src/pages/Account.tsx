@@ -6,6 +6,7 @@ import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSes
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../components/account/AuthForms'
+import { DemoCheckout } from '../components/booking/DemoCheckout'
 
 const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pending') && `${b.date}T${b.end_time === '00:00' ? '24:00' : b.end_time}` > `${istToday()}T${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}`
 
@@ -19,6 +20,8 @@ export default function AccountPage() {
   const [list, setList] = useState<Booking[] | null>(null)
   const [err, setErr] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [paying, setPaying] = useState<Booking | null>(null)
+  const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
     setErr('')
@@ -57,6 +60,13 @@ export default function AccountPage() {
 
         {session && profile !== undefined && (
           <div className="space-y-8">
+            {notice && <div className="rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm text-lime" role="status">{notice}</div>}
+            {paying && (
+              <DemoCheckout booking={paying}
+                onPaid={(b) => { setPaying(null); setNotice(`Advance paid for ${b.ref}. Your booking is confirmed.`); void load() }}
+                onCancelled={() => { setPaying(null); void load() }}
+                onExpired={() => { setPaying(null); setErr('The hold on that slot ran out. Please book it again.'); void load() }} />
+            )}
             {err && <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{err}</div>}
 
             {!profile?.name || !profile.phone || editing ? (
@@ -79,7 +89,7 @@ export default function AccountPage() {
               {list === null ? <p className="text-mist">Loading…</p> : !upcoming.length ? (
                 <p className="rounded-2xl border border-white/10 p-6 text-mist">No upcoming bookings yet.</p>
               ) : (
-                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} busy={busyId === b.id} />)}</ul>
+                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} onPay={() => { setNotice(''); setPaying(b); window.scrollTo({ top: 0, behavior: 'smooth' }) }} busy={busyId === b.id} />)}</ul>
               )}
             </section>
 
@@ -96,8 +106,12 @@ export default function AccountPage() {
   )
 }
 
-function Row({ b, onCancel, busy }: { b: Booking; onCancel?: () => void; busy?: boolean }) {
-  const status = b.status === 'cancelled' ? 'Cancelled' : b.status === 'confirmed' ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed') : b.status === 'pending' ? 'Pending' : 'Expired'
+function Row({ b, onCancel, onPay, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; busy?: boolean }) {
+  const balance = Number(b.balance_due ?? 0)
+  const status = b.status === 'cancelled' ? 'Cancelled' : b.status === 'confirmed'
+    ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.payment_status === 'advance_paid' ? `Confirmed · advance paid · ${inr(balance)} at venue` : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed')
+    : b.status === 'pending' ? 'Waiting for advance payment' : 'Expired'
+  const paidSomething = Number(b.amount_paid ?? 0) > 0 || b.payment_status === 'paid'
   return (
     <li className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-graphite p-5" data-testid="my-booking">
       <div className="flex items-start gap-4">
@@ -108,11 +122,16 @@ function Row({ b, onCancel, busy }: { b: Booking; onCancel?: () => void; busy?: 
           <p className="mt-1 text-xs uppercase tracking-wider text-mist">{b.ref} · {status}</p>
         </div>
       </div>
-      {onCancel && b.payment_status !== 'paid' && (
+      <div className="flex flex-wrap gap-2">
+      {onPay && b.status === 'pending' && (
+        <button type="button" onClick={onPay} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-advance">Pay {inr(Number(b.advance_amount ?? 0))} advance</button>
+      )}
+      {onCancel && !paidSomething && (
         <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border border-red-500/50 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-red-300 hover:bg-red-500/10 disabled:opacity-50">
           {busy ? 'Cancelling…' : 'Cancel'}
         </button>
       )}
+      </div>
     </li>
   )
 }

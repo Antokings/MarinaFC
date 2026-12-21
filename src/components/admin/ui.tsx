@@ -19,9 +19,9 @@ export const Card = ({ title, children, right }: { title?: string; children: Rea
 const tone: Record<string, string> = {
   confirmed: 'bg-emerald-500/20 text-emerald-300', pending: 'bg-orange-500/20 text-orange-300', cancelled: 'bg-red-500/20 text-red-300', expired: 'bg-white/10 text-white/50',
   paid: 'bg-emerald-500/20 text-emerald-300', not_required: 'bg-white/10 text-white/60', unpaid: 'bg-orange-500/20 text-orange-300', failed: 'bg-red-500/20 text-red-300',
-  refund_due: 'bg-red-500/20 text-red-300', refunded: 'bg-sky-500/20 text-sky-300',
+  refund_due: 'bg-red-500/20 text-red-300', refunded: 'bg-sky-500/20 text-sky-300', advance_paid: 'bg-lime/15 text-lime',
 }
-const pillText: Record<string, string> = { unpaid: 'to collect', not_required: 'free' }
+const pillText: Record<string, string> = { unpaid: 'to collect', not_required: 'free', advance_paid: 'advance paid', pending: 'awaiting advance' }
 export const Pill = ({ v }: { v: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone[v] ?? 'bg-white/10'}`}>{pillText[v] ?? v.replace('_', ' ')}</span>
 
 export const SPORTS = [{ v: 'football', l: 'Turf' }, { v: 'pickleball', l: 'Pickleball' }] as const

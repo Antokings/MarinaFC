@@ -9,6 +9,7 @@ import type { Booking, Game, Profile, PublicConfig, Slot, Sport } from '../../li
 import { addDays, addMinutes, duration, gameName, inr, istToday, longDate, t12, uid } from '../../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../account/AuthForms'
 import { Confirmation } from './Confirmation'
+import { DemoCheckout } from './DemoCheckout'
 
 const GAMES: { id: Game; sport: Sport; label: string; sub: string; icon: string }[] = [
   { id: 'football', sport: 'football', label: 'Football', sub: 'Turf · min 1 hr', icon: '⚽' },
@@ -52,7 +53,7 @@ export function BookingFlow() {
   const [start, setStart] = useState<number | null>(null)   // index into slots
   const [count, setCount] = useState(2)                      // duration, in slots
   const [hint, setHint] = useState<string | null>(null)
-  const [stage, setStage] = useState<'pick' | 'details' | 'done'>('pick')
+  const [stage, setStage] = useState<'pick' | 'details' | 'pay' | 'done'>('pick')
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [players, setPlayers] = useState('')
   const [requests, setRequests] = useState('')
@@ -126,13 +127,17 @@ export function BookingFlow() {
     setBusy(true); setError(null)
     try {
       const b = await bookSlot({ sport, game, date, start: sel.from, slots: count, players: Number(players), requests: requests.trim() || undefined, idem: idem.current })
-      setBooking(b); idem.current = uid(); go('done')
+      setBooking(b); idem.current = uid(); go(b.status === 'pending' ? 'pay' : 'done')
     } catch (e) {
       const msg = (e as Error).message
       setError(msg)
       if (/already booked|coaching|blocked|passed|tournament/i.test(msg)) { go('pick'); setError(msg); await loadSlots() }
     } finally { setBusy(false) }
   }
+
+  const pct = cfg?.advance_percent ?? 0
+  const advance = total > 0 ? Math.min(total, Math.ceil((total * pct) / 100)) : 0
+  const payNote = total <= 0 ? '' : advance > 0 ? `Pay ${inr(advance)} (${pct}%) online now, ${inr(total - advance)} at the venue.` : 'Pay at the venue.'
 
   if (cfgErr) return <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-8" role="alert">We could not reach the booking system: {cfgErr}</div>
   if (!cfgAll || !cfg) return <div className="grid min-h-[300px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>
@@ -150,6 +155,18 @@ export function BookingFlow() {
     )
   }
 
+  // ======================================================== PAY ADVANCE
+  if (stage === 'pay' && booking) {
+    return (
+      <div ref={topRef} className="scroll-mt-28">
+        <DemoCheckout booking={booking}
+          onPaid={(b) => { setBooking(b); go('done') }}
+          onCancelled={() => { setBooking(null); setStart(null); go('pick'); void loadSlots() }}
+          onExpired={() => { setBooking(null); setStart(null); go('pick'); setHint('Your slot hold ran out before the advance was paid. Please pick a time again.'); void loadSlots() }} />
+      </div>
+    )
+  }
+
   // ======================================================== DETAILS (login → profile → confirm)
   if (stage === 'details' && sel) {
     const playersOk = Number(players) >= 1 && Number(players) <= 60
@@ -158,7 +175,7 @@ export function BookingFlow() {
         <button type="button" onClick={() => go('pick')} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-mist transition hover:text-lime">
           <ArrowLeft size={16} aria-hidden="true" /> Change slot
         </button>
-        <SelectionCard game={game} date={date} from={sel.from} to={sel.to} mins={sel.mins} total={total} court={cfg.court_name} />
+        <SelectionCard game={game} date={date} from={sel.from} to={sel.to} mins={sel.mins} total={total} court={cfg.court_name} note={payNote} />
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="mt-8">
           {session === undefined || (session && profile === undefined) ? (
@@ -180,10 +197,10 @@ export function BookingFlow() {
               </div>
               <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5 accent-lime" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} data-testid="accept" /> I accept the booking rules.</label>
               <button type="button" className="btn-primary w-full" disabled={!accepted || !playersOk || busy} onClick={confirm} data-testid="submit">
-                {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />} Confirm booking
+                {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />} {advance > 0 ? `Continue to pay ${inr(advance)}` : 'Confirm booking'}
               </button>
               {!playersOk && players !== '' && <p className="err">Enter 1 to 60 players.</p>}
-              <p className="text-center text-xs text-mist">No online payment yet: pay at the venue.</p>
+              {payNote && <p className="text-center text-xs text-mist">{payNote}</p>}
             </div>
           )}
         </div>
@@ -305,11 +322,12 @@ export function BookingFlow() {
               <Row k="Time" v={sel ? `${t12(sel.from)} – ${t12(sel.to)}` : 'Pick a start time'} dim={!sel} />
               <Row k="Duration" v={duration(count * slotMin)} />
               {total > 0 && <Row k="Price" v={inr(total)} />}
+              {advance > 0 && <Row k={`Advance (${pct}%)`} v={inr(advance)} />}
             </dl>
             <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview} onClick={() => go('details')} data-testid="continue">
               {preview ? 'Preview only' : sel ? 'Continue' : 'Select a time'}
             </button>
-            {total > 0 && <p className="mt-3 text-center text-xs text-mist">Pay at the venue. No online payment yet.</p>}
+            {payNote && <p className="mt-3 text-center text-xs text-mist">{payNote}</p>}
           </div>
         </aside>
       </div>
@@ -359,12 +377,13 @@ function ErrorBox({ children }: { children: React.ReactNode }) {
   )
 }
 
-function SelectionCard({ game, date, from, to, mins, total, court }: { game: Game; date: string; from: string; to: string; mins: number; total: number; court: string | null }) {
+function SelectionCard({ game, date, from, to, mins, total, court, note }: { game: Game; date: string; from: string; to: string; mins: number; total: number; court: string | null; note: string }) {
   return (
     <div className="rounded-2xl border border-lime/30 bg-lime/5 p-5">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime">{gameName(game)} · {court}</p>
       <p className="mt-1 font-display text-2xl font-bold uppercase sm:text-3xl">{longDate(date)}</p>
-      <p className="mt-1 text-white/85">{t12(from)} – {t12(to)} · {duration(mins)}{total > 0 ? ` · ${inr(total)} (pay at venue)` : ''}</p>
+      <p className="mt-1 text-white/85">{t12(from)} – {t12(to)} · {duration(mins)}{total > 0 ? ` · ${inr(total)}` : ''}</p>
+      {note && <p className="mt-2 text-sm text-lime">{note}</p>}
     </div>
   )
 }

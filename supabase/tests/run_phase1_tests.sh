@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Phase-1 rules: customer accounts, cricket, 24-hour opening, weekday coaching windows, pay at venue.
+# (Runs with advance_percent = 0, i.e. the phase-1 "pay everything at the venue" setup; run_payment_tests.sh covers the 40% advance.)
 #   PGHOST=... PGPORT=... PGUSER=postgres DB=mfc bash supabase/tests/run_phase1_tests.sh
 # Runs AFTER run_tests.sh is fine: it resets the data and restores the phase-1 configuration first.
 set -u
@@ -18,7 +19,7 @@ C1=44444444-4444-4444-4444-444444444444; C2=55555555-5555-5555-5555-555555555555
 echo "== reset to the phase-1 configuration"
 su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users, coaching_windows cascade; delete from auth.users;
  delete from pricing_settings where kind <> 'base';
- update court_settings set coaching_enabled=false, open_time='00:00', close_time='24:00', slot_minutes=30, advance_days=30, cancel_cutoff_hours=case when sport='football' then 24 else 2 end,
+ update court_settings set advance_percent=0, coaching_enabled=false, open_time='00:00', close_time='24:00', slot_minutes=30, advance_days=30, cancel_cutoff_hours=case when sport='football' then 24 else 2 end,
    min_slots=case when sport='football' then 2 else 1 end, max_slots=case when sport='football' then 8 else 6 end;
  insert into coaching_windows (sport, weekday, start_time, end_time) select 'football', d, '16:30', '18:00' from generate_series(1,6) d;
  insert into coaching_windows (sport, weekday, start_time, end_time) values ('football', 0, '17:00', '18:00');

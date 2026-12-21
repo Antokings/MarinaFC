@@ -5,12 +5,15 @@ import type { Booking } from '../../lib/booking/types'
 import { duration, gameName, inr, longDate, t12 } from '../../lib/booking/format'
 import { contact, hasValue } from '../../config/contact'
 
+const METHOD: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Netbanking' }
 const statusText = (b: Booking) =>
-  b.status === 'confirmed' ? 'Confirmed' : b.status === 'pending' ? 'Pending payment' : b.status === 'cancelled' ? 'Cancelled' : 'Expired'
-const amountText = (b: Booking) => (b.amount === 0 ? 'FREE' : `${inr(b.amount)} ${b.payment_status === 'paid' ? '(paid)' : b.payment_status === 'refund_due' ? '(refund due)' : b.payment_status === 'refunded' ? '(refunded)' : b.status === 'confirmed' ? '(pay at venue)' : '(unpaid)'}`)
+  b.status === 'confirmed' ? 'Confirmed' : b.status === 'pending' ? 'Awaiting advance payment' : b.status === 'cancelled' ? 'Cancelled' : 'Expired'
+const balanceOf = (b: Booking) => Number(b.balance_due ?? Math.max(Number(b.amount) - Number(b.amount_paid ?? 0), 0))
+const amountText = (b: Booking) => (b.amount === 0 ? 'FREE' : `${inr(b.amount)} ${b.payment_status === 'paid' ? '(paid in full)' : b.payment_status === 'refund_due' ? '(refund due)' : b.payment_status === 'refunded' ? '(refunded)' : b.payment_status === 'advance_paid' ? '' : b.status === 'confirmed' ? '(pay at venue)' : '(unpaid)'}`.trim())
 
 function rows(b: Booking): [string, string][] {
-  return [
+  const paid = Number(b.amount_paid ?? 0)
+  const r: [string, string][] = [
     ['Booking ID', b.ref],
     ['Name', b.customer_name],
     ['Sport', gameName(b.game ?? b.sport)],
@@ -18,9 +21,14 @@ function rows(b: Booking): [string, string][] {
     ['Date', longDate(b.date)],
     ['Time slot', `${t12(b.start_time)} – ${t12(b.end_time)}`],
     ['Duration', duration(b.duration_minutes)],
-    ['Amount', amountText(b)],
-    ['Status', statusText(b)],
+    ['Total amount', amountText(b)],
   ]
+  if (paid > 0 && b.payment_status === 'advance_paid') {
+    r.push(['Advance paid', `${inr(paid)}${b.payment_method ? ` · ${METHOD[b.payment_method] ?? b.payment_method}` : ''}${b.payment_provider === 'demo' ? ' (demo)' : ''}`])
+    r.push(['Balance at venue', `${inr(balanceOf(b))} (pay before play)`])
+  }
+  r.push(['Status', statusText(b)])
+  return r
 }
 
 export function whatsappHref(b: Booking | null): string | null {
@@ -41,12 +49,13 @@ async function downloadPdf(b: Booking) {
   let y = 180
   for (const [k, v] of rows(b)) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(k, 40, y)
-    doc.setFont('helvetica', 'normal'); doc.text(v, 180, y)
+    doc.setFont('helvetica', 'normal'); doc.text(v.replace(/₹/g, 'Rs. '), 180, y)
     doc.setDrawColor(220); doc.line(40, y + 10, 555, y + 10)
     y += 30
   }
   doc.setFontSize(10); doc.setTextColor(100)
   doc.text('Please arrive 10 minutes early and show this confirmation (or your booking ID) at the venue.', 40, y + 20)
+  if (b.payment_status === 'advance_paid') doc.text(`Balance of ${inr(balanceOf(b)).replace('₹', 'Rs. ')} to be paid at the venue before play.`, 40, y + 38)
   doc.save(`Marina-FC-${b.ref}.pdf`)
 }
 
@@ -62,7 +71,7 @@ export function Confirmation({ booking: b, emailed, note }: { booking: Booking; 
         </span>
         <h2 className="display mt-5 text-4xl sm:text-5xl" id="confirmation-title">{ok ? (b.amount === 0 ? 'Reservation confirmed' : 'Booking confirmed') : statusText(b)}</h2>
         <p className="mt-3 text-mist">
-          {ok ? 'See you on the pitch!' : 'This booking is not confirmed yet.'}
+          {ok ? (b.payment_status === 'advance_paid' ? `Advance received. Pay ${inr(balanceOf(b))} at the venue before you start. See you on the pitch!` : 'See you on the pitch!') : 'This booking is not confirmed yet.'}
           {emailed ? ' A confirmation email is on its way.' : ''}
         </p>
         {note && <p className="mt-2 text-sm text-orange-300">{note}</p>}

@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Colours come from CSS variables so the site can switch between the Night and Day themes (src/index.css).
+        // Colours come from CSS variables so the site can switch between the Night and Stadium Blue themes (src/index.css).
         ink: 'rgb(var(--c-ink) / <alpha-value>)',
         graphite: 'rgb(var(--c-graphite) / <alpha-value>)',
         lime: { DEFAULT: 'rgb(var(--c-lime) / <alpha-value>)', soft: 'rgb(var(--c-lime-soft) / <alpha-value>)', dim: 'rgb(var(--c-lime-dim) / <alpha-value>)' },

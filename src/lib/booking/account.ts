@@ -60,6 +60,9 @@ export const getProfile = () => rpc<Profile | null>('customer_profile')
 export const saveProfile = (name: string, phone: string) => rpc<Profile>('customer_save_profile', { p_name: name, p_phone: phone })
 export const myBookings = () => rpc<Booking[]>('customer_my_bookings')
 export const cancelMyBooking = (id: string) => rpc<Booking>('customer_cancel_booking', { p_id: id })
+export type PayMethod = 'upi' | 'card' | 'netbanking'
+/** DEMO checkout: marks the advance as paid. No money moves and no card details are sent. */
+export const payAdvanceDemo = (id: string, method: PayMethod) => rpc<Booking>('customer_demo_pay_advance', { p_id: id, p_method: method })
 export const bookSlot = (b: { sport: Sport; game: Game; date: string; start: string; slots: number; players: number; requests?: string; idem: string }) =>
   rpc<Booking>('customer_create_booking', {
     p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots,

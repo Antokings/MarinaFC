@@ -14,6 +14,7 @@ export interface BookingRow {
   special_requests: string | null; rate_per_hour: number; discount_amount: number; promo_code: string | null; amount: number
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired'; payment_status: string; hold_expires_at: string | null; paid_at: string | null
   cancelled_at: string | null; cancel_reason: string | null; refund_amount: number; created_by: string; created_at: string
+  advance_amount?: number; amount_paid?: number; balance_paid_at?: string | null
 }
 export interface CustomerRow { id: string; name: string; phone: string; email: string | null; user_id: string | null }
 export interface CoachingRow { id: string; sport: Sport; weekday: number; start_time: string; end_time: string; label: string }
