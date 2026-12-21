@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Download, MessageCircle, Printer, Home } from 'lucide-react'
 import type { Booking } from '../../lib/booking/types'
-import { duration, inr, longDate, t12 } from '../../lib/booking/format'
+import { duration, gameName, inr, longDate, t12 } from '../../lib/booking/format'
 import { contact, hasValue } from '../../config/contact'
 
 const statusText = (b: Booking) =>
   b.status === 'confirmed' ? 'Confirmed' : b.status === 'pending' ? 'Pending payment' : b.status === 'cancelled' ? 'Cancelled' : 'Expired'
-const amountText = (b: Booking) => (b.amount === 0 ? 'FREE' : `${inr(b.amount)} ${b.payment_status === 'paid' ? '(paid)' : b.payment_status === 'refund_due' ? '(refund due)' : b.payment_status === 'refunded' ? '(refunded)' : '(unpaid)'}`)
+const amountText = (b: Booking) => (b.amount === 0 ? 'FREE' : `${inr(b.amount)} ${b.payment_status === 'paid' ? '(paid)' : b.payment_status === 'refund_due' ? '(refund due)' : b.payment_status === 'refunded' ? '(refunded)' : b.status === 'confirmed' ? '(pay at venue)' : '(unpaid)'}`)
 
 function rows(b: Booking): [string, string][] {
   return [
     ['Booking ID', b.ref],
     ['Name', b.customer_name],
+    ['Sport', gameName(b.game ?? b.sport)],
     ['Court', b.court],
     ['Date', longDate(b.date)],
     ['Time slot', `${t12(b.start_time)} – ${t12(b.end_time)}`],

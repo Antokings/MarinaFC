@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
+import { backendReady } from '../config/backend'
+import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSession } from '../lib/booking/account'
+import type { Booking, Profile } from '../lib/booking/types'
+import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
+import { AuthPanel, ProfileForm } from '../components/account/AuthForms'
+
+const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pending') && `${b.date}T${b.end_time === '00:00' ? '24:00' : b.end_time}` > `${istToday()}T${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}`
+
+// read before the login library consumes the link's #token (password reset emails land here)
+const recovering = typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
+
+export default function AccountPage() {
+  const session = useSession()
+  const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
+  const [editing, setEditing] = useState(false)
+  const [list, setList] = useState<Booking[] | null>(null)
+  const [err, setErr] = useState('')
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setErr('')
+    try { const [p, b] = await Promise.all([getProfile(), myBookings()]); setProfile(p); setList(b) } catch (e) { setErr((e as Error).message) }
+  }, [])
+  useEffect(() => { if (session) void load(); else if (session === null) { setProfile(null); setList(null) } }, [session, load])
+
+  async function cancel(b: Booking) {
+    if (!window.confirm(`Cancel ${gameName(b.game)} on ${longDate(b.date)}, ${t12(b.start_time)}?`)) return
+    setBusyId(b.id); setErr('')
+    try { await cancelMyBooking(b.id); await load() } catch (e) { setErr((e as Error).message) } finally { setBusyId(null) }
+  }
+
+  const upcoming = (list ?? []).filter(isUpcoming).sort((a, b) => `${a.date}${a.start_time}`.localeCompare(`${b.date}${b.start_time}`))
+  const past = (list ?? []).filter((b) => !isUpcoming(b))
+
+  return (
+    <div className="min-h-screen bg-ink pb-20 pt-28">
+      <div className="container-x max-w-4xl">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="display text-4xl sm:text-5xl">My bookings</h1>
+          {session && <button type="button" className="btn-ghost !px-4 !py-2" onClick={() => void logOut()}><LogOut size={16} aria-hidden="true" /> Log out</button>}
+        </div>
+
+        {!backendReady && (
+          <div className="flex items-start gap-3 rounded-2xl border border-orange-400/40 bg-orange-500/10 p-6" role="status">
+            <AlertTriangle className="mt-0.5 shrink-0 text-orange-300" aria-hidden="true" />
+            <p className="text-white/85">Customer accounts open as soon as online booking goes live. You can already <Link to="/book" className="text-lime hover:underline">preview the booking page</Link>.</p>
+          </div>
+        )}
+
+        {backendReady && session === undefined && <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
+        {backendReady && session === null && <AuthPanel title="Log in" />}
+
+        {session && recovering && <NewPassword />}
+
+        {session && profile !== undefined && (
+          <div className="space-y-8">
+            {err && <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{err}</div>}
+
+            {!profile?.name || !profile.phone || editing ? (
+              <ProfileForm initial={profile} submitLabel="Save details" onSaved={(p) => { setProfile(p); setEditing(false) }} />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-graphite p-5">
+                <div>
+                  <p className="font-display text-2xl font-bold uppercase">{profile.name}</p>
+                  <p className="text-sm text-mist">{profile.phone} · {profile.email}</p>
+                </div>
+                <button type="button" className="inline-flex items-center gap-2 text-sm text-mist hover:text-lime" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" /> Edit</button>
+              </div>
+            )}
+
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold uppercase tracking-wide">Upcoming</h2>
+                <Link to="/book" className="btn-primary !px-4 !py-2 text-sm">Book a slot</Link>
+              </div>
+              {list === null ? <p className="text-mist">Loading…</p> : !upcoming.length ? (
+                <p className="rounded-2xl border border-white/10 p-6 text-mist">No upcoming bookings yet.</p>
+              ) : (
+                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} busy={busyId === b.id} />)}</ul>
+              )}
+            </section>
+
+            {past.length > 0 && (
+              <section>
+                <h2 className="mb-3 font-display text-xl font-bold uppercase tracking-wide text-mist">Past and cancelled</h2>
+                <ul className="space-y-3 opacity-70">{past.map((b) => <Row key={b.id} b={b} />)}</ul>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Row({ b, onCancel, busy }: { b: Booking; onCancel?: () => void; busy?: boolean }) {
+  const status = b.status === 'cancelled' ? 'Cancelled' : b.status === 'confirmed' ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed') : b.status === 'pending' ? 'Pending' : 'Expired'
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-graphite p-5" data-testid="my-booking">
+      <div className="flex items-start gap-4">
+        <CalendarDays className="mt-1 shrink-0 text-lime" size={22} aria-hidden="true" />
+        <div>
+          <p className="font-display text-lg font-bold uppercase">{gameName(b.game)} · {longDate(b.date)}</p>
+          <p className="text-white/85">{t12(b.start_time)} – {t12(b.end_time)} · {duration(b.duration_minutes)}{b.amount > 0 ? ` · ${inr(b.amount)}` : ''}</p>
+          <p className="mt-1 text-xs uppercase tracking-wider text-mist">{b.ref} · {status}</p>
+        </div>
+      </div>
+      {onCancel && b.payment_status !== 'paid' && (
+        <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border border-red-500/50 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-red-300 hover:bg-red-500/10 disabled:opacity-50">
+          {busy ? 'Cancelling…' : 'Cancel'}
+        </button>
+      )}
+    </li>
+  )
+}
+
+function NewPassword() {
+  const [p, setP] = useState('')
+  const [msg, setMsg] = useState('')
+  return (
+    <form className="mx-auto mb-8 max-w-md space-y-3 rounded-2xl border border-lime/30 bg-lime/5 p-6" onSubmit={async (e) => {
+      e.preventDefault()
+      try { await updatePassword(p); setMsg('Password updated.'); window.history.replaceState(null, '', window.location.pathname) } catch (x) { setMsg((x as Error).message) }
+    }}>
+      <h2 className="font-display text-xl font-bold uppercase">Set a new password</h2>
+      <input className="field" type="password" minLength={6} required autoComplete="new-password" value={p} onChange={(e) => setP(e.target.value)} aria-label="New password" />
+      <button className="btn-primary w-full">Save password</button>
+      {msg && <p className="text-sm text-lime" role="status">{msg}</p>}
+    </form>
+  )
+}

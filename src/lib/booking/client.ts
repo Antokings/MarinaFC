@@ -9,7 +9,7 @@ export async function getClient(): Promise<SupabaseClient> {
   if (client) return client
   const { createClient } = await import('@supabase/supabase-js')
   client = createClient(backend.supabaseUrl!, backend.supabaseAnonKey!, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mfc-auth', detectSessionInUrl: false },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mfc-auth', detectSessionInUrl: true },
   })
   return client
 }
@@ -26,7 +26,17 @@ export class ApiError extends Error {
 export function friendly(message: string): ApiError {
   const table: [RegExp, string, string][] = [
     [/SLOT_TAKEN/, 'SLOT_TAKEN', 'That time is already booked.'],
-    [/COACHING_HOURS|COACHING_PROTECTED/, 'COACHING_HOURS', 'That time is reserved for football coaching.'],
+    [/COACHING_HOURS|COACHING_PROTECTED/, 'COACHING_HOURS', 'That time is reserved for coaching.'],
+    [/LOGIN_REQUIRED/, 'LOGIN_REQUIRED', 'Please log in to continue.'],
+    [/PROFILE_REQUIRED/, 'PROFILE_REQUIRED', 'Please add your name and mobile number first.'],
+    [/PHONE_IN_USE/, 'PHONE_IN_USE', 'That mobile number is already linked to another account.'],
+    [/TOO_MANY_BOOKINGS/, 'TOO_MANY_BOOKINGS', 'You already have 5 upcoming bookings. Please play or cancel one before booking more.'],
+    [/CANCEL_TOO_LATE/, 'CANCEL_TOO_LATE', 'It is too close to the start time to cancel online. Please call Marina FC.'],
+    [/CALL_TO_CANCEL/, 'CALL_TO_CANCEL', 'Paid bookings are cancelled by Marina FC. Please call us.'],
+    [/INVALID_NAME/, 'INVALID_NAME', 'Enter your full name.'],
+    [/User already registered/i, 'EXISTS', 'An account with this email already exists. Please log in.'],
+    [/Email not confirmed/i, 'UNCONFIRMED', 'Please confirm your email first: open the link we sent you, then log in.'],
+    [/Password should be/i, 'WEAK_PASSWORD', 'Use a password of at least 6 characters.'],
     [/TOURNAMENT_DAY/, 'TOURNAMENT_DAY', 'That day is a tournament day.'],
     [/BLOCK_CONFLICT: (.*)/, 'BLOCK_CONFLICT', 'There are existing bookings in that period: $1. Cancel or reschedule them first.'],
     [/SETTINGS_CONFLICT: (.*)/, 'SETTINGS_CONFLICT', 'This change would clash with existing bookings: $1.'],

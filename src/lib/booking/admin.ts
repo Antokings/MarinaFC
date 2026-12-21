@@ -1,5 +1,5 @@
 import { friendly, getClient } from './client'
-import type { Booking, Sport } from './types'
+import type { Booking, Game, Sport } from './types'
 
 export interface CourtRow { id: string; slug: string; name: string; sport: Sport; is_active: boolean; sort_order: number }
 export interface SettingsRow {
@@ -10,12 +10,13 @@ export interface PricingRow { id: string; sport: Sport; kind: 'base' | 'weekend'
 export interface BlockRow { id: string; sport: Sport | null; court_id: string | null; start_ts: string; end_ts: string; kind: string; reason: string | null }
 export interface TournamentRow { id: string; title: string; sport: Sport | null; starts_on: string; ends_on: string; notes: string | null; is_active: boolean }
 export interface BookingRow {
-  id: string; ref: string; court_id: string; customer_id: string; sport: Sport; start_ts: string; end_ts: string; duration_minutes: number; players: number
+  id: string; ref: string; court_id: string; customer_id: string; sport: Sport; game: Game; start_ts: string; end_ts: string; duration_minutes: number; players: number
   special_requests: string | null; rate_per_hour: number; discount_amount: number; promo_code: string | null; amount: number
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired'; payment_status: string; hold_expires_at: string | null; paid_at: string | null
   cancelled_at: string | null; cancel_reason: string | null; refund_amount: number; created_by: string; created_at: string
 }
-export interface CustomerRow { id: string; name: string; phone: string; email: string | null }
+export interface CustomerRow { id: string; name: string; phone: string; email: string | null; user_id: string | null }
+export interface CoachingRow { id: string; sport: Sport; weekday: number; start_time: string; end_time: string; label: string }
 export interface Stats {
   bookings_today: number; upcoming: number; football_total: number; pickleball_total: number; revenue_today: number; revenue_month: number
   pending_payments: number; pending_amount: number; refunds_due: number; cancelled: number
@@ -46,7 +47,7 @@ export const getStats = async () => wrap<Stats>((await getClient()).rpc('admin_s
 export const listCourts = async () => wrap<CourtRow[]>((await getClient()).from('courts').select('*').order('sport').order('sort_order'))
 export const listSettings = async () => wrap<SettingsRow[]>((await getClient()).from('court_settings').select('*'))
 export const listPricing = async () => wrap<PricingRow[]>((await getClient()).from('pricing_settings').select('*').order('sport').order('kind'))
-export const listCustomers = async () => wrap<CustomerRow[]>((await getClient()).from('customers').select('id,name,phone,email').limit(5000))
+export const listCustomers = async () => wrap<CustomerRow[]>((await getClient()).from('customers').select('id,name,phone,email,user_id').limit(5000))
 
 export async function listBookings(from: string | null, to: string | null) {
   const c = await getClient()
@@ -97,5 +98,13 @@ export const confirmBooking = (id: string, markPaid: boolean) => rpcB('admin_con
 export const cancelBooking = (id: string, reason: string) => rpcB('admin_cancel_booking', { p_id: id, p_reason: reason || null })
 export const rescheduleBooking = (id: string, date: string, start: string) => rpcB('admin_reschedule_booking', { p_id: id, p_date: date, p_start: start })
 export const markRefunded = (id: string) => rpcB('admin_mark_refunded', { p_id: id })
-export const createManualBooking = (b: { sport: Sport; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
-  rpcB('admin_create_booking', { p_sport: b.sport, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid })
+export const markPaid = (id: string) => rpcB('admin_mark_paid', { p_id: id })
+export const listCoaching = async () => wrap<CoachingRow[]>((await getClient()).from('coaching_windows').select('*').order('weekday').order('start_time'))
+export async function addCoaching(w: { sport: Sport; weekday: number; start_time: string; end_time: string }) {
+  const c = await getClient()
+  const { error } = await c.from('coaching_windows').insert(w)
+  if (error) throw friendly(error.message)
+}
+export async function deleteCoaching(id: string) { const c = await getClient(); const { error } = await c.from('coaching_windows').delete().eq('id', id); if (error) throw friendly(error.message) }
+export const createManualBooking = (b: { sport: Sport; game: Game; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
+  rpcB('admin_create_booking_game', { p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid })

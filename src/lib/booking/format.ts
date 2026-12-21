@@ -3,7 +3,7 @@ export const inr = (n: number) => (n === 0 ? 'FREE' : `₹${Number(n).toLocaleSt
 /** '16:00' -> '4:00 PM' */
 export function t12(hhmm: string): string {
   const [h, m] = hhmm.slice(0, 5).split(':').map(Number)
-  const ap = h >= 12 ? 'PM' : 'AM'
+  const ap = h >= 12 && h < 24 ? 'PM' : 'AM'
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ap}`
 }
 
@@ -28,6 +28,15 @@ export const addMinutes = (hhmm: string, mins: number) => {
   return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
 
-export const duration = (mins: number) => (mins % 60 === 0 ? `${mins / 60} hour${mins === 60 ? '' : 's'}` : `${mins} minutes`)
+export const duration = (mins: number) => {
+  if (mins < 60) return `${mins} min`
+  const h = Math.floor(mins / 60), m = mins % 60
+  return `${h} hr${h === 1 ? '' : 's'}${m ? ` ${m} min` : ''}`
+}
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
-export const sportName = (s: string) => (s === 'football' ? 'Football Turf' : 'Pickleball Court')
+export const sportName = (s: string) => (s === 'football' ? 'Turf (Football / Cricket)' : 'Pickleball Court')
+export const gameName = (g: string | undefined) => (g === 'cricket' ? 'Cricket' : g === 'pickleball' ? 'Pickleball' : 'Football')
+/** Adds days to a YYYY-MM-DD date. */
+export const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+/** 0 = Sunday ... 6 = Saturday, for a YYYY-MM-DD date. */
+export const weekday = (iso: string) => new Date(iso + 'T00:00:00Z').getUTCDay()

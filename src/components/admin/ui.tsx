@@ -21,8 +21,11 @@ const tone: Record<string, string> = {
   paid: 'bg-emerald-500/20 text-emerald-300', not_required: 'bg-white/10 text-white/60', unpaid: 'bg-orange-500/20 text-orange-300', failed: 'bg-red-500/20 text-red-300',
   refund_due: 'bg-red-500/20 text-red-300', refunded: 'bg-sky-500/20 text-sky-300',
 }
-export const Pill = ({ v }: { v: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone[v] ?? 'bg-white/10'}`}>{v.replace('_', ' ')}</span>
+const pillText: Record<string, string> = { unpaid: 'to collect', not_required: 'free' }
+export const Pill = ({ v }: { v: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone[v] ?? 'bg-white/10'}`}>{pillText[v] ?? v.replace('_', ' ')}</span>
 
-export const SPORTS = [{ v: 'football', l: 'Football' }, { v: 'pickleball', l: 'Pickleball' }] as const
+export const SPORTS = [{ v: 'football', l: 'Turf' }, { v: 'pickleball', l: 'Pickleball' }] as const
+export const GAMES = [{ v: 'football', s: 'football', l: 'Football' }, { v: 'cricket', s: 'football', l: 'Cricket' }, { v: 'pickleball', s: 'pickleball', l: 'Pickleball' }] as const
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const hhmm = (ts: string) => ts.slice(11, 16)
 export const dateOf = (ts: string) => ts.slice(0, 10)

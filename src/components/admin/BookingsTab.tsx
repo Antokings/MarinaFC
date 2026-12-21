@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
-import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markRefunded, rescheduleBooking, type BookingRow, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
-import type { Sport } from '../../lib/booking/types'
-import { inr, istToday, t12 } from '../../lib/booking/format'
-import { Card, hhmm, Msg, Pill, SPORTS } from './ui'
+import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, type BookingRow, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
+import type { Game, Sport } from '../../lib/booking/types'
+import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
+import { Card, GAMES, hhmm, Msg, Pill } from './ui'
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10)
 
@@ -35,7 +35,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
   const view = useMemo(() => {
     const s = q.trim().toLowerCase()
     return rows.filter((r) => {
-      if (sport && r.sport !== sport) return false
+      if (sport && r.game !== sport) return false
       if (status && r.status !== status) return false
       if (!s) return true
       const c = cust.get(r.customer_id)
@@ -49,11 +49,11 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
   }
 
   function exportCsv() {
-    const head = ['Booking ID', 'Status', 'Payment', 'Sport', 'Court', 'Date', 'Start', 'End', 'Hours', 'Customer', 'Mobile', 'Email', 'Players', 'Amount (INR)', 'Promo', 'Requests', 'Created']
+    const head = ['Booking ID', 'Status', 'Payment', 'Sport', 'Court', 'Date', 'Start', 'End', 'Hours', 'Customer', 'Mobile', 'Email', 'Players', 'Amount (INR)', 'Promo', 'Requests', 'Booked via', 'Created']
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const lines = view.map((r) => {
       const c = cust.get(r.customer_id)
-      return [r.ref, r.status, r.payment_status, r.sport, courts.get(r.court_id)?.name, r.start_ts.slice(0, 10), hhmm(r.start_ts), hhmm(r.end_ts), r.duration_minutes / 60, c?.name, c?.phone, c?.email, r.players, r.amount, r.promo_code, r.special_requests, r.created_at].map(esc).join(',')
+      return [r.ref, r.status, r.payment_status, gameName(r.game), courts.get(r.court_id)?.name, r.start_ts.slice(0, 10), hhmm(r.start_ts), hhmm(r.end_ts), r.duration_minutes / 60, c?.name, c?.phone, c?.email, r.players, r.amount, r.promo_code, r.special_requests, r.created_by === 'admin' ? 'Admin' : 'Customer account', r.created_at].map(esc).join(',')
     })
     const blob = new Blob(['\ufeff' + [head.map(esc).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `marina-fc-bookings-${today}.csv`; a.click(); URL.revokeObjectURL(a.href)
@@ -70,7 +70,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
         </div>}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <input className="field !mt-0 lg:col-span-2" placeholder="Search name, mobile or booking ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" data-testid="search" />
-          <select className="field !mt-0" value={sport} onChange={(e) => setSport(e.target.value)} aria-label="Sport"><option value="">All sports</option>{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
+          <select className="field !mt-0" value={sport} onChange={(e) => setSport(e.target.value)} aria-label="Sport"><option value="">All sports</option>{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
           <select className="field !mt-0" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option>{['pending', 'confirmed', 'cancelled', 'expired'].map((s) => <option key={s}>{s}</option>)}</select>
           <input className="field !mt-0" type="date" value={from} disabled={all} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
           <input className="field !mt-0" type="date" value={to} disabled={all} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
@@ -79,7 +79,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
 
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm" data-testid="bookings-table">
-            <thead className="text-xs uppercase tracking-wider text-mist"><tr>{['Booking', 'Date & time', 'Court', 'Customer', 'Amount', 'Status', 'Payment', ''].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <thead className="text-xs uppercase tracking-wider text-mist"><tr>{['Booking', 'Date & time', 'Sport', 'Customer', 'Amount', 'Status', 'Payment', ''].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-white/10">
               {view.map((r) => {
                 const c = cust.get(r.customer_id)
@@ -87,8 +87,8 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                   <tr key={r.id} className="hover:bg-white/[0.03]">
                     <td className="px-3 py-3 font-mono text-lime">{r.ref}</td>
                     <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
-                    <td className="px-3 py-3">{courts.get(r.court_id)?.name}</td>
-                    <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}</span></td>
+                    <td className="px-3 py-3">{gameName(r.game)}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
+                    <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
                     <td className="px-3 py-3">{inr(r.amount)}</td>
                     <td className="px-3 py-3"><Pill v={r.status} /></td>
                     <td className="px-3 py-3"><Pill v={r.payment_status} /></td>
@@ -118,9 +118,9 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
     <Card title={`Booking ${r.ref}`} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={close}>Close</button>}>
       <div className="grid gap-6 lg:grid-cols-2">
         <dl className="space-y-2 text-sm">
-          {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
+          {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
             ['Players', String(r.players)], ['Requests', r.special_requests || '—'], ['Rate / hour', inr(r.rate_per_hour)], ['Discount', r.promo_code ? `${r.promo_code} (− ${inr(r.discount_amount)})` : '—'],
-            ['Total', inr(r.amount)], ['Created by', r.created_by], ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
+            ['Total', inr(r.amount)], ['Booked via', r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-2"><dt className="text-mist">{k}</dt><dd className="text-right">{v}</dd></div>
           ))}
           <div className="flex gap-2 pt-1"><Pill v={r.status} /><Pill v={r.payment_status} /></div>
@@ -130,6 +130,12 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={() => act(() => confirmBooking(r.id, true), 'Booking confirmed and marked as paid.')}>Confirm (paid offline)</button>
               {r.amount === 0 && <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => act(() => confirmBooking(r.id, false), 'Booking confirmed.')}>Confirm</button>}
+            </div>
+          )}
+          {r.status === 'confirmed' && r.payment_status === 'unpaid' && r.amount > 0 && (
+            <div className="rounded-xl border border-orange-400/40 bg-orange-500/5 p-4 text-sm">
+              <p className="text-white/80">To collect at the venue: <b>{inr(r.amount)}</b></p>
+              <button type="button" className="btn-primary mt-3 !px-4 !py-2 text-sm" onClick={() => act(() => markPaid(r.id), 'Marked as paid.')}>Mark as paid</button>
             </div>
           )}
           {active && (
@@ -165,17 +171,17 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
 }
 
 function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void }) {
-  const [f, setF] = useState({ sport: 'football' as Sport, date: istToday(), start: '10:00', slots: 1, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
+  const [f, setF] = useState({ sport: 'football' as Sport, game: 'football' as Game, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
   return (
     <Card title="New manual booking (walk-in / phone)">
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
         e.preventDefault()
         try { const b = await createManualBooking(f); onDone({ k: 'ok', t: `Booking ${b.ref} created.` }) } catch (err) { onDone({ k: 'err', t: (err as Error).message }) }
       }}>
-        <select className="field !mt-0" value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value as Sport })} aria-label="Sport">{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
+        <select className="field !mt-0" value={f.game} onChange={(e) => { const g = GAMES.find((x) => x.v === e.target.value)!; setF({ ...f, game: g.v, sport: g.s, slots: g.s === 'pickleball' ? 1 : 2 }) }} aria-label="Sport">{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
         <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
         <input className="field !mt-0" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} aria-label="Start time" />
-        <input className="field !mt-0" type="number" min={1} max={12} value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })} aria-label="Number of slots (hours)" />
+        <select className="field !mt-0" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })} aria-label="Duration">{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select>
         <input className="field !mt-0" required placeholder="Customer name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input className="field !mt-0" required placeholder="Mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         <input className="field !mt-0" type="email" placeholder="Email (optional)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Booking-rule test suite. Runs against a REAL PostgreSQL database with the migrations applied.
+# Booking-rule test suite (core engine, run on the original 6 AM–11 PM / 1-hour configuration;
+# the phase-1 rules are tested by run_phase1_tests.sh, which resets the live configuration). Runs against a REAL PostgreSQL database with the migrations applied.
 #   PGHOST=... PGPORT=... PGUSER=postgres DB=mfc bash supabase/tests/run_tests.sh
 set -u
 DB=${DB:-mfc}
@@ -13,7 +14,7 @@ anon() { $P -c "set role anon; $1" 2>&1 | grep -v '^SET$'; }                   #
 adm() { local u=$1; shift; $P -c "set role authenticated; select set_config('request.jwt.claim.sub','$u',false); $*" 2>&1 | grep -v '^SET$' | grep -v '^[0-9a-f-]\{36\}$'; }
 
 echo "== reset"
-su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users cascade; delete from auth.users; delete from pricing_settings where kind <> 'base'; update court_settings set coaching_enabled = (sport='football');" >/dev/null
+su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users cascade; delete from auth.users; delete from pricing_settings where kind <> 'base'; delete from coaching_windows; update court_settings set open_time='06:00', close_time='23:00', slot_minutes=60, min_slots=1, max_slots=case when sport='football' then 4 else 2 end, coaching_enabled = (sport='football'), coaching_start='16:00', coaching_end='18:00', cancel_cutoff_hours=case when sport='football' then 24 else 2 end;" >/dev/null
 OWNER=11111111-1111-1111-1111-111111111111; STAFF=22222222-2222-2222-2222-222222222222; NOBODY=33333333-3333-3333-3333-333333333333
 su_ "insert into auth.users(id,email) values ('$OWNER','owner@x.in'),('$STAFF','staff@x.in'),('$NOBODY','cust@x.in'); insert into admin_users(user_id,email,role) values ('$OWNER','owner@x.in','owner'),('$STAFF','staff@x.in','staff');" >/dev/null
 D=$($P -c "select (ist_now()::date + 3)"); D2=$($P -c "select (ist_now()::date + 4)"); D3=$($P -c "select (ist_now()::date + 5)"); YDAY=$($P -c "select (ist_now()::date - 1)")
@@ -25,7 +26,7 @@ echo "== 1-4  football hours around the 4-6 PM coaching window"
 ok "1. 2 PM is available"          "$(state football $D 14:00)" "available"
 ok "1b. 2 PM can be booked (held, pay-later)" "$(bookj football $D 14:00 1)" '"status": "pending"'
 ok "2. 4 PM shows coaching"        "$(state football $D 16:00)" "coaching"
-ok "2b. 4 PM label"                "$(anon "select label from get_day_slots('football','$D') where slot_start='16:00'")" "Football Coaching – Unavailable"
+ok "2b. 4 PM label"                "$(anon "select label from get_day_slots('football','$D') where slot_start='16:00'")" "Coaching – Unavailable"
 ok "2c. 4 PM booking rejected"     "$(book football $D 16:00 1)" "COACHING_HOURS"
 ok "3. 5 PM shows coaching"        "$(state football $D 17:00)" "coaching"
 ok "3b. 5 PM booking rejected"     "$(book football $D 17:00 1)" "COACHING_HOURS"

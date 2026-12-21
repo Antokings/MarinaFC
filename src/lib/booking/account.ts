@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { backendReady } from '../../config/backend'
+import { friendly, getClient } from './client'
+import type { Booking, Game, Profile, Sport } from './types'
+
+/** Customer accounts (email + password through Supabase Auth). Admins use the same login system but sign in at /admin. */
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const c = await getClient()
+  const { data, error } = await c.rpc(fn, args)
+  if (error) throw friendly(error.message)
+  return data as T
+}
+
+/** Current login (undefined while loading, null when signed out). Updates live on sign in / out. */
+export function useSession(): Session | null | undefined {
+  const [s, setS] = useState<Session | null | undefined>(backendReady ? undefined : null)
+  useEffect(() => {
+    if (!backendReady) return
+    let off: (() => void) | undefined
+    let alive = true
+    void getClient().then((c) => {
+      void c.auth.getSession().then(({ data }) => { if (alive) setS(data.session) })
+      const { data } = c.auth.onAuthStateChange((_e, session) => { if (alive) setS(session) })
+      off = () => data.subscription.unsubscribe()
+    })
+    return () => { alive = false; off?.() }
+  }, [])
+  return s
+}
+
+export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  const c = await getClient()
+  const redirect = `${window.location.origin}${import.meta.env.BASE_URL}account/`
+  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
+  if (error) throw friendly(error.message)
+  // Supabase returns a user with no identities when the email is already registered
+  if (data.user && data.user.identities && data.user.identities.length === 0) throw friendly('User already registered')
+  return { needsConfirm: !data.session }
+}
+export async function logIn(email: string, password: string) {
+  const c = await getClient()
+  const { error } = await c.auth.signInWithPassword({ email, password })
+  if (error) throw friendly(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message)
+}
+export async function logOut() { const c = await getClient(); await c.auth.signOut() }
+export async function resetPassword(email: string) {
+  const c = await getClient()
+  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account/` })
+  if (error) throw friendly(error.message)
+}
+export async function updatePassword(password: string) {
+  const c = await getClient()
+  const { error } = await c.auth.updateUser({ password })
+  if (error) throw friendly(error.message)
+}
+
+export const getProfile = () => rpc<Profile | null>('customer_profile')
+export const saveProfile = (name: string, phone: string) => rpc<Profile>('customer_save_profile', { p_name: name, p_phone: phone })
+export const myBookings = () => rpc<Booking[]>('customer_my_bookings')
+export const cancelMyBooking = (id: string) => rpc<Booking>('customer_cancel_booking', { p_id: id })
+export const bookSlot = (b: { sport: Sport; game: Game; date: string; start: string; slots: number; players: number; requests?: string; idem: string }) =>
+  rpc<Booking>('customer_create_booking', {
+    p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots,
+    p_players: b.players, p_requests: b.requests || null, p_idem: b.idem,
+  })

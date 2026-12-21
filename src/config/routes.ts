@@ -88,8 +88,8 @@ export const routes: RouteDef[] = [
     path: '/book',
     label: 'Book Your Slot',
     nav: false,
-    title: 'Book Your Slot | Football Turf & Pickleball | Marina FC',
-    description: 'Book the Marina FC football turf (₹2,400 per hour) or reserve the pickleball court online. Live availability, instant confirmation.',
+    title: 'Book Your Slot | Football, Cricket & Pickleball | Marina FC',
+    description: 'Book the Marina FC turf for football or cricket, or the pickleball court. Open 24 hours, live availability, instant confirmation.',
   },
   {
     id: 'contact',
@@ -98,6 +98,15 @@ export const routes: RouteDef[] = [
     nav: true,
     title: 'Contact Marina FC',
     description: 'Get in touch with Marina FC. Contact details will be published here as soon as they are confirmed.',
+  },
+  {
+    id: 'account',
+    path: '/account',
+    label: 'My bookings',
+    nav: false,
+    noindex: true,
+    title: 'My bookings | Marina FC',
+    description: 'Log in to see and manage your Marina FC bookings.',
   },
   {
     id: 'admin',

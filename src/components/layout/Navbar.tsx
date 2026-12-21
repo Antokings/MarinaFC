@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, UserRound } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { visibleNav } from '../../config/navigation'
 
@@ -55,6 +55,9 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-3">
+            <Link to="/account" className="hidden h-11 w-11 place-items-center rounded-md border sm:grid border-white/15 text-white transition hover:border-lime hover:text-lime" aria-label="My account and bookings" title="Log in / My bookings">
+              <UserRound size={20} />
+            </Link>
             <Link to="/book" className="btn-primary !px-5 !py-2.5 text-sm max-sm:!px-4 max-sm:!py-2 max-sm:text-xs">
               Book Your Slot
             </Link>
@@ -99,6 +102,7 @@ export function Navbar() {
             </ul>
             <div className="container-x pb-10">
               <Link to="/book" className="btn-primary w-full">Book Your Slot</Link>
+              <Link to="/account" className="btn-ghost mt-3 w-full">Log in · My bookings</Link>
             </div>
           </motion.nav>
         )}
