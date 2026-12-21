@@ -28,7 +28,9 @@ ok(`${refs.length} index.html asset references resolve under ${base}`)
 const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'))
 const js = assets.map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n')
 // (react-router uses a bare http://localhost internally as a URL-parsing base; only ports / loopback IPs are ours)
-if (/localhost:\d+|127\.0\.0\.1/.test(js)) fail('bundle contains a localhost reference')
+// supabase-js ships its own internal defaults (http://localhost:9999 and a loopback allow-list); those are not ours
+const ownJs = js.replace(/http:\/\/localhost:9999/g, '').replace(/`localhost`,`127\.0\.0\.1`/g, '')
+if (/localhost:\d+|127\.0\.0\.1/.test(ownJs)) fail('bundle contains a localhost reference')
 else ok('no localhost references in bundle')
 
 const imgs = new Set([...js.matchAll(/images\/(?:placeholders|marina)\/[\w.-]+\.(?:svg|png|jpe?g|webp)/g)].map((m) => m[0]))
