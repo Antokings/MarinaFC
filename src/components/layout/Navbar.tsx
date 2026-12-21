@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X, UserRound } from 'lucide-react'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { InstallButton } from '../ui/InstallApp'
 import { Logo } from '../ui/Logo'
 import { visibleNav } from '../../config/navigation'
 
@@ -106,6 +107,7 @@ export function Navbar() {
               <Link to="/book" className="btn-primary w-full">Book Your Slot</Link>
               <Link to="/account" className="btn-ghost mt-3 w-full">Log in · My bookings</Link>
               <ThemeToggle withLabel className="mt-3 h-12 w-full" />
+              <InstallButton className="btn-ghost mt-3 w-full" />
             </div>
           </motion.nav>
         )}

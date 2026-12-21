@@ -5,6 +5,7 @@ import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import { ScrollProgress } from '../fx/ScrollProgress'
 import { Loader } from '../ui/Loader'
+import { InstallBanner } from '../ui/InstallApp'
 import { routeByPath } from '../../config/routes'
 
 const setMeta = (sel: string, attr: string, value: string) => document.head.querySelector(sel)?.setAttribute(attr, value)
@@ -54,6 +55,7 @@ export function Layout() {
         <Outlet />
       </motion.main>
       <Footer />
+      {(pathname === '/' || pathname === '') && <InstallBanner />}
     </>
   )
 }

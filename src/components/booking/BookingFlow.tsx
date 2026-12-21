@@ -392,7 +392,7 @@ export function BookingFlow() {
         </aside>
       </div>
 
-      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-4 py-3 backdrop-blur transition lg:hidden ${sel ? 'translate-y-0' : 'translate-y-full'}`} aria-hidden={!sel}>
+      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition lg:hidden ${sel ? 'translate-y-0' : 'translate-y-full'}`} aria-hidden={!sel}>
         {sel && (
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">

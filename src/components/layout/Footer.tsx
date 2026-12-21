@@ -5,6 +5,7 @@ import { brand } from '../../config/brand'
 import { contact, hasValue } from '../../config/contact'
 import { visibleNav } from '../../config/navigation'
 import { offerings } from '../../config/sports'
+import { InstallButton } from '../ui/InstallApp'
 
 const h = 'mb-5 font-display text-sm font-bold uppercase tracking-[0.28em] text-lime'
 const link = 'text-mist transition hover:text-lime'
@@ -60,6 +61,7 @@ export function Footer() {
       <div className="relative border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-2 py-6 text-sm text-mist sm:flex-row">
           <p>© {new Date().getFullYear()} {brand.copyrightHolder}. All rights reserved.</p>
+          <InstallButton className="inline-flex items-center gap-2 text-lime hover:underline" label="Install the Marina FC app" />
           <p>Online slot booking for the football turf and pickleball court.</p>
         </div>
       </div>

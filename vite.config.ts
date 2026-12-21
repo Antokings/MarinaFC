@@ -82,6 +82,23 @@ function seoPlugin(): Plugin {
         .map((r) => `  <url><loc>${pageUrl(r)}</loc><lastmod>${today}</lastmod><priority>${r.path === '/' ? '1.0' : '0.8'}</priority></url>`)
         .join('\n')
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` })
+      // ---- installable app: manifest + service worker (offline app shell; bookings are never cached) ----
+      const manifest = {
+        id: base, name: brand.name, short_name: brand.name, description: routes[0].description,
+        start_url: base, scope: base, display: 'standalone', orientation: 'portrait',
+        background_color: '#101312', theme_color: '#101312', lang: 'en-IN', categories: ['sports'],
+        icons: [
+          { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: `${base}icons/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        shortcuts: [
+          { name: 'Book a slot', short_name: 'Book', url: `${base}book/`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
+          { name: 'My bookings', short_name: 'My bookings', url: `${base}account/`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
+        ],
+      }
+      this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest, null, 2) })
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(base, repo) })
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n` })
     },
     /** GitHub Pages has no server routing, so every route gets its own index.html (HTTP 200, own title/meta). */
@@ -99,6 +116,52 @@ function seoPlugin(): Plugin {
       writeFileSync(join(dir, '404.html'), swap('Page not found | Marina FC', 'This page could not be found.', siteUrl, true))
     },
   }
+}
+
+/**
+ * Service worker. Cache names carry the repo name, so other sites on the same github.io domain are never touched.
+ * - /assets/* (file names change with every build): cache first
+ * - pages: network first, falling back to the cached page or the app shell when offline
+ * - images/fonts/icons: served from cache, refreshed in the background
+ * - anything on another origin (the booking database, payments) is never intercepted or cached
+ */
+function serviceWorker(base: string, repo: string) {
+  const version = Date.now().toString(36)
+  return `const BASE = ${JSON.stringify(base)};
+const PREFIX = 'mfc-' + ${JSON.stringify(repo)} + '-';
+const SHELL = PREFIX + 'shell-${version}';
+const STATIC = PREFIX + 'static';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, BASE + 'book/', BASE + 'account/', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png'])).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX + 'shell-') && k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin || !url.pathname.startsWith(BASE)) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match(BASE))));
+    return;
+  }
+  if (url.pathname.startsWith(BASE + 'assets/')) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+  e.respondWith(caches.match(req).then((hit) => {
+    const net = fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); } return res; }).catch(() => hit);
+    return hit || net;
+  }));
+});
+`
 }
 
 export default defineConfig({
