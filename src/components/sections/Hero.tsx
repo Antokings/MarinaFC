@@ -22,7 +22,7 @@ function BallOutline({ className = '', size = 120 }: { className?: string; size?
 export function Hero() {
   const h = content.hero
   return (
-    <section id="top" className="keep-dark relative isolate flex min-h-[100svh] items-center overflow-hidden" aria-labelledby="hero-title">
+    <section id="top" className="keep-dark relative isolate flex min-h-[100svh] items-end overflow-hidden bg-ink sm:items-center" aria-labelledby="hero-title">
       <img
         src={sectionImages.hero}
         alt="Marina FC young players lined up on the floodlit turf"
@@ -30,10 +30,12 @@ export function Hero() {
         height={1269}
         // @ts-expect-error fetchpriority is valid HTML but not yet in React's types
         fetchpriority="high"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[60%_40%]"
+        className="absolute inset-x-0 top-0 -z-20 h-[46svh] w-full object-cover object-[50%_45%] sm:inset-0 sm:h-full sm:object-[60%_40%]"
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/30" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/60" />
+      <div className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-ink via-ink/75 to-ink/30 sm:block" />
+      {/* phone: photo band at the top fading into the page */}
+      <div className="absolute inset-x-0 top-0 -z-10 h-[46svh] bg-gradient-to-b from-ink/70 via-transparent to-ink sm:hidden" />
+      <div className="absolute inset-0 -z-10 hidden bg-gradient-to-t from-ink via-transparent to-ink/60 sm:block" />
       <div className="pitch-lines absolute inset-0 -z-10 opacity-40 [mask-image:linear-gradient(to_bottom,transparent,black_40%,transparent)]" />
 
       <BallField className="absolute inset-0 z-[1]" />
@@ -41,7 +43,7 @@ export function Hero() {
       <BallOutline className="absolute right-[24%] top-[58%] hidden animate-floaty text-white/10 [animation-delay:-3s] md:block" size={70} />
       <div className="absolute -right-24 top-1/3 -z-10 h-96 w-96 animate-pulseglow rounded-full bg-lime/20 blur-[110px]" aria-hidden="true" />
 
-      <div className="container-x pointer-events-none relative z-[2] pb-24 pt-32 [&_a]:pointer-events-auto">
+      <div className="container-x pointer-events-none relative z-[2] pb-12 pt-[38svh] sm:pb-24 sm:pt-32 [&_a]:pointer-events-auto">
         <motion.p
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
