@@ -1,0 +1,1311 @@
+-- Marina FC: ONE-STEP database setup (001 + 002 + 003 + 004 + 006). Paste all of this into Supabase > SQL Editor and click Run.
+
+-- ================= 001_schema.sql =================
+-- =====================================================================================
+-- Marina FC booking system: schema
+-- All booking times are stored as Asia/Kolkata WALL-CLOCK time in `timestamp without time zone`
+-- columns (start_ts / end_ts). That keeps "4 PM coaching" meaning 4 PM in Chennai, always.
+-- =====================================================================================
+create extension if not exists btree_gist;
+
+-- ---------- courts: one row per bookable court (multiple courts per sport are supported) ----------
+create table if not exists public.courts (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique,
+  name        text not null,
+  sport       text not null check (sport in ('football', 'pickleball')),
+  is_active   boolean not null default true,
+  sort_order  int not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- court_settings: operating rules, one row per sport (shared by that sport's courts) ----------
+create table if not exists public.court_settings (
+  sport               text primary key check (sport in ('football', 'pickleball')),
+  open_time           time not null default '06:00',
+  close_time          time not null default '23:00',   -- the last booking must END by this time
+  slot_minutes        int  not null default 60 check (slot_minutes in (30, 60, 90, 120)),
+  min_slots           int  not null default 1 check (min_slots >= 1),
+  max_slots           int  not null default 4 check (max_slots >= 1),
+  advance_days        int  not null default 30 check (advance_days between 1 and 365),
+  hold_minutes        int  not null default 10 check (hold_minutes between 3 and 60),
+  cancel_cutoff_hours int  not null default 24 check (cancel_cutoff_hours >= 0),
+  refund_percent      int  not null default 100 check (refund_percent between 0 and 100),
+  coaching_enabled    boolean not null default false,
+  coaching_start      time,
+  coaching_end        time,
+  terms               text not null default '',
+  updated_at          timestamptz not null default now(),
+  check (close_time > open_time),
+  check (max_slots >= min_slots),
+  check (not coaching_enabled or (coaching_start is not null and coaching_end is not null and coaching_end > coaching_start))
+);
+
+-- ---------- pricing_settings: base / weekend / special-day rates (₹ per hour) and promo codes ----------
+create table if not exists public.pricing_settings (
+  id           uuid primary key default gen_random_uuid(),
+  sport        text not null check (sport in ('football', 'pickleball')),
+  kind         text not null check (kind in ('base', 'weekend', 'special_day', 'promo')),
+  amount       numeric(10,2) check (amount >= 0),            -- ₹ per hour (base / weekend / special_day)
+  special_date date,                                          -- special_day
+  promo_code   text,                                          -- promo
+  percent_off  int check (percent_off between 1 and 100),     -- promo
+  valid_from   date,
+  valid_to     date,
+  label        text,
+  is_active    boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  check (kind not in ('base', 'weekend', 'special_day') or amount is not null),
+  check (kind <> 'special_day' or special_date is not null),
+  check (kind <> 'promo' or (promo_code is not null and percent_off is not null))
+);
+create unique index if not exists pricing_one_base     on public.pricing_settings (sport) where kind = 'base';
+create unique index if not exists pricing_one_weekend  on public.pricing_settings (sport) where kind = 'weekend';
+create unique index if not exists pricing_one_special  on public.pricing_settings (sport, special_date) where kind = 'special_day';
+create unique index if not exists pricing_one_promo    on public.pricing_settings (sport, upper(promo_code)) where kind = 'promo';
+
+-- ---------- customers ----------
+create table if not exists public.customers (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  phone      text not null unique,      -- normalised 10-digit Indian mobile
+  email      text,
+  created_at timestamptz not null default now()
+);
+
+-- ---------- bookings ----------
+create table if not exists public.bookings (
+  id               uuid primary key default gen_random_uuid(),
+  ref              text not null unique default ('MFC-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10))),
+  court_id         uuid not null references public.courts (id),
+  customer_id      uuid not null references public.customers (id),
+  sport            text not null check (sport in ('football', 'pickleball')),
+  start_ts         timestamp not null,
+  end_ts           timestamp not null,
+  duration_minutes int generated always as ((extract(epoch from (end_ts - start_ts)) / 60)::int) stored,
+  players          int not null check (players between 1 and 60),
+  special_requests text,
+  rate_per_hour    numeric(10,2) not null check (rate_per_hour >= 0),
+  discount_amount  numeric(10,2) not null default 0 check (discount_amount >= 0),
+  promo_code       text,
+  amount           numeric(10,2) not null check (amount >= 0),
+  status           text not null check (status in ('pending', 'confirmed', 'cancelled', 'expired')),
+  payment_status   text not null default 'unpaid'
+                   check (payment_status in ('not_required', 'unpaid', 'paid', 'failed', 'refund_due', 'refunded')),
+  hold_expires_at  timestamptz,
+  paid_at          timestamptz,
+  cancelled_at     timestamptz,
+  cancel_reason    text,
+  refund_amount    numeric(10,2) not null default 0,
+  idempotency_key  text unique,
+  created_by       text not null default 'customer' check (created_by in ('customer', 'admin')),
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  check (end_ts > start_ts),
+  -- THE double-booking guarantee: no two ACTIVE bookings may overlap on the same court.
+  -- Enforced by the database itself, so it holds for any client, any API and any race.
+  constraint bookings_no_overlap exclude using gist (
+    court_id with =,
+    tsrange(start_ts, end_ts) with &&
+  ) where (status in ('pending', 'confirmed'))
+);
+create index if not exists bookings_start_idx    on public.bookings (start_ts);
+create index if not exists bookings_status_idx   on public.bookings (status, sport);
+create index if not exists bookings_customer_idx on public.bookings (customer_id);
+create index if not exists bookings_hold_idx     on public.bookings (hold_expires_at) where status = 'pending';
+
+-- ---------- blocked_slots: maintenance / events / private matches / whole-day blocks ----------
+create table if not exists public.blocked_slots (
+  id         uuid primary key default gen_random_uuid(),
+  sport      text check (sport in ('football', 'pickleball')),          -- null = every sport
+  court_id   uuid references public.courts (id) on delete cascade,      -- null = every court of the sport
+  start_ts   timestamp not null,
+  end_ts     timestamp not null,
+  kind       text not null default 'other' check (kind in ('maintenance', 'event', 'private_match', 'tournament', 'other')),
+  reason     text,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  check (end_ts > start_ts)
+);
+create index if not exists blocked_range_idx on public.blocked_slots using gist (tsrange(start_ts, end_ts));
+
+-- ---------- tournament_events: whole days that are closed to public booking ----------
+create table if not exists public.tournament_events (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null,
+  sport      text check (sport in ('football', 'pickleball')),          -- null = every sport
+  starts_on  date not null,
+  ends_on    date not null,
+  notes      text,
+  is_active  boolean not null default true,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  check (ends_on >= starts_on)
+);
+create index if not exists tournament_dates_idx on public.tournament_events (starts_on, ends_on);
+
+-- ---------- payment_transactions ----------
+create table if not exists public.payment_transactions (
+  id                  uuid primary key default gen_random_uuid(),
+  booking_id          uuid not null references public.bookings (id) on delete cascade,
+  provider            text not null default 'razorpay',
+  provider_order_id   text not null unique,
+  provider_payment_id text unique,
+  signature           text,
+  amount_paise        bigint not null check (amount_paise >= 0),
+  currency            text not null default 'INR',
+  status              text not null default 'created' check (status in ('created', 'paid', 'failed', 'refunded')),
+  method              text,
+  error               text,
+  raw                 jsonb,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now()
+);
+create index if not exists payments_booking_idx on public.payment_transactions (booking_id);
+
+-- ---------- admin_users ----------
+create table if not exists public.admin_users (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  email      text,
+  role       text not null default 'staff' check (role in ('owner', 'staff')),
+  created_at timestamptz not null default now()
+);
+
+-- ---------- rate_limits (used by the Edge Functions) ----------
+create table if not exists public.rate_limits (
+  key          text not null,
+  window_start timestamptz not null,
+  hits         int not null default 0,
+  primary key (key, window_start)
+);
+
+-- ---------- audit_log ----------
+create table if not exists public.audit_log (
+  id         bigint generated always as identity primary key,
+  actor      uuid,
+  action     text not null,
+  entity     text not null,
+  entity_id  text,
+  details    jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- ================= 002_logic.sql =================
+-- =====================================================================================
+-- Marina FC booking system: business logic (rules live in the database, not in the browser)
+-- =====================================================================================
+
+create or replace function public.ist_now() returns timestamp
+language sql stable as $$ select (now() at time zone 'Asia/Kolkata') $$;
+
+create or replace function public.set_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
+
+drop trigger if exists trg_cs_updated on public.court_settings;
+create trigger trg_cs_updated before update on public.court_settings for each row execute function public.set_updated_at();
+drop trigger if exists trg_ps_updated on public.pricing_settings;
+create trigger trg_ps_updated before update on public.pricing_settings for each row execute function public.set_updated_at();
+drop trigger if exists trg_bk_updated on public.bookings;
+create trigger trg_bk_updated before update on public.bookings for each row execute function public.set_updated_at();
+drop trigger if exists trg_pt_updated on public.payment_transactions;
+create trigger trg_pt_updated before update on public.payment_transactions for each row execute function public.set_updated_at();
+
+-- ---------- roles ----------
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid())
+$$;
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid() and role = 'owner')
+$$;
+
+create or replace function public._audit(p_action text, p_entity text, p_id text, p_details jsonb default null) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  insert into public.audit_log (actor, action, entity, entity_id, details) values (auth.uid(), p_action, p_entity, p_id, p_details)
+$$;
+
+-- ---------- helpers ----------
+create or replace function public.norm_phone(p text) returns text
+language plpgsql immutable as $$
+declare d text := regexp_replace(coalesce(p, ''), '\D', '', 'g');
+begin
+  if length(d) = 12 and left(d, 2) = '91' then d := right(d, 10);
+  elsif length(d) = 11 and left(d, 1) = '0' then d := right(d, 10);
+  end if;
+  if d !~ '^[6-9][0-9]{9}$' then return null; end if;
+  return d;
+end $$;
+
+create or replace function public.release_expired_holds() returns int
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare n int;
+begin
+  update public.bookings set status = 'expired'
+   where status = 'pending' and hold_expires_at is not null and hold_expires_at < now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- ---------- pricing ----------
+create or replace function public._rate(p_sport text, p_date date) returns numeric
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(
+    (select amount from public.pricing_settings where sport = p_sport and kind = 'special_day' and special_date = p_date and is_active),
+    case when extract(dow from p_date) in (0, 6)
+         then (select amount from public.pricing_settings where sport = p_sport and kind = 'weekend' and is_active) end,
+    (select amount from public.pricing_settings where sport = p_sport and kind = 'base' and is_active),
+    0)
+$$;
+
+create or replace function public.get_quote(p_sport text, p_date date, p_slots int, p_promo text default null) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare cfg public.court_settings; rate numeric; mins int; sub numeric; pct int := 0; plabel text; disc numeric := 0; promo_ok boolean := false;
+begin
+  select * into cfg from public.court_settings where sport = p_sport;
+  if not found then raise exception 'INVALID_SPORT'; end if;
+  rate := public._rate(p_sport, p_date);
+  mins := greatest(coalesce(p_slots, 1), 1) * cfg.slot_minutes;
+  sub  := round(rate * mins / 60.0, 2);
+  if p_promo is not null and length(trim(p_promo)) > 0 then
+    select percent_off, label into pct, plabel from public.pricing_settings
+     where sport = p_sport and kind = 'promo' and is_active and upper(promo_code) = upper(trim(p_promo))
+       and (valid_from is null or p_date >= valid_from) and (valid_to is null or p_date <= valid_to);
+    if found then promo_ok := true; disc := round(sub * pct / 100.0, 2); end if;
+  end if;
+  return jsonb_build_object('rate_per_hour', rate, 'minutes', mins, 'subtotal', sub, 'discount', disc, 'total', sub - disc,
+    'requires_payment', (sub - disc) > 0, 'promo_applied', promo_ok, 'promo_label', plabel,
+    'promo_error', case when p_promo is not null and length(trim(p_promo)) > 0 and not promo_ok then 'INVALID_PROMO' end);
+end $$;
+
+-- =====================================================================================
+-- THE GUARD: every booking that is (or becomes) active is validated here, for every writer.
+-- Customer API, admin tools and even direct SQL all pass through these rules.
+-- =====================================================================================
+create or replace function public.bookings_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  cfg public.court_settings; c public.courts; d date; s_off interval; e_off interval; mins int; kslots int; blk text;
+begin
+  if new.status not in ('pending', 'confirmed') then return new; end if;
+  if tg_op = 'UPDATE' and old.status in ('pending', 'confirmed')
+     and old.start_ts = new.start_ts and old.end_ts = new.end_ts and old.court_id = new.court_id then
+    return new;
+  end if;
+
+  select * into c from public.courts where id = new.court_id;
+  if not found or not c.is_active then raise exception 'COURT_UNAVAILABLE'; end if;
+  if c.sport <> new.sport then raise exception 'COURT_SPORT_MISMATCH'; end if;
+  select * into cfg from public.court_settings where sport = new.sport;
+  if not found then raise exception 'INVALID_SPORT'; end if;
+
+  d := new.start_ts::date;
+  if new.end_ts <= new.start_ts or new.end_ts > (d + 1)::timestamp then raise exception 'INVALID_RANGE'; end if;
+  s_off := new.start_ts - d::timestamp;
+  e_off := new.end_ts - d::timestamp;
+
+  -- operating hours
+  if s_off < (cfg.open_time - time '00:00') or e_off > (cfg.close_time - time '00:00') then raise exception 'OUTSIDE_HOURS'; end if;
+
+  -- slot grid + duration limits
+  mins := (extract(epoch from (new.end_ts - new.start_ts)) / 60)::int;
+  if mins % cfg.slot_minutes <> 0
+     or ((extract(epoch from (s_off - (cfg.open_time - time '00:00'))) / 60)::int % cfg.slot_minutes) <> 0 then
+    raise exception 'INVALID_DURATION';
+  end if;
+  kslots := mins / cfg.slot_minutes;
+  if kslots < cfg.min_slots or kslots > cfg.max_slots then raise exception 'INVALID_DURATION'; end if;
+
+  -- past dates / advance limit (when the booking is created, moved, or revived)
+  if tg_op = 'INSERT' or old.status not in ('pending', 'confirmed') or old.start_ts <> new.start_ts then
+    if new.start_ts <= public.ist_now() then raise exception 'PAST_SLOT'; end if;
+    if d > public.ist_now()::date + cfg.advance_days then raise exception 'TOO_FAR_AHEAD'; end if;
+  end if;
+
+  -- daily coaching window (protected)
+  if cfg.coaching_enabled and tsrange(new.start_ts, new.end_ts) && tsrange(d + cfg.coaching_start, d + cfg.coaching_end) then
+    raise exception 'COACHING_HOURS';
+  end if;
+
+  -- tournament days
+  if exists (select 1 from public.tournament_events e
+              where e.is_active and (e.sport is null or e.sport = new.sport) and d between e.starts_on and e.ends_on) then
+    raise exception 'TOURNAMENT_DAY';
+  end if;
+
+  -- admin blocks (maintenance, events, private matches...)
+  select b.kind into blk from public.blocked_slots b
+   where (b.sport is null or b.sport = new.sport) and (b.court_id is null or b.court_id = new.court_id)
+     and tsrange(b.start_ts, b.end_ts) && tsrange(new.start_ts, new.end_ts) limit 1;
+  if found then raise exception 'SLOT_BLOCKED:%', blk; end if;
+
+  return new;
+end $$;
+
+drop trigger if exists trg_bookings_guard on public.bookings;
+create trigger trg_bookings_guard before insert or update on public.bookings for each row execute function public.bookings_guard();
+
+-- Blocks / tournaments can't be created on top of existing bookings: cancel or reschedule those first.
+create or replace function public.blocked_slots_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare refs text;
+begin
+  select string_agg(b.ref, ', ') into refs from public.bookings b
+   where b.status in ('pending', 'confirmed') and (new.sport is null or b.sport = new.sport)
+     and (new.court_id is null or b.court_id = new.court_id)
+     and tsrange(b.start_ts, b.end_ts) && tsrange(new.start_ts, new.end_ts);
+  if refs is not null then raise exception 'BLOCK_CONFLICT: existing bookings %', refs; end if;
+  return new;
+end $$;
+drop trigger if exists trg_blocked_guard on public.blocked_slots;
+create trigger trg_blocked_guard before insert or update on public.blocked_slots for each row execute function public.blocked_slots_guard();
+
+create or replace function public.tournament_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare refs text;
+begin
+  if not new.is_active then return new; end if;
+  select string_agg(b.ref, ', ') into refs from public.bookings b
+   where b.status in ('pending', 'confirmed') and (new.sport is null or b.sport = new.sport)
+     and b.start_ts::date between new.starts_on and new.ends_on;
+  if refs is not null then raise exception 'BLOCK_CONFLICT: existing bookings %', refs; end if;
+  return new;
+end $$;
+drop trigger if exists trg_tournament_guard on public.tournament_events;
+create trigger trg_tournament_guard before insert or update on public.tournament_events for each row execute function public.tournament_guard();
+
+-- Operating hours and the coaching window can only be changed by an owner (or from the SQL console),
+-- and never on top of existing bookings.
+create or replace function public.court_settings_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare refs text; privileged boolean := (current_user in ('postgres', 'supabase_admin') and auth.uid() is null) or public.is_owner();
+begin
+  if (old.coaching_enabled, old.coaching_start, old.coaching_end) is distinct from (new.coaching_enabled, new.coaching_start, new.coaching_end)
+     and not privileged then
+    raise exception 'COACHING_PROTECTED: only an owner can change the coaching window';
+  end if;
+  select string_agg(b.ref, ', ') into refs from public.bookings b
+   where b.sport = new.sport and b.status in ('pending', 'confirmed') and b.start_ts > public.ist_now()
+     and (
+       (new.coaching_enabled and tsrange(b.start_ts, b.end_ts) && tsrange(b.start_ts::date + new.coaching_start, b.start_ts::date + new.coaching_end))
+       or (b.start_ts - b.start_ts::date::timestamp) < (new.open_time - time '00:00')
+       or (b.end_ts - b.start_ts::date::timestamp) > (new.close_time - time '00:00')
+       or (extract(epoch from (b.end_ts - b.start_ts)) / 60)::int % new.slot_minutes <> 0
+     );
+  if refs is not null then raise exception 'SETTINGS_CONFLICT: existing bookings %', refs; end if;
+  return new;
+end $$;
+drop trigger if exists trg_cs_guard on public.court_settings;
+create trigger trg_cs_guard before update on public.court_settings for each row execute function public.court_settings_guard();
+
+-- =====================================================================================
+-- AVAILABILITY (read-only, safe for the public)
+-- =====================================================================================
+create or replace function public._day_slots(p_sport text, p_date date)
+returns table (slot_start time, slot_end time, state text, label text, free_courts int, price numeric)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+#variable_conflict use_column
+declare cfg public.court_settings; tourney boolean; rate numeric; now_ist timestamp := public.ist_now();
+begin
+  select * into cfg from public.court_settings where sport = p_sport;
+  if not found then return; end if;
+  rate := public._rate(p_sport, p_date);
+  tourney := exists (select 1 from public.tournament_events e
+                      where e.is_active and (e.sport is null or e.sport = p_sport) and p_date between e.starts_on and e.ends_on);
+  return query
+  with grid as (
+    select (p_date + cfg.open_time + (g * cfg.slot_minutes) * interval '1 minute') as s_ts,
+           (p_date + cfg.open_time + ((g + 1) * cfg.slot_minutes) * interval '1 minute') as e_ts
+      from generate_series(0, 300) g
+     where (p_date + cfg.open_time + ((g + 1) * cfg.slot_minutes) * interval '1 minute') <= (p_date + cfg.close_time)
+  ), cs as (
+    select id from public.courts where sport = p_sport and is_active
+  ), per as (
+    select gr.s_ts, gr.e_ts, cs.id as court_id,
+      exists (select 1 from public.blocked_slots b where (b.sport is null or b.sport = p_sport) and (b.court_id is null or b.court_id = cs.id)
+               and tsrange(b.start_ts, b.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as blk,
+      exists (select 1 from public.bookings k where k.court_id = cs.id and k.status = 'confirmed'
+               and tsrange(k.start_ts, k.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as conf,
+      exists (select 1 from public.bookings k where k.court_id = cs.id and k.status = 'pending'
+               and tsrange(k.start_ts, k.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as pend
+      from grid gr cross join cs
+  ), agg as (
+    select s_ts, e_ts,
+           count(*) filter (where not blk and not conf and not pend)::int as nfree,
+           count(*) filter (where blk)::int as nblk,
+           count(*) filter (where conf and not blk)::int as nconf,
+           count(*) filter (where pend and not blk and not conf)::int as npend
+      from per group by s_ts, e_ts
+  )
+  select a.s_ts::time, a.e_ts::time,
+    case
+      when a.s_ts <= now_ist then 'past'
+      when cfg.coaching_enabled and tsrange(a.s_ts, a.e_ts) && tsrange(p_date + cfg.coaching_start, p_date + cfg.coaching_end) then 'coaching'
+      when tourney then 'blocked'
+      when a.nfree > 0 then 'available'
+      when a.nblk > 0 and a.nconf = 0 and a.npend = 0 then 'blocked'
+      when a.nconf > 0 then 'booked'
+      when a.npend > 0 then 'pending'
+      else 'blocked' end,
+    case
+      when a.s_ts <= now_ist then 'Past'
+      when cfg.coaching_enabled and tsrange(a.s_ts, a.e_ts) && tsrange(p_date + cfg.coaching_start, p_date + cfg.coaching_end)
+        then initcap(p_sport) || ' Coaching – Unavailable'
+      when tourney then 'Unavailable – Tournament Day'
+      when a.nfree > 0 then 'Available'
+      when a.nblk > 0 and a.nconf = 0 and a.npend = 0 then 'Unavailable – ' || coalesce((
+          select case b.kind when 'tournament' then 'Tournament' when 'maintenance' then 'Maintenance' when 'event' then 'Special Event'
+                              when 'private_match' then 'Private Match' else 'Blocked' end
+            from public.blocked_slots b where (b.sport is null or b.sport = p_sport) and tsrange(b.start_ts, b.end_ts) && tsrange(a.s_ts, a.e_ts) limit 1), 'Blocked')
+      when a.nconf > 0 then 'Booked'
+      when a.npend > 0 then 'Pending confirmation'
+      else 'Unavailable' end,
+    a.nfree, round(rate * cfg.slot_minutes / 60.0, 2)
+  from agg a order by a.s_ts;
+end $$;
+
+create or replace function public.get_day_slots(p_sport text, p_date date)
+returns table (slot_start time, slot_end time, state text, label text, free_courts int, price numeric)
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if p_sport not in ('football', 'pickleball') or p_date is null then raise exception 'INVALID_INPUT'; end if;
+  perform public.release_expired_holds();
+  return query select * from public._day_slots(p_sport, p_date);
+end $$;
+
+create or replace function public.get_month_status(p_sport text, p_year int, p_month int)
+returns table (day date, status text, label text, available_slots int)
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare cfg public.court_settings; d date; first_day date; last_day date; today date := public.ist_now()::date;
+        n_av int; n_bk int; n_bl int; n_co int; n_pa int; n_all int; tourney text;
+begin
+  if p_sport not in ('football', 'pickleball') or p_month not between 1 and 12 or p_year not between 2000 and 2100 then raise exception 'INVALID_INPUT'; end if;
+  perform public.release_expired_holds();
+  select * into cfg from public.court_settings where sport = p_sport;
+  first_day := make_date(p_year, p_month, 1);
+  last_day := (first_day + interval '1 month - 1 day')::date;
+  for d in select g::date from generate_series(first_day, last_day, interval '1 day') g loop
+    day := d; available_slots := 0; label := null;
+    if d < today then status := 'past'; label := 'Past'; return next; continue; end if;
+    if d > today + cfg.advance_days then status := 'beyond'; label := 'Too far ahead'; return next; continue; end if;
+    select title into tourney from public.tournament_events e
+     where e.is_active and (e.sport is null or e.sport = p_sport) and d between e.starts_on and e.ends_on limit 1;
+    if found then status := 'tournament'; label := 'Unavailable – Tournament Day'; return next; continue; end if;
+    select count(*) filter (where s.state = 'available'), count(*) filter (where s.state = 'booked'),
+           count(*) filter (where s.state = 'blocked'), count(*) filter (where s.state = 'coaching'),
+           count(*) filter (where s.state = 'pending'), count(*)
+      into n_av, n_bk, n_bl, n_co, n_pa, n_all from public._day_slots(p_sport, d) s;
+    available_slots := n_av;
+    if n_av > 0 then status := 'available'; label := n_av || ' slots free';
+    elsif n_bk + n_pa > 0 then status := 'full'; label := 'Fully booked';
+    elsif n_bl > 0 then status := 'blocked'; label := 'Unavailable';
+    else status := 'closed'; label := 'No slots left today'; end if;
+    return next;
+  end loop;
+end $$;
+
+create or replace function public.get_public_config() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_object_agg(cs.sport, jsonb_build_object(
+    'open_time', to_char(cs.open_time, 'HH24:MI'), 'close_time', to_char(cs.close_time, 'HH24:MI'),
+    'slot_minutes', cs.slot_minutes, 'min_slots', cs.min_slots, 'max_slots', cs.max_slots,
+    'advance_days', cs.advance_days, 'hold_minutes', cs.hold_minutes,
+    'cancel_cutoff_hours', cs.cancel_cutoff_hours, 'refund_percent', cs.refund_percent,
+    'coaching', case when cs.coaching_enabled then jsonb_build_object('start', to_char(cs.coaching_start, 'HH24:MI'), 'end', to_char(cs.coaching_end, 'HH24:MI')) end,
+    'terms', cs.terms,
+    'court_name', (select c.name from public.courts c where c.sport = cs.sport and c.is_active order by c.sort_order limit 1),
+    'courts', (select count(*) from public.courts c where c.sport = cs.sport and c.is_active),
+    'base_rate', coalesce((select p.amount from public.pricing_settings p where p.sport = cs.sport and p.kind = 'base' and p.is_active), 0),
+    'weekend_rate', (select p.amount from public.pricing_settings p where p.sport = cs.sport and p.kind = 'weekend' and p.is_active)
+  )), '{}'::jsonb) from public.court_settings cs
+$$;
+
+-- =====================================================================================
+-- BOOKING WRITES (called by the Edge Functions with the service role, or by admins)
+-- =====================================================================================
+create or replace function public._create_booking(
+  p_sport text, p_date date, p_start time, p_slots int,
+  p_name text, p_phone text, p_email text, p_players int, p_requests text,
+  p_promo text, p_idem text, p_by text, p_confirm boolean, p_mark_paid boolean
+) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  cfg public.court_settings; q jsonb; v_phone text; cid uuid; c record; b public.bookings; placed boolean := false;
+  last_err text := 'NO_COURT'; st timestamp; en timestamp; total numeric; existing public.bookings; is_free boolean;
+begin
+  perform public.release_expired_holds();
+  select * into cfg from public.court_settings where sport = p_sport;
+  if not found then raise exception 'INVALID_SPORT'; end if;
+
+  -- duplicate submissions return the original booking instead of creating another
+  if p_idem is not null then
+    select * into existing from public.bookings where idempotency_key = p_idem;
+    if found then return public._booking_json(existing.id); end if;
+  end if;
+
+  if p_name is null or length(trim(p_name)) < 2 or length(p_name) > 80 then raise exception 'INVALID_NAME'; end if;
+  v_phone := public.norm_phone(p_phone);
+  if v_phone is null then raise exception 'INVALID_PHONE'; end if;
+  if p_email is not null and length(trim(p_email)) > 0 and p_email !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'INVALID_EMAIL'; end if;
+  if p_players is null or p_players < 1 or p_players > 60 then raise exception 'INVALID_PLAYERS'; end if;
+  if p_slots is null or p_slots < 1 then raise exception 'INVALID_DURATION'; end if;
+  if p_requests is not null and length(p_requests) > 500 then raise exception 'INVALID_INPUT'; end if;
+
+  st := p_date + p_start;
+  en := st + (p_slots * cfg.slot_minutes) * interval '1 minute';
+  q := public.get_quote(p_sport, p_date, p_slots, p_promo);
+  total := (q->>'total')::numeric;
+  is_free := total = 0;
+
+  insert into public.customers (name, phone, email) values (trim(p_name), v_phone, nullif(trim(coalesce(p_email, '')), ''))
+  on conflict (phone) do update set name = excluded.name, email = coalesce(excluded.email, public.customers.email)
+  returning id into cid;
+
+  for c in select id from public.courts where sport = p_sport and is_active order by sort_order, created_at loop
+    begin
+      insert into public.bookings (court_id, customer_id, sport, start_ts, end_ts, players, special_requests,
+        rate_per_hour, discount_amount, promo_code, amount, status, payment_status, hold_expires_at, paid_at, idempotency_key, created_by)
+      values (c.id, cid, p_sport, st, en, p_players, nullif(trim(coalesce(p_requests, '')), ''),
+        (q->>'rate_per_hour')::numeric, (q->>'discount')::numeric,
+        case when (q->>'promo_applied')::boolean then upper(trim(p_promo)) end, total,
+        case when is_free or p_confirm then 'confirmed' else 'pending' end,
+        case when is_free then 'not_required' when p_mark_paid then 'paid' else 'unpaid' end,
+        case when is_free or p_confirm then null else now() + cfg.hold_minutes * interval '1 minute' end,
+        case when p_mark_paid and not is_free then now() end, p_idem, p_by)
+      returning * into b;
+      placed := true; exit;
+    exception
+      when exclusion_violation then last_err := 'SLOT_TAKEN';
+      when others then
+        if sqlerrm like 'SLOT_BLOCKED%' then last_err := sqlerrm; else raise; end if;
+    end;
+  end loop;
+  if not placed then raise exception '%', last_err; end if;
+  return public._booking_json(b.id);
+end $$;
+
+create or replace function public._booking_json(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+    'id', b.id, 'ref', b.ref, 'sport', b.sport, 'court', c.name, 'status', b.status, 'payment_status', b.payment_status,
+    'date', b.start_ts::date, 'start_time', to_char(b.start_ts, 'HH24:MI'), 'end_time', to_char(b.end_ts, 'HH24:MI'),
+    'duration_minutes', b.duration_minutes, 'players', b.players, 'special_requests', b.special_requests,
+    'rate_per_hour', b.rate_per_hour, 'discount', b.discount_amount, 'promo_code', b.promo_code, 'amount', b.amount,
+    'customer_name', cu.name, 'customer_phone', cu.phone, 'customer_email', cu.email,
+    'hold_expires_at', b.hold_expires_at, 'seconds_left', case when b.status = 'pending' and b.hold_expires_at is not null
+        then greatest(0, extract(epoch from (b.hold_expires_at - now()))::int) end,
+    'created_at', b.created_at, 'paid_at', b.paid_at)
+  from public.bookings b join public.courts c on c.id = b.court_id join public.customers cu on cu.id = b.customer_id
+  where b.id = p_id
+$$;
+
+create or replace function public.create_booking_hold(
+  p_sport text, p_date date, p_start time, p_slots int, p_name text, p_phone text, p_email text,
+  p_players int, p_requests text, p_promo text, p_idem text
+) returns jsonb language sql security definer set search_path = public, pg_temp as $$
+  select public._create_booking(p_sport, p_date, p_start, p_slots, p_name, p_phone, p_email, p_players, p_requests, p_promo, p_idem, 'customer', false, false)
+$$;
+
+create or replace function public.release_hold(p_booking_id uuid) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  update public.bookings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'Payment could not be started'
+   where id = p_booking_id and status = 'pending' and payment_status = 'unpaid'
+$$;
+
+create or replace function public.attach_payment_order(p_booking_id uuid, p_order_id text, p_amount_paise bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings;
+begin
+  perform public.release_expired_holds();
+  select * into b from public.bookings where id = p_booking_id for update;
+  if not found or b.status <> 'pending' then raise exception 'HOLD_EXPIRED'; end if;
+  if p_amount_paise <> round(b.amount * 100) then raise exception 'AMOUNT_MISMATCH'; end if;
+  insert into public.payment_transactions (booking_id, provider_order_id, amount_paise) values (p_booking_id, p_order_id, p_amount_paise);
+  update public.bookings set payment_status = 'unpaid' where id = p_booking_id;
+end $$;
+
+-- Called ONLY after the Edge Function has verified Razorpay's signature AND fetched the payment from Razorpay.
+create or replace function public.confirm_booking_payment(
+  p_order_id text, p_payment_id text, p_signature text, p_amount_paise bigint, p_method text, p_raw jsonb
+) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare t public.payment_transactions; b public.bookings;
+begin
+  select * into t from public.payment_transactions where provider_order_id = p_order_id for update;
+  if not found then raise exception 'UNKNOWN_ORDER'; end if;
+  if t.amount_paise <> p_amount_paise then raise exception 'AMOUNT_MISMATCH'; end if;
+  select * into b from public.bookings where id = t.booking_id for update;
+
+  if t.status = 'paid' then return public._booking_json(b.id); end if;   -- idempotent (webhook + browser both arrive)
+  update public.payment_transactions set status = 'paid', provider_payment_id = p_payment_id, signature = p_signature, method = p_method, raw = p_raw, error = null where id = t.id;
+
+  if b.status = 'confirmed' then
+    update public.bookings set payment_status = 'paid', paid_at = coalesce(paid_at, now()) where id = b.id;
+  elsif b.status in ('pending', 'expired') then
+    -- a late payment (hold expired) revives the booking only if the slot is still free
+    begin
+      update public.bookings set status = 'confirmed', payment_status = 'paid', paid_at = now(), hold_expires_at = null where id = b.id;
+    exception when others then
+      update public.bookings set payment_status = 'refund_due', paid_at = now() where id = b.id;
+    end;
+  else
+    update public.bookings set payment_status = 'refund_due', paid_at = now() where id = b.id;
+  end if;
+  return public._booking_json(b.id);
+end $$;
+
+create or replace function public.fail_booking_payment(p_order_id text, p_error text, p_raw jsonb) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare t public.payment_transactions;
+begin
+  select * into t from public.payment_transactions where provider_order_id = p_order_id for update;
+  if not found or t.status = 'paid' then return; end if;
+  update public.payment_transactions set status = 'failed', error = left(p_error, 300), raw = p_raw where id = t.id;
+  update public.bookings set payment_status = 'failed' where id = t.booking_id and status = 'pending';
+end $$;
+
+-- Customer-facing lookup: needs BOTH the booking reference and the phone number.
+create or replace function public.lookup_booking(p_ref text, p_phone text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings; v_phone text := public.norm_phone(p_phone); j jsonb;
+begin
+  perform public.release_expired_holds();
+  select bk.* into b from public.bookings bk join public.customers cu on cu.id = bk.customer_id
+   where bk.ref = upper(trim(p_ref)) and cu.phone = v_phone;
+  if not found then return null; end if;
+  j := public._booking_json(b.id);
+  return j - 'customer_email';
+end $$;
+
+-- ---------- rate limiting for the public Edge Functions ----------
+create or replace function public.check_rate_limit(p_key text, p_max int, p_window_seconds int) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare w timestamptz := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds); n int;
+begin
+  insert into public.rate_limits (key, window_start, hits) values (p_key, w, 1)
+  on conflict (key, window_start) do update set hits = public.rate_limits.hits + 1 returning hits into n;
+  if random() < 0.01 then delete from public.rate_limits where window_start < now() - interval '1 day'; end if;
+  return n <= p_max;
+end $$;
+
+-- =====================================================================================
+-- ADMIN OPERATIONS (callable by signed-in admins only)
+-- =====================================================================================
+create or replace function public.admin_create_booking(
+  p_sport text, p_date date, p_start time, p_slots int, p_name text, p_phone text, p_email text,
+  p_players int, p_requests text, p_mark_paid boolean
+) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare j jsonb;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  j := public._create_booking(p_sport, p_date, p_start, p_slots, p_name, p_phone, p_email, p_players, p_requests, null, null, 'admin', true, p_mark_paid);
+  perform public._audit('booking.create', 'booking', j->>'ref', j);
+  return j;
+end $$;
+
+create or replace function public.admin_confirm_booking(p_id uuid, p_mark_paid boolean default false) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  perform public.release_expired_holds();
+  select * into b from public.bookings where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if b.status not in ('pending', 'expired') then raise exception 'INVALID_STATE'; end if;
+  update public.bookings set status = 'confirmed', hold_expires_at = null,
+         payment_status = case when amount = 0 then 'not_required' when p_mark_paid then 'paid' else payment_status end,
+         paid_at = case when p_mark_paid and amount > 0 then now() else paid_at end
+   where id = p_id;
+  perform public._audit('booking.confirm', 'booking', b.ref, jsonb_build_object('mark_paid', p_mark_paid));
+  return public._booking_json(p_id);
+end $$;
+
+create or replace function public.admin_cancel_booking(p_id uuid, p_reason text default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings; cfg public.court_settings; refund numeric := 0;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  select * into b from public.bookings where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if b.status in ('cancelled', 'expired') then return public._booking_json(p_id); end if;
+  select * into cfg from public.court_settings where sport = b.sport;
+  if b.payment_status = 'paid' and b.start_ts - public.ist_now() >= cfg.cancel_cutoff_hours * interval '1 hour' then
+    refund := round(b.amount * cfg.refund_percent / 100.0, 2);
+  end if;
+  update public.bookings set status = 'cancelled', cancelled_at = now(), cancel_reason = left(p_reason, 300), refund_amount = refund,
+         payment_status = case when b.payment_status = 'paid' and refund > 0 then 'refund_due' else b.payment_status end
+   where id = p_id;
+  perform public._audit('booking.cancel', 'booking', b.ref, jsonb_build_object('reason', p_reason, 'refund_due', refund));
+  return public._booking_json(p_id);
+end $$;
+
+create or replace function public.admin_mark_refunded(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  update public.bookings set payment_status = 'refunded' where id = p_id and payment_status in ('refund_due', 'paid');
+  perform public._audit('booking.refunded', 'booking', p_id::text, null);
+  return public._booking_json(p_id);
+end $$;
+
+create or replace function public.admin_reschedule_booking(p_id uuid, p_date date, p_start time) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings; ns timestamp; ne timestamp;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  perform public.release_expired_holds();
+  select * into b from public.bookings where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if b.status not in ('pending', 'confirmed') then raise exception 'INVALID_STATE'; end if;
+  ns := p_date + p_start; ne := ns + (b.end_ts - b.start_ts);
+  begin
+    update public.bookings set start_ts = ns, end_ts = ne where id = p_id;
+  exception when exclusion_violation then raise exception 'SLOT_TAKEN';
+  end;
+  perform public._audit('booking.reschedule', 'booking', b.ref, jsonb_build_object('from', b.start_ts, 'to', ns));
+  return public._booking_json(p_id);
+end $$;
+
+create or replace function public.admin_stats() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare today date := public.ist_now()::date; mstart date := date_trunc('month', public.ist_now())::date;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  return jsonb_build_object(
+    'bookings_today',    (select count(*) from public.bookings where start_ts::date = today and status in ('pending', 'confirmed')),
+    'upcoming',          (select count(*) from public.bookings where start_ts > public.ist_now() and status = 'confirmed'),
+    'football_total',    (select count(*) from public.bookings where sport = 'football' and status = 'confirmed'),
+    'pickleball_total',  (select count(*) from public.bookings where sport = 'pickleball' and status = 'confirmed'),
+    'revenue_today',     coalesce((select sum(amount) from public.bookings where payment_status = 'paid' and (paid_at at time zone 'Asia/Kolkata')::date = today), 0),
+    'revenue_month',     coalesce((select sum(amount) from public.bookings where payment_status = 'paid' and (paid_at at time zone 'Asia/Kolkata')::date >= mstart), 0),
+    'pending_payments',  (select count(*) from public.bookings where status = 'pending' and payment_status in ('unpaid', 'failed')),
+    'pending_amount',    coalesce((select sum(amount) from public.bookings where status = 'pending' and payment_status in ('unpaid', 'failed')), 0),
+    'refunds_due',       (select count(*) from public.bookings where payment_status = 'refund_due'),
+    'cancelled',         (select count(*) from public.bookings where status = 'cancelled'));
+end $$;
+
+-- ================= 003_security.sql =================
+-- =====================================================================================
+-- Marina FC booking system: Row Level Security + function permissions
+-- Customers never touch tables. They call a few read-only functions and the Edge Functions.
+-- =====================================================================================
+alter table public.courts               enable row level security;
+alter table public.court_settings       enable row level security;
+alter table public.pricing_settings     enable row level security;
+alter table public.customers            enable row level security;
+alter table public.bookings             enable row level security;
+alter table public.blocked_slots        enable row level security;
+alter table public.tournament_events    enable row level security;
+alter table public.payment_transactions enable row level security;
+alter table public.admin_users          enable row level security;
+alter table public.rate_limits          enable row level security;
+alter table public.audit_log            enable row level security;
+
+revoke all on all tables in schema public from anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;   -- narrowed by the policies below
+grant usage on schema public to anon, authenticated;
+
+-- admins (staff + owners): read operational data
+create policy admin_read_bookings  on public.bookings            for select to authenticated using (public.is_admin());
+create policy admin_read_customers on public.customers           for select to authenticated using (public.is_admin());
+create policy admin_read_payments  on public.payment_transactions for select to authenticated using (public.is_admin());
+create policy admin_read_audit     on public.audit_log           for select to authenticated using (public.is_admin());
+create policy admin_read_courts    on public.courts              for select to authenticated using (public.is_admin());
+create policy admin_read_settings  on public.court_settings      for select to authenticated using (public.is_admin());
+create policy admin_read_pricing   on public.pricing_settings    for select to authenticated using (public.is_admin());
+create policy admin_read_admins    on public.admin_users         for select to authenticated using (public.is_admin());
+
+-- admins: manage availability (blocks, tournaments)
+create policy admin_blocks_all on public.blocked_slots     for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy admin_tourn_all  on public.tournament_events for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- owners only: pricing, courts, operating rules (incl. the protected coaching window), admin users
+create policy owner_pricing_w   on public.pricing_settings for all    to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy owner_courts_w    on public.courts           for all    to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy owner_settings_u  on public.court_settings   for update to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy owner_admins_w    on public.admin_users      for all    to authenticated using (public.is_owner()) with check (public.is_owner());
+
+-- No bookings/customers/payments writes from the client at all: only through the functions below.
+revoke insert, update, delete on public.bookings, public.customers, public.payment_transactions, public.audit_log, public.rate_limits from authenticated;
+revoke insert, delete on public.court_settings from authenticated;
+
+-- ---------- function permissions: deny by default, then grant exactly what each role needs ----------
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.prokind = 'f' and p.proname !~ '^(gbt_|gist_)' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end $$;
+
+-- public (read-only)
+grant execute on function public.get_day_slots(text, date)               to anon, authenticated;
+grant execute on function public.get_month_status(text, int, int)        to anon, authenticated;
+grant execute on function public.get_quote(text, date, int, text)       to anon, authenticated, service_role;
+grant execute on function public.get_public_config()                    to anon, authenticated;
+grant execute on function public.lookup_booking(text, text)             to anon, authenticated;
+-- row-level-security helpers
+grant execute on function public.is_admin(), public.is_owner(), public.ist_now() to authenticated;
+-- admin tools (each one re-checks is_admin() internally)
+grant execute on function public.admin_create_booking(text, date, time, int, text, text, text, int, text, boolean) to authenticated;
+grant execute on function public.admin_confirm_booking(uuid, boolean)    to authenticated;
+grant execute on function public.admin_cancel_booking(uuid, text)        to authenticated;
+grant execute on function public.admin_mark_refunded(uuid)               to authenticated;
+grant execute on function public.admin_reschedule_booking(uuid, date, time) to authenticated;
+grant execute on function public.admin_stats()                           to authenticated;
+-- server only (Edge Functions use the service role)
+grant execute on function public.create_booking_hold(text, date, time, int, text, text, text, int, text, text, text) to service_role;
+grant execute on function public.release_hold(uuid)                      to service_role;
+grant execute on function public.attach_payment_order(uuid, text, bigint) to service_role;
+grant execute on function public.confirm_booking_payment(text, text, text, bigint, text, jsonb) to service_role;
+grant execute on function public.fail_booking_payment(text, text, jsonb) to service_role;
+grant execute on function public.check_rate_limit(text, int, int)        to service_role;
+grant execute on function public.release_expired_holds()                 to service_role;
+grant all on all tables in schema public to service_role;
+
+-- ================= 004_seed.sql =================
+-- =====================================================================================
+-- Starting configuration (NOT fake data: no bookings or customers are created).
+-- Everything below can be changed from the admin dashboard afterwards.
+-- =====================================================================================
+insert into public.courts (slug, name, sport, sort_order) values
+  ('football-turf', 'Football Turf', 'football', 1),
+  ('pickleball-court-1', 'Pickleball Court', 'pickleball', 1)
+on conflict (slug) do nothing;
+
+-- Operating hours are PLACEHOLDERS (06:00–23:00): confirm them in Admin > Settings before going live.
+insert into public.court_settings (sport, open_time, close_time, slot_minutes, min_slots, max_slots, advance_days, hold_minutes,
+                                   cancel_cutoff_hours, refund_percent, coaching_enabled, coaching_start, coaching_end, terms) values
+  ('football', '06:00', '23:00', 60, 1, 4, 30, 10, 24, 100, true, '16:00', '18:00',
+   E'1. A booking is confirmed only after successful payment.\n2. Cancellations made at least 24 hours before the start time are eligible for a full refund; later cancellations are not refundable.\n3. Football coaching runs daily from 4:00 PM to 6:00 PM and the turf cannot be booked then.\n4. Please arrive 10 minutes early. Time lost by late arrival is not extended.\n5. Marina FC may cancel for weather, maintenance or tournaments, with a full refund.'),
+  ('pickleball', '06:00', '23:00', 60, 1, 2, 30, 10, 2, 0, false, null, null,
+   E'1. Pickleball reservations are currently free.\n2. Please cancel at least 2 hours ahead if you cannot attend, so others can play.\n3. Repeated no-shows may lead to booking restrictions.')
+on conflict (sport) do nothing;
+
+insert into public.pricing_settings (sport, kind, amount, label) values
+  ('football', 'base', 2400, 'Football turf per hour'),
+  ('pickleball', 'base', 0, 'Pickleball (free for now)')
+on conflict do nothing;
+
+-- ================= 006_customer_accounts.sql =================
+-- =====================================================================================
+-- Phase 1 update: customer accounts, cricket, 24-hour opening, weekday coaching windows.
+-- Payment is NOT taken online in this phase: customer bookings are confirmed straight away and
+-- marked "pay at venue" (payment_status = 'unpaid'). Razorpay stays installed for a later phase.
+-- Safe to run once after 001–005.
+-- =====================================================================================
+
+-- ---------- game: what is being played on the court (the turf serves football AND cricket) ----------
+alter table public.bookings add column if not exists game text;
+update public.bookings set game = sport where game is null;
+alter table public.bookings alter column game set not null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'bookings_game_check') then
+    alter table public.bookings add constraint bookings_game_check check (
+      (sport = 'football' and game in ('football', 'cricket')) or (sport = 'pickleball' and game = 'pickleball'));
+  end if;
+end $$;
+
+-- older writers (admin manual bookings, the payment functions) don't pass a game: default it to the sport
+create or replace function public.bookings_default_game() returns trigger
+language plpgsql as $$ begin new.game := coalesce(new.game, new.sport); return new; end $$;
+drop trigger if exists trg_bookings_game on public.bookings;
+create trigger trg_bookings_game before insert on public.bookings for each row execute function public.bookings_default_game();
+
+-- ---------- customers can now have a login ----------
+alter table public.customers add column if not exists user_id uuid unique references auth.users (id) on delete set null;
+
+-- ---------- coaching windows per weekday (0 = Sunday ... 6 = Saturday) ----------
+create table if not exists public.coaching_windows (
+  id         uuid primary key default gen_random_uuid(),
+  sport      text not null check (sport in ('football', 'pickleball')),
+  weekday    smallint not null check (weekday between 0 and 6),
+  start_time time not null,
+  end_time   time not null,
+  label      text not null default 'Coaching',
+  created_at timestamptz not null default now(),
+  check (end_time > start_time)
+);
+create index if not exists coaching_windows_idx on public.coaching_windows (sport, weekday);
+
+-- true when [s, e) overlaps a coaching window of that sport (new weekday table, or the legacy daily window)
+create or replace function public._in_coaching(p_sport text, s timestamp, e timestamp) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select 1 from public.coaching_windows w
+     where w.sport = p_sport and w.weekday = extract(dow from s::date)
+       and tsrange(s, e) && tsrange(s::date + w.start_time, s::date + w.end_time))
+  or exists (
+    select 1 from public.court_settings c
+     where c.sport = p_sport and c.coaching_enabled
+       and tsrange(s, e) && tsrange(s::date + c.coaching_start, s::date + c.coaching_end))
+$$;
+
+-- A coaching window can't be added on top of existing future bookings.
+create or replace function public.coaching_windows_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare refs text;
+begin
+  select string_agg(b.ref, ', ') into refs from public.bookings b
+   where b.sport = new.sport and b.status in ('pending', 'confirmed') and b.start_ts > public.ist_now()
+     and extract(dow from b.start_ts::date) = new.weekday
+     and tsrange(b.start_ts, b.end_ts) && tsrange(b.start_ts::date + new.start_time, b.start_ts::date + new.end_time);
+  if refs is not null then raise exception 'SETTINGS_CONFLICT: existing bookings %', refs; end if;
+  return new;
+end $$;
+drop trigger if exists trg_coaching_guard on public.coaching_windows;
+create trigger trg_coaching_guard before insert or update on public.coaching_windows for each row execute function public.coaching_windows_guard();
+
+-- ---------- the booking guard, now using _in_coaching ----------
+create or replace function public.bookings_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  cfg public.court_settings; c public.courts; d date; s_off interval; e_off interval; mins int; kslots int; blk text;
+begin
+  if new.status not in ('pending', 'confirmed') then return new; end if;
+  if tg_op = 'UPDATE' and old.status in ('pending', 'confirmed')
+     and old.start_ts = new.start_ts and old.end_ts = new.end_ts and old.court_id = new.court_id then
+    return new;
+  end if;
+
+  select * into c from public.courts where id = new.court_id;
+  if not found or not c.is_active then raise exception 'COURT_UNAVAILABLE'; end if;
+  if c.sport <> new.sport then raise exception 'COURT_SPORT_MISMATCH'; end if;
+  select * into cfg from public.court_settings where sport = new.sport;
+  if not found then raise exception 'INVALID_SPORT'; end if;
+
+  d := new.start_ts::date;
+  if new.end_ts <= new.start_ts or new.end_ts > (d + 1)::timestamp then raise exception 'INVALID_RANGE'; end if;
+  s_off := new.start_ts - d::timestamp;
+  e_off := new.end_ts - d::timestamp;
+
+  if s_off < (cfg.open_time - time '00:00') or e_off > (cfg.close_time - time '00:00') then raise exception 'OUTSIDE_HOURS'; end if;
+
+  mins := (extract(epoch from (new.end_ts - new.start_ts)) / 60)::int;
+  if mins % cfg.slot_minutes <> 0
+     or ((extract(epoch from (s_off - (cfg.open_time - time '00:00'))) / 60)::int % cfg.slot_minutes) <> 0 then
+    raise exception 'INVALID_DURATION';
+  end if;
+  kslots := mins / cfg.slot_minutes;
+  if kslots < cfg.min_slots or kslots > cfg.max_slots then raise exception 'INVALID_DURATION'; end if;
+
+  if tg_op = 'INSERT' or old.status not in ('pending', 'confirmed') or old.start_ts <> new.start_ts then
+    if new.start_ts <= public.ist_now() then raise exception 'PAST_SLOT'; end if;
+    if d > public.ist_now()::date + cfg.advance_days then raise exception 'TOO_FAR_AHEAD'; end if;
+  end if;
+
+  if public._in_coaching(new.sport, new.start_ts, new.end_ts) then raise exception 'COACHING_HOURS'; end if;
+
+  if exists (select 1 from public.tournament_events e
+              where e.is_active and (e.sport is null or e.sport = new.sport) and d between e.starts_on and e.ends_on) then
+    raise exception 'TOURNAMENT_DAY';
+  end if;
+
+  select b.kind into blk from public.blocked_slots b
+   where (b.sport is null or b.sport = new.sport) and (b.court_id is null or b.court_id = new.court_id)
+     and tsrange(b.start_ts, b.end_ts) && tsrange(new.start_ts, new.end_ts) limit 1;
+  if found then raise exception 'SLOT_BLOCKED:%', blk; end if;
+
+  return new;
+end $$;
+
+-- ---------- availability, now using _in_coaching (labels say which game the turf is coached for) ----------
+create or replace function public._day_slots(p_sport text, p_date date)
+returns table (slot_start time, slot_end time, state text, label text, free_courts int, price numeric)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+#variable_conflict use_column
+declare cfg public.court_settings; tourney boolean; rate numeric; now_ist timestamp := public.ist_now();
+begin
+  select * into cfg from public.court_settings where sport = p_sport;
+  if not found then return; end if;
+  rate := public._rate(p_sport, p_date);
+  tourney := exists (select 1 from public.tournament_events e
+                      where e.is_active and (e.sport is null or e.sport = p_sport) and p_date between e.starts_on and e.ends_on);
+  return query
+  with grid as (
+    select (p_date + cfg.open_time + (g * cfg.slot_minutes) * interval '1 minute') as s_ts,
+           (p_date + cfg.open_time + ((g + 1) * cfg.slot_minutes) * interval '1 minute') as e_ts
+      from generate_series(0, 300) g
+     where (p_date + cfg.open_time + ((g + 1) * cfg.slot_minutes) * interval '1 minute') <= (p_date + cfg.close_time)
+  ), cs as (
+    select id from public.courts where sport = p_sport and is_active
+  ), per as (
+    select gr.s_ts, gr.e_ts, cs.id as court_id,
+      exists (select 1 from public.blocked_slots b where (b.sport is null or b.sport = p_sport) and (b.court_id is null or b.court_id = cs.id)
+               and tsrange(b.start_ts, b.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as blk,
+      exists (select 1 from public.bookings k where k.court_id = cs.id and k.status = 'confirmed'
+               and tsrange(k.start_ts, k.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as conf,
+      exists (select 1 from public.bookings k where k.court_id = cs.id and k.status = 'pending'
+               and tsrange(k.start_ts, k.end_ts) && tsrange(gr.s_ts, gr.e_ts)) as pend
+      from grid gr cross join cs
+  ), agg as (
+    select s_ts, e_ts,
+           count(*) filter (where not blk and not conf and not pend)::int as nfree,
+           count(*) filter (where blk)::int as nblk,
+           count(*) filter (where conf and not blk)::int as nconf,
+           count(*) filter (where pend and not blk and not conf)::int as npend
+      from per group by s_ts, e_ts
+  )
+  select a.s_ts::time, a.e_ts::time,
+    case
+      when a.s_ts <= now_ist then 'past'
+      when public._in_coaching(p_sport, a.s_ts, a.e_ts) then 'coaching'
+      when tourney then 'blocked'
+      when a.nfree > 0 then 'available'
+      when a.nblk > 0 and a.nconf = 0 and a.npend = 0 then 'blocked'
+      when a.nconf > 0 then 'booked'
+      when a.npend > 0 then 'pending'
+      else 'blocked' end,
+    case
+      when a.s_ts <= now_ist then 'Past'
+      when public._in_coaching(p_sport, a.s_ts, a.e_ts) then 'Coaching – Unavailable'
+      when tourney then 'Unavailable – Tournament Day'
+      when a.nfree > 0 then 'Available'
+      when a.nblk > 0 and a.nconf = 0 and a.npend = 0 then 'Unavailable – ' || coalesce((
+          select case b.kind when 'tournament' then 'Tournament' when 'maintenance' then 'Maintenance' when 'event' then 'Special Event'
+                              when 'private_match' then 'Private Match' else 'Blocked' end
+            from public.blocked_slots b where (b.sport is null or b.sport = p_sport) and tsrange(b.start_ts, b.end_ts) && tsrange(a.s_ts, a.e_ts) limit 1), 'Blocked')
+      when a.nconf > 0 then 'Booked'
+      when a.npend > 0 then 'Pending confirmation'
+      else 'Unavailable' end,
+    a.nfree, round(rate * cfg.slot_minutes / 60.0, 2)
+  from agg a order by a.s_ts;
+end $$;
+
+-- Operating hours can only change if no future booking falls outside them / inside coaching.
+create or replace function public.court_settings_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare refs text; privileged boolean := (current_user in ('postgres', 'supabase_admin') and auth.uid() is null) or public.is_owner();
+begin
+  if (old.coaching_enabled, old.coaching_start, old.coaching_end) is distinct from (new.coaching_enabled, new.coaching_start, new.coaching_end)
+     and not privileged then
+    raise exception 'COACHING_PROTECTED: only an owner can change the coaching window';
+  end if;
+  select string_agg(b.ref, ', ') into refs from public.bookings b
+   where b.sport = new.sport and b.status in ('pending', 'confirmed') and b.start_ts > public.ist_now()
+     and (
+       (new.coaching_enabled and tsrange(b.start_ts, b.end_ts) && tsrange(b.start_ts::date + new.coaching_start, b.start_ts::date + new.coaching_end))
+       or (b.start_ts - b.start_ts::date::timestamp) < (new.open_time - time '00:00')
+       or (b.end_ts - b.start_ts::date::timestamp) > (new.close_time - time '00:00')
+       or (extract(epoch from (b.end_ts - b.start_ts)) / 60)::int % new.slot_minutes <> 0
+     );
+  if refs is not null then raise exception 'SETTINGS_CONFLICT: existing bookings %', refs; end if;
+  return new;
+end $$;
+
+-- public config now lists the weekday coaching windows
+create or replace function public.get_public_config() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_object_agg(cs.sport, jsonb_build_object(
+    'open_time', to_char(cs.open_time, 'HH24:MI'), 'close_time', to_char(cs.close_time, 'HH24:MI'),
+    'slot_minutes', cs.slot_minutes, 'min_slots', cs.min_slots, 'max_slots', cs.max_slots,
+    'advance_days', cs.advance_days, 'hold_minutes', cs.hold_minutes,
+    'cancel_cutoff_hours', cs.cancel_cutoff_hours, 'refund_percent', cs.refund_percent,
+    'coaching', case when cs.coaching_enabled then jsonb_build_object('start', to_char(cs.coaching_start, 'HH24:MI'), 'end', to_char(cs.coaching_end, 'HH24:MI')) end,
+    'coaching_windows', coalesce((select jsonb_agg(jsonb_build_object('weekday', w.weekday, 'start', to_char(w.start_time, 'HH24:MI'), 'end', to_char(w.end_time, 'HH24:MI'), 'label', w.label) order by w.weekday, w.start_time)
+                                    from public.coaching_windows w where w.sport = cs.sport), '[]'::jsonb),
+    'terms', cs.terms,
+    'court_name', (select c.name from public.courts c where c.sport = cs.sport and c.is_active order by c.sort_order limit 1),
+    'courts', (select count(*) from public.courts c where c.sport = cs.sport and c.is_active),
+    'base_rate', coalesce((select p.amount from public.pricing_settings p where p.sport = cs.sport and p.kind = 'base' and p.is_active), 0),
+    'weekend_rate', (select p.amount from public.pricing_settings p where p.sport = cs.sport and p.kind = 'weekend' and p.is_active)
+  )), '{}'::jsonb) from public.court_settings cs
+$$;
+
+-- booking JSON now includes the game
+create or replace function public._booking_json(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+    'id', b.id, 'ref', b.ref, 'sport', b.sport, 'game', b.game, 'court', c.name, 'status', b.status, 'payment_status', b.payment_status,
+    'date', b.start_ts::date, 'start_time', to_char(b.start_ts, 'HH24:MI'), 'end_time', to_char(b.end_ts, 'HH24:MI'),
+    'duration_minutes', b.duration_minutes, 'players', b.players, 'special_requests', b.special_requests,
+    'rate_per_hour', b.rate_per_hour, 'discount', b.discount_amount, 'promo_code', b.promo_code, 'amount', b.amount,
+    'customer_name', cu.name, 'customer_phone', cu.phone, 'customer_email', cu.email,
+    'hold_expires_at', b.hold_expires_at, 'seconds_left', case when b.status = 'pending' and b.hold_expires_at is not null
+        then greatest(0, extract(epoch from (b.hold_expires_at - now()))::int) end,
+    'created_at', b.created_at, 'paid_at', b.paid_at, 'cancelled_at', b.cancelled_at, 'cancel_reason', b.cancel_reason)
+  from public.bookings b join public.courts c on c.id = b.court_id join public.customers cu on cu.id = b.customer_id
+  where b.id = p_id
+$$;
+
+-- =====================================================================================
+-- CUSTOMER ACCOUNT FUNCTIONS (signed-in customers; every check is done here, not in the browser)
+-- =====================================================================================
+create or replace function public.customer_profile() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when auth.uid() is null then null else
+    coalesce((select jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email) from public.customers c where c.user_id = auth.uid()),
+             jsonb_build_object('name', null, 'phone', null, 'email', (select u.email from auth.users u where u.id = auth.uid())))
+  end
+$$;
+
+create or replace function public.customer_save_profile(p_name text, p_phone text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare uid uuid := auth.uid(); v_phone text := public.norm_phone(p_phone); v_email text; other uuid;
+begin
+  if uid is null then raise exception 'LOGIN_REQUIRED'; end if;
+  if p_name is null or length(trim(p_name)) < 2 or length(p_name) > 80 then raise exception 'INVALID_NAME'; end if;
+  if v_phone is null then raise exception 'INVALID_PHONE'; end if;
+  select email into v_email from auth.users where id = uid;
+  -- a phone number belongs to one account; an older walk-in / admin record with that phone is adopted
+  select user_id into other from public.customers where phone = v_phone;
+  if other is not null and other <> uid then raise exception 'PHONE_IN_USE'; end if;
+  delete from public.customers c where c.user_id = uid and c.phone <> v_phone
+     and not exists (select 1 from public.bookings b where b.customer_id = c.id);
+  update public.customers set user_id = null where user_id = uid and phone <> v_phone;
+  insert into public.customers (name, phone, email, user_id) values (trim(p_name), v_phone, v_email, uid)
+  on conflict (phone) do update set name = excluded.name, email = coalesce(excluded.email, public.customers.email), user_id = uid;
+  return public.customer_profile();
+end $$;
+
+create or replace function public.customer_create_booking(
+  p_sport text, p_game text, p_date date, p_start time, p_slots int, p_players int, p_requests text, p_idem text
+) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare uid uuid := auth.uid(); cu public.customers; j jsonb; active int;
+begin
+  if uid is null then raise exception 'LOGIN_REQUIRED'; end if;
+  if p_sport not in ('football', 'pickleball') then raise exception 'INVALID_SPORT'; end if;
+  if not ((p_sport = 'football' and p_game in ('football', 'cricket')) or (p_sport = 'pickleball' and p_game = 'pickleball')) then
+    raise exception 'INVALID_SPORT';
+  end if;
+  select * into cu from public.customers where user_id = uid;
+  if not found then raise exception 'PROFILE_REQUIRED'; end if;
+  -- fair use: a single account can hold at most 5 upcoming bookings
+  select count(*) into active from public.bookings
+   where customer_id = cu.id and status in ('pending', 'confirmed') and end_ts > public.ist_now();
+  if active >= 5 then raise exception 'TOO_MANY_BOOKINGS'; end if;
+  -- phase 1: no online payment, so the booking is confirmed and paid at the venue
+  j := public._create_booking(p_sport, p_date, p_start, p_slots, cu.name, cu.phone, cu.email, p_players, p_requests, null,
+                              case when p_idem is null then null else uid::text || ':' || p_idem end, 'customer', true, false);
+  update public.bookings set game = p_game where id = (j->>'id')::uuid and game is distinct from p_game;
+  return public._booking_json((j->>'id')::uuid);
+end $$;
+
+create or replace function public.customer_my_bookings() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(public._booking_json(b.id) order by b.start_ts desc), '[]'::jsonb)
+    from public.bookings b join public.customers c on c.id = b.customer_id
+   where auth.uid() is not null and c.user_id = auth.uid() and b.status in ('pending', 'confirmed', 'cancelled')
+$$;
+
+create or replace function public.customer_cancel_booking(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings; cfg public.court_settings;
+begin
+  if auth.uid() is null then raise exception 'LOGIN_REQUIRED'; end if;
+  select bk.* into b from public.bookings bk join public.customers c on c.id = bk.customer_id
+   where bk.id = p_id and c.user_id = auth.uid() for update of bk;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if b.status not in ('pending', 'confirmed') then return public._booking_json(p_id); end if;
+  if b.payment_status = 'paid' then raise exception 'CALL_TO_CANCEL'; end if;   -- paid bookings are cancelled by Marina FC (refunds)
+  select * into cfg from public.court_settings where sport = b.sport;
+  if b.start_ts - public.ist_now() < cfg.cancel_cutoff_hours * interval '1 hour' then raise exception 'CANCEL_TOO_LATE'; end if;
+  update public.bookings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'Cancelled by customer' where id = p_id;
+  perform public._audit('booking.cancel_by_customer', 'booking', b.ref, null);
+  return public._booking_json(p_id);
+end $$;
+
+-- admin: list of bookings with customer + court names in one call (used by the dashboard)
+create or replace function public.admin_list_bookings(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  return coalesce((select jsonb_agg(public._booking_json(b.id) || jsonb_build_object('created_by', b.created_by,
+            'has_account', c.user_id is not null) order by b.start_ts desc)
+     from public.bookings b join public.customers c on c.id = b.customer_id
+    where (p_from is null or b.start_ts >= p_from::timestamp) and (p_to is null or b.start_ts < (p_to + 1)::timestamp)), '[]'::jsonb);
+end $$;
+
+-- =====================================================================================
+-- SECURITY for the new pieces
+-- =====================================================================================
+alter table public.coaching_windows enable row level security;
+revoke all on public.coaching_windows from anon, authenticated;
+grant select, insert, update, delete on public.coaching_windows to authenticated;
+grant all on public.coaching_windows to service_role;
+drop policy if exists admin_read_coaching on public.coaching_windows;
+drop policy if exists owner_coaching_w on public.coaching_windows;
+create policy admin_read_coaching on public.coaching_windows for select to authenticated using (public.is_admin());
+create policy owner_coaching_w    on public.coaching_windows for all    to authenticated using (public.is_owner()) with check (public.is_owner());
+
+revoke all on function public._in_coaching(text, timestamp, timestamp) from public, anon, authenticated;
+revoke all on function public.coaching_windows_guard() from public, anon, authenticated;
+revoke all on function public.customer_profile() from public, anon;
+revoke all on function public.customer_save_profile(text, text) from public, anon;
+revoke all on function public.customer_create_booking(text, text, date, time, int, int, text, text) from public, anon;
+revoke all on function public.customer_my_bookings() from public, anon;
+revoke all on function public.customer_cancel_booking(uuid) from public, anon;
+revoke all on function public.admin_list_bookings(date, date) from public, anon;
+revoke all on function public._booking_json(uuid) from public, anon, authenticated;
+revoke all on function public.bookings_guard() from public, anon, authenticated;
+revoke all on function public._day_slots(text, date) from public, anon, authenticated;
+revoke all on function public.court_settings_guard() from public, anon, authenticated;
+revoke all on function public.get_public_config() from public;
+grant execute on function public.get_public_config() to anon, authenticated;
+grant execute on function public.customer_profile()                to authenticated;
+grant execute on function public.customer_save_profile(text, text) to authenticated;
+grant execute on function public.customer_create_booking(text, text, date, time, int, int, text, text) to authenticated;
+grant execute on function public.customer_my_bookings()            to authenticated;
+grant execute on function public.customer_cancel_booking(uuid)     to authenticated;
+grant execute on function public.admin_list_bookings(date, date)   to authenticated;
+
+-- =====================================================================================
+-- NEW RULES: open 24 hours, 30-minute grid, minimum 1 h on the turf and 30 min on pickleball,
+-- coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM on the turf (football + cricket).
+-- Bookings must end by midnight (a late-night session that runs past 12 AM is booked as two bookings).
+-- =====================================================================================
+update public.court_settings set coaching_enabled = false where sport = 'football';
+update public.court_settings set open_time = '00:00', close_time = '24:00', slot_minutes = 30, min_slots = 2, max_slots = 8,
+  terms = E'1. Bookings are confirmed instantly. Payment is collected at the venue for now.\n2. Minimum booking is 1 hour on the turf (football or cricket).\n3. The turf is reserved for coaching Monday to Saturday 4:30–6:00 PM and Sunday 5:00–6:00 PM.\n4. Cancel from My bookings at least 24 hours before the start time.\n5. Please arrive 10 minutes early. Time lost by late arrival is not extended.\n6. Marina FC may cancel for weather, maintenance or tournaments.'
+  where sport = 'football';
+update public.court_settings set open_time = '00:00', close_time = '24:00', slot_minutes = 30, min_slots = 1, max_slots = 6,
+  terms = E'1. Bookings are confirmed instantly. Payment is collected at the venue for now.\n2. Minimum booking is 30 minutes.\n3. Please cancel from My bookings at least 2 hours ahead if you cannot attend, so others can play.\n4. Repeated no-shows may lead to booking restrictions.'
+  where sport = 'pickleball';
+
+insert into public.coaching_windows (sport, weekday, start_time, end_time, label)
+select 'football', d, '16:30', '18:00', 'Coaching' from generate_series(1, 6) d
+ where not exists (select 1 from public.coaching_windows where sport = 'football');
+insert into public.coaching_windows (sport, weekday, start_time, end_time, label)
+select 'football', 0, '17:00', '18:00', 'Coaching'
+ where not exists (select 1 from public.coaching_windows where sport = 'football' and weekday = 0);
+
+update public.courts set name = 'Turf (Football / Cricket)' where slug = 'football-turf' and name = 'Football Turf';
+
+-- =====================================================================================
+-- ADMIN additions: collect payment at the venue, manual bookings with a game
+-- =====================================================================================
+create or replace function public.admin_mark_paid(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare b public.bookings;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  select * into b from public.bookings where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if b.status <> 'confirmed' or b.payment_status not in ('unpaid', 'failed') then raise exception 'INVALID_STATE'; end if;
+  update public.bookings set payment_status = 'paid', paid_at = now() where id = p_id;
+  perform public._audit('booking.paid_at_venue', 'booking', b.ref, null);
+  return public._booking_json(p_id);
+end $$;
+
+create or replace function public.admin_create_booking_game(
+  p_sport text, p_game text, p_date date, p_start time, p_slots int, p_name text, p_phone text, p_email text,
+  p_players int, p_requests text, p_mark_paid boolean
+) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare j jsonb;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if not ((p_sport = 'football' and p_game in ('football', 'cricket')) or (p_sport = 'pickleball' and p_game = 'pickleball')) then
+    raise exception 'INVALID_SPORT';
+  end if;
+  j := public._create_booking(p_sport, p_date, p_start, p_slots, p_name, p_phone, p_email, p_players, p_requests, null, null, 'admin', true, p_mark_paid);
+  update public.bookings set game = p_game where id = (j->>'id')::uuid;
+  j := public._booking_json((j->>'id')::uuid);
+  perform public._audit('booking.create', 'booking', j->>'ref', j);
+  return j;
+end $$;
+
+revoke all on function public.admin_mark_paid(uuid) from public, anon;
+revoke all on function public.admin_create_booking_game(text, text, date, time, int, text, text, text, int, text, boolean) from public, anon;
+grant execute on function public.admin_mark_paid(uuid) to authenticated;
+grant execute on function public.admin_create_booking_game(text, text, date, time, int, text, text, text, int, text, boolean) to authenticated;
