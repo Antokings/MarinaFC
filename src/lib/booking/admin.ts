@@ -64,7 +64,7 @@ export async function listBlocks(from: string, to: string) {
 }
 export async function listTournaments() { return wrap<TournamentRow[]>((await getClient()).from('tournament_events').select('*').order('starts_on')) }
 
-export async function addBlock(b: { sport: Sport | null; start_ts: string; end_ts: string; kind: string; reason: string }) {
+export async function addBlock(b: { sport: Sport | null; court_id?: string | null; start_ts: string; end_ts: string; kind: string; reason: string }) {
   const c = await getClient()
   const { error } = await c.from('blocked_slots').insert({ ...b, reason: b.reason || null })
   if (error) throw friendly(error.message)

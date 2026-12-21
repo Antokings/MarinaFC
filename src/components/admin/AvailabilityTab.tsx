@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { addBlock, addTournament, deleteBlock, deleteTournament, listBlocks, listBookings, listCustomers, listTournaments, type BlockRow, type BookingRow, type CustomerRow, type TournamentRow } from '../../lib/booking/admin'
+import { addBlock, addTournament, deleteBlock, deleteTournament, listBlocks, listBookings, listCourts, listCustomers, listTournaments, type BlockRow, type BookingRow, type CourtRow, type CustomerRow, type TournamentRow } from '../../lib/booking/admin'
 import type { Sport } from '../../lib/booking/types'
 import { istToday, t12 } from '../../lib/booking/format'
 import { Card, hhmm, Msg, SPORTS } from './ui'
@@ -13,6 +13,8 @@ export function AvailabilityTab({ onChange }: { onChange: () => void }) {
   const [anchor, setAnchor] = useState(today)
   const [bookings, setBookings] = useState<BookingRow[]>([])
   const [blocks, setBlocks] = useState<BlockRow[]>([])
+  const [courts, setCourts] = useState<CourtRow[]>([])
+  useEffect(() => { listCourts().then(setCourts).catch(() => { /* optional */ }) }, [])
   const [events, setEvents] = useState<TournamentRow[]>([])
   const [cust, setCust] = useState<Map<string, CustomerRow>>(new Map())
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
@@ -72,23 +74,34 @@ export function AvailabilityTab({ onChange }: { onChange: () => void }) {
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <BlockForm blocks={blocks} onAdd={(b) => run(() => addBlock(b), 'Time blocked.')} onDel={(id) => run(() => deleteBlock(id), 'Block removed.')} />
+        <BlockForm blocks={blocks} courts={courts} onAdd={(b) => run(() => addBlock(b), 'Time blocked.')} onDel={(id) => run(() => deleteBlock(id), 'Block removed.')} />
         <EventForm events={events} onAdd={(t) => run(() => addTournament(t), 'Tournament / event day added. That date is now unavailable to customers.')} onDel={(id) => run(() => deleteTournament(id), 'Removed.')} />
       </div>
     </div>
   )
 }
 
-function BlockForm({ blocks, onAdd, onDel }: { blocks: BlockRow[]; onAdd: (b: { sport: Sport | null; start_ts: string; end_ts: string; kind: string; reason: string }) => void; onDel: (id: string) => void }) {
-  const [f, setF] = useState({ sport: '' as '' | Sport, date: istToday(), from: '10:00', to: '12:00', allDay: false, kind: 'maintenance', reason: '' })
+function BlockForm({ blocks, courts, onAdd, onDel }: { blocks: BlockRow[]; courts: CourtRow[]; onAdd: (b: { sport: Sport | null; court_id: string | null; start_ts: string; end_ts: string; kind: string; reason: string }) => void; onDel: (id: string) => void }) {
+  // where: '' = everything, 'sport:football' = every court of that sport, otherwise one court's id (e.g. a 5v5 half)
+  const [f, setF] = useState({ where: '', date: istToday(), from: '10:00', to: '12:00', allDay: false, kind: 'maintenance', reason: '' })
+  const active = courts.filter((c) => c.is_active)
+  const courtName = (id: string | null) => (id ? courts.find((c) => c.id === id)?.name ?? 'court' : null)
+  const KINDS: [string, string][] = [['turftown', 'Booked on TurfTown'], ['other_app', 'Booked on another app'], ['maintenance', 'Maintenance'], ['event', 'Event'], ['private_match', 'Private match'], ['other', 'Other']]
   return (
     <Card title="Block time slots">
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => {
         e.preventDefault()
-        onAdd({ sport: f.sport || null, start_ts: `${f.date}T${f.allDay ? '00:00' : f.from}:00`, end_ts: f.allDay ? `${f.date}T23:59:00` : `${f.date}T${f.to}:00`, kind: f.kind, reason: f.reason })
+        const court = f.where && !f.where.startsWith('sport:') ? courts.find((c) => c.id === f.where) ?? null : null
+        const sport = (court ? court.sport : f.where.startsWith('sport:') ? f.where.slice(6) : null) as Sport | null
+        const app = f.kind === 'turftown' || f.kind === 'other_app'
+        onAdd({ sport, court_id: court?.id ?? null, start_ts: `${f.date}T${f.allDay ? '00:00' : f.from}:00`, end_ts: f.allDay ? `${f.date}T23:59:00` : `${f.date}T${f.to}:00`, kind: app ? 'private_match' : f.kind, reason: f.reason || (f.kind === 'turftown' ? 'Booked on TurfTown' : f.kind === 'other_app' ? 'Booked on another app' : '') })
       }}>
-        <select className="field !mt-0" value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value as '' | Sport })} aria-label="Sport"><option value="">All sports</option>{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
-        <select className="field !mt-0" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type">{['maintenance', 'event', 'private_match', 'other'].map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}</select>
+        <select className="field !mt-0" value={f.where} onChange={(e) => setF({ ...f, where: e.target.value })} aria-label="Court">
+          <option value="">Everything (all courts)</option>
+          {SPORTS.map((s) => <option key={s.v} value={`sport:${s.v}`}>{s.v === 'football' ? 'Whole turf (7v7 and both halves)' : `${s.l} (all courts)`}</option>)}
+          {active.filter((c) => c.sport === 'football' && /5v5/.test(c.name)).map((c) => <option key={c.id} value={c.id}>{c.name} only</option>)}
+        </select>
+        <select className="field !mt-0" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.allDay} onChange={(e) => setF({ ...f, allDay: e.target.checked })} /> Whole day</label>
         {!f.allDay && <><input className="field !mt-0" type="time" step={1800} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} aria-label="From" /><input className="field !mt-0" type="time" step={1800} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} aria-label="To" /></>}
@@ -97,7 +110,7 @@ function BlockForm({ blocks, onAdd, onDel }: { blocks: BlockRow[]; onAdd: (b: { 
       </form>
       <ul className="mt-4 divide-y divide-white/10 text-sm">
         {blocks.map((b) => (
-          <li key={b.id} className="flex items-center justify-between gap-3 py-2"><span>{b.start_ts.slice(0, 10)} {hhmm(b.start_ts)}–{hhmm(b.end_ts)} · {b.sport ?? 'all'} · {b.reason ?? b.kind}</span><button type="button" className="text-red-300 hover:underline" onClick={() => onDel(b.id)}>Remove</button></li>
+          <li key={b.id} className="flex items-center justify-between gap-3 py-2"><span>{b.start_ts.slice(0, 10)} {hhmm(b.start_ts)}–{hhmm(b.end_ts)} · {courtName(b.court_id) ?? (b.sport === 'football' ? 'whole turf' : b.sport ?? 'all')} · {b.reason ?? b.kind}</span><button type="button" className="text-red-300 hover:underline" onClick={() => onDel(b.id)}>Remove</button></li>
         ))}
         {!blocks.length && <li className="py-2 text-mist">No blocks in this range.</li>}
       </ul>

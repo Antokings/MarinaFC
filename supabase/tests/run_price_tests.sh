@@ -76,6 +76,10 @@ ok "block on half A: 7v7 unavailable"         "$(anon "select state from get_day
 ok "7v7 booking into the block refused"       "$(as $C1 "select customer_create_booking('football','football','$WD','12:00',2,10,null,null,'7v7')")" "SLOT_BLOCKED"
 ok "5v5 into the block goes to half B"        "$(as $C1 "select customer_create_booking('football','football','$WD','12:00',2,10,null,null,'5v5')")" "Half turf B"
 
+ok "block on half B over a 7v7 booking is refused" "$(as $STAFF "insert into blocked_slots (sport, court_id, start_ts, end_ts, kind) select 'football', id, '$WD 10:00', '$WD 11:00', 'private_match' from courts where slug='football-half-b'")" "BLOCK_CONFLICT"
+ok "block on half B at a free time works"          "$(as $STAFF "insert into blocked_slots (sport, court_id, start_ts, end_ts, kind) select 'football', id, '$WD 20:00', '$WD 21:00', 'private_match' from courts where slug='football-half-b' returning kind")" "private_match"
+ok "...and half A is still bookable then"          "$(as $C3 "select customer_create_booking('football','football','$WD','20:00',2,10,null,null,'5v5')->>'court'")" "Half turf A"
+
 echo "== inaugural offer"
 su_ "update offers set is_active=true, starts_on=ist_now()::date, ends_on=ist_now()::date + 29, percent_off=20" >/dev/null
 Q=$(anon "select get_price('football','7v7','$WD','15:00',2)")

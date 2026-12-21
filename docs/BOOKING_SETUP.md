@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql` and `008_price_slab.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql` and `009_half_turf_blocks.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -40,4 +40,4 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - Make pickleball paid: Admin → Pricing → Pickleball rate > 0.
 
 ## 5. Tests
-`bash supabase/tests/run_tests.sh` (PGHOST/PGPORT/PGUSER, db `mfc`) runs 90 core-engine checks including an 8-way concurrent race; `bash supabase/tests/run_phase1_tests.sh` runs 58 checks of the phase-1 rules (logins, cricket, 24 h, weekday coaching, pay at venue); `bash supabase/tests/run_payment_tests.sh` runs 27 checks of the 40% advance (hold, demo payment, balance collection, demo switch-off); `bash supabase/tests/run_price_tests.sh` runs 51 checks of the price slab (7v7/5v5 sharing, weekday/weekend and pickleball time bands, offer, admin permissions).
+`bash supabase/tests/run_tests.sh` (PGHOST/PGPORT/PGUSER, db `mfc`) runs 90 core-engine checks including an 8-way concurrent race; `bash supabase/tests/run_phase1_tests.sh` runs 58 checks of the phase-1 rules (logins, cricket, 24 h, weekday coaching, pay at venue); `bash supabase/tests/run_payment_tests.sh` runs 27 checks of the 40% advance (hold, demo payment, balance collection, demo switch-off); `bash supabase/tests/run_price_tests.sh` runs 54 checks of the price slab (7v7/5v5 sharing, weekday/weekend and pickleball time bands, offer, admin permissions).
