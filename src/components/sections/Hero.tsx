@@ -22,7 +22,7 @@ function BallOutline({ className = '', size = 120 }: { className?: string; size?
 export function Hero() {
   const h = content.hero
   return (
-    <section id="top" className="relative isolate flex min-h-[100svh] items-center overflow-hidden" aria-labelledby="hero-title">
+    <section id="top" className="keep-dark relative isolate flex min-h-[100svh] items-center overflow-hidden" aria-labelledby="hero-title">
       <img
         src={sectionImages.hero}
         alt="Illustration of a floodlit football stadium at night"

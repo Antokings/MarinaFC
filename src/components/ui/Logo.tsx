@@ -20,7 +20,7 @@ export function Logo({ className = '' }: { className?: string }) {
         <span className="font-display text-2xl font-extrabold uppercase tracking-wide">
           Marina <span className="text-lime">FC</span>
         </span>
-        <span className="mt-1 font-display text-[0.62rem] font-semibold uppercase tracking-[0.32em] text-mist">{brand.tagline}</span>
+        <span className="mt-1 font-display sm:whitespace-nowrap text-[0.62rem] font-semibold uppercase tracking-[0.32em] text-mist">{brand.tagline}</span>
       </span>
     </span>
   )

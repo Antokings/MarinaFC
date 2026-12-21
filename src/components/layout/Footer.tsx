@@ -12,7 +12,7 @@ const link = 'text-mist transition hover:text-lime'
 export function Footer() {
   const soon = <span className="ml-2 font-display text-[0.65rem] font-bold uppercase tracking-widest text-lime/70">Soon</span>
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-[#0b0e0d]">
+    <footer className="keep-dark relative overflow-hidden border-t border-white/10 bg-[#0b0e0d]">
       <div className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 select-none whitespace-nowrap font-display text-[22vw] font-extrabold uppercase leading-none text-white/[0.025]" aria-hidden="true">
         Marina FC
       </div>

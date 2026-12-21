@@ -9,10 +9,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- THEMES: Night (default) and Day. Values are "R G B" so Tailwind can add opacity. ---- */
+:root,
+.keep-dark {
+  --c-ink: 16 19 18;
+  --c-graphite: 25 31 28;
+  --c-mist: 166 175 170;
+  --c-lime: 183 242 58;
+  --c-lime-soft: 212 249 138;
+  --c-lime-dim: 143 194 31;
+  --c-pine: 18 53 36;
+  --c-pine-light: 28 74 43;
+  --c-fg: 255 255 255;
+}
+html.theme-light {
+  --c-ink: 244 247 241;
+  --c-graphite: 255 255 255;
+  --c-mist: 84 97 90;
+  --c-lime: 21 128 61;
+  --c-lime-soft: 34 154 78;
+  --c-lime-dim: 16 101 48;
+  --c-pine: 220 241 226;
+  --c-pine-light: 200 232 210;
+  --c-fg: 17 26 21;
+}
+/* Banners, the hero, the menu bar and the footer stay dark in both themes (photos + animations live there) */
+html.theme-light .keep-dark {
+  --c-ink: 16 19 18;
+  --c-graphite: 25 31 28;
+  --c-mist: 166 175 170;
+  --c-lime: 183 242 58;
+  --c-lime-soft: 212 249 138;
+  --c-lime-dim: 143 194 31;
+  --c-pine: 18 53 36;
+  --c-pine-light: 28 74 43;
+  --c-fg: 255 255 255;
+  color: rgb(var(--c-fg));
+}
+/* Day theme: soft cards with a shadow, and status colours dark enough to read on white */
+html.theme-light .card, html.theme-light .bg-graphite { box-shadow: 0 1px 2px rgb(17 26 21 / 0.04), 0 8px 24px -12px rgb(17 26 21 / 0.18); }
+html.theme-light .text-red-300 { color: #b91c1c; }
+html.theme-light .text-orange-100, html.theme-light .text-orange-200, html.theme-light .text-orange-300 { color: #9a3412; }
+html.theme-light .text-emerald-100, html.theme-light .text-emerald-200, html.theme-light .text-emerald-300 { color: #047857; }
+html.theme-light .text-sky-300 { color: #0369a1; }
+html.theme-light .text-orange-300\/70 { color: rgb(154 52 18 / 0.75); }
+html.theme-light .text-red-300\/70, html.theme-light .text-red-300\/80 { color: rgb(185 28 28 / 0.75); }
+html.theme-light .text-red-200 { color: #b91c1c; }
+html.theme-light .keep-dark .text-red-200, html.theme-light .keep-dark .text-red-300 { color: #fca5a5; }
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    background: #101312;
+    background: rgb(var(--c-ink));
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -24,11 +72,11 @@
     scroll-margin-top: 76px;
   }
   ::selection {
-    background: #b7f23a;
-    color: #101312;
+    background: rgb(var(--c-lime));
+    color: rgb(var(--c-ink));
   }
   :focus-visible {
-    outline: 2px solid #b7f23a;
+    outline: 2px solid rgb(var(--c-lime));
     outline-offset: 3px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -98,7 +146,7 @@
     inset: 0;
     opacity: 0;
     transition: opacity 0.3s;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(183, 242, 58, 0.22), transparent 70%);
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--c-lime) / 0.22), transparent 70%);
   }
   .tilt:hover::after {
     opacity: 1;
@@ -113,8 +161,8 @@
     @apply mt-1 block text-sm text-red-300;
   }
   .pitch-lines {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-image: linear-gradient(rgb(var(--c-fg) / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-fg) / 0.05) 1px, transparent 1px);
     background-size: 64px 64px;
   }
 }
@@ -130,3 +178,6 @@
   .print-sheet th { text-align: left; width: 160px; padding: 6px 8px; border-bottom: 1px solid #ccc; }
   .print-sheet td { padding: 6px 8px; border-bottom: 1px solid #ccc; }
 }
+
+/* Day theme: the menu bar is always solid (pages without a dark banner would otherwise show white text on white) */
+html.theme-light .site-header { background: rgb(16 19 18 / 0.94); border-bottom: 1px solid rgb(255 255 255 / 0.08); }

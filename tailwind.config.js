@@ -4,11 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#101312',
-        graphite: '#191F1C',
-        lime: { DEFAULT: '#B7F23A', soft: '#D4F98A', dim: '#8FC21F' },
-        pine: { DEFAULT: '#123524', light: '#1c4a2b' },
-        mist: '#A6AFAA',
+        // Colours come from CSS variables so the site can switch between the Night and Day themes (src/index.css).
+        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+        graphite: 'rgb(var(--c-graphite) / <alpha-value>)',
+        lime: { DEFAULT: 'rgb(var(--c-lime) / <alpha-value>)', soft: 'rgb(var(--c-lime-soft) / <alpha-value>)', dim: 'rgb(var(--c-lime-dim) / <alpha-value>)' },
+        pine: { DEFAULT: 'rgb(var(--c-pine) / <alpha-value>)', light: 'rgb(var(--c-pine-light) / <alpha-value>)' },
+        mist: 'rgb(var(--c-mist) / <alpha-value>)',
+        // "white" is the main text / line colour: white at night, near-black by day
+        white: 'rgb(var(--c-fg) / <alpha-value>)',
       },
       fontFamily: {
         display: ['"Barlow Condensed"', 'Impact', 'sans-serif'],

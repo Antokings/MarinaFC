@@ -7,7 +7,7 @@ import type { SceneName } from '../fx/scenes'
 /** Top banner for inner pages: breadcrumb, large page title (the page's single <h1>) and a subtle visual. */
 export function PageBanner({ title, kicker, image, imageAlt = '', scene = 'free' }: { title: string; kicker: string; image: string; imageAlt?: string; scene?: SceneName }) {
   return (
-    <header className="relative isolate overflow-hidden border-b border-white/10 pb-52 pt-36 sm:pb-20 sm:pt-44">
+    <header className="keep-dark relative isolate overflow-hidden border-b border-white/10 pb-52 pt-36 sm:pb-20 sm:pt-44">
       <img src={image} alt={imageAlt} aria-hidden={imageAlt ? undefined : true} width={1200} height={800} className="absolute inset-0 -z-20 h-full w-full object-cover opacity-50" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/40" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/50" />

@@ -50,7 +50,7 @@ export function Loader() {
       {show && (
         <motion.div
           key="loader"
-          className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-ink"
+          className="keep-dark fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-ink"
           exit={{ y: '-100%' }}
           transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }}
           role="status"

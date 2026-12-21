@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X, UserRound } from 'lucide-react'
+import { ThemeToggle } from '../ui/ThemeToggle'
 import { Logo } from '../ui/Logo'
 import { visibleNav } from '../../config/navigation'
 
@@ -31,18 +32,18 @@ export function Navbar() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-50 transition duration-300 ${scrolled || open ? 'border-b border-white/10 bg-ink/90 backdrop-blur-md' : 'bg-transparent'}`}>
+      <header className={`site-header keep-dark fixed inset-x-0 top-0 z-50 transition duration-300 ${scrolled || open ? 'border-b border-white/10 bg-ink/90 backdrop-blur-md' : 'bg-transparent'}`}>
         <div className="container-x flex h-[72px] items-center justify-between">
           <Link to="/" aria-label="Marina FC – home">
             <Logo />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
             {visibleNav.map((n) => (
               <NavLink
                 key={n.id}
                 to={n.href}
-                className={({ isActive }) => `relative px-3 py-2 font-display text-[0.95rem] font-semibold uppercase tracking-[0.16em] transition hover:text-lime ${isActive ? 'text-lime' : 'text-white/80'}`}
+                className={({ isActive }) => `relative px-2.5 py-2 font-display text-[0.95rem] font-semibold uppercase tracking-[0.14em] 2xl:px-3 2xl:tracking-[0.16em] transition hover:text-lime ${isActive ? 'text-lime' : 'text-white/80'}`}
               >
                 {({ isActive }) => (
                   <>
@@ -54,16 +55,17 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 xl:gap-3">
+            <ThemeToggle className="hidden h-11 w-11 sm:inline-flex" />
             <Link to="/account" className="hidden h-11 w-11 place-items-center rounded-md border sm:grid border-white/15 text-white transition hover:border-lime hover:text-lime" aria-label="My account and bookings" title="Log in / My bookings">
               <UserRound size={20} />
             </Link>
-            <Link to="/book" className="btn-primary !px-5 !py-2.5 text-sm max-sm:!px-4 max-sm:!py-2 max-sm:text-xs">
+            <Link to="/book" className="btn-primary whitespace-nowrap !px-5 !py-2.5 text-sm max-sm:!px-4 max-sm:!py-2 max-sm:text-xs">
               Book Your Slot
             </Link>
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-md border border-white/15 text-white lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-md border border-white/15 text-white xl:hidden"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -81,7 +83,7 @@ export function Navbar() {
           <motion.nav
             id="mobile-menu"
             aria-label="Mobile"
-            className="fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto bg-ink lg:hidden"
+            className="keep-dark fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto bg-ink xl:hidden"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
@@ -103,6 +105,7 @@ export function Navbar() {
             <div className="container-x pb-10">
               <Link to="/book" className="btn-primary w-full">Book Your Slot</Link>
               <Link to="/account" className="btn-ghost mt-3 w-full">Log in · My bookings</Link>
+              <ThemeToggle withLabel className="mt-3 h-12 w-full" />
             </div>
           </motion.nav>
         )}
