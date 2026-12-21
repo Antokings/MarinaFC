@@ -21,6 +21,7 @@ function rows(b: Booking): [string, string][] {
     ['Date', longDate(b.date)],
     ['Time slot', `${t12(b.start_time)} – ${t12(b.end_time)}`],
     ['Duration', duration(b.duration_minutes)],
+    ...(b.offer_label && Number(b.discount) > 0 ? [['Price', inr(Number(b.subtotal ?? Number(b.amount) + Number(b.discount)))] as [string, string], ['Offer', `${b.offer_label} (− ${inr(Number(b.discount))})`] as [string, string]] : []),
     ['Total amount', amountText(b)],
   ]
   if (paid > 0 && b.payment_status === 'advance_paid') {

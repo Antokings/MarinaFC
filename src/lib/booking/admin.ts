@@ -1,5 +1,5 @@
 import { friendly, getClient } from './client'
-import type { Booking, Game, Sport } from './types'
+import type { Booking, Game, Sport, TurfSize } from './types'
 
 export interface CourtRow { id: string; slug: string; name: string; sport: Sport; is_active: boolean; sort_order: number }
 export interface SettingsRow {
@@ -10,7 +10,7 @@ export interface PricingRow { id: string; sport: Sport; kind: 'base' | 'weekend'
 export interface BlockRow { id: string; sport: Sport | null; court_id: string | null; start_ts: string; end_ts: string; kind: string; reason: string | null }
 export interface TournamentRow { id: string; title: string; sport: Sport | null; starts_on: string; ends_on: string; notes: string | null; is_active: boolean }
 export interface BookingRow {
-  id: string; ref: string; court_id: string; customer_id: string; sport: Sport; game: Game; start_ts: string; end_ts: string; duration_minutes: number; players: number
+  id: string; ref: string; court_id: string; customer_id: string; sport: Sport; game: Game; start_ts: string; end_ts: string; duration_minutes: number; players: number; size?: TurfSize | null; offer_label?: string | null
   special_requests: string | null; rate_per_hour: number; discount_amount: number; promo_code: string | null; amount: number
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired'; payment_status: string; hold_expires_at: string | null; paid_at: string | null
   cancelled_at: string | null; cancel_reason: string | null; refund_amount: number; created_by: string; created_at: string
@@ -107,5 +107,23 @@ export async function addCoaching(w: { sport: Sport; weekday: number; start_time
   if (error) throw friendly(error.message)
 }
 export async function deleteCoaching(id: string) { const c = await getClient(); const { error } = await c.from('coaching_windows').delete().eq('id', id); if (error) throw friendly(error.message) }
-export const createManualBooking = (b: { sport: Sport; game: Game; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
-  rpcB('admin_create_booking_game', { p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid })
+export const createManualBooking = (b: { sport: Sport; game: Game; size?: TurfSize | null; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
+  rpcB('admin_create_booking_game', { p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid, ...(b.size ? { p_size: b.size } : {}) })
+
+// ---------- price table and offers (owner edits, staff can view) ----------
+export interface PriceRuleRow { id: string; sport: Sport; size: TurfSize | null; day_type: 'weekday' | 'weekend'; from_time: string; to_time: string; price_60: number; price_30: number; sort_order: number }
+export interface OfferRow { id: string; label: string; percent_off: number; starts_on: string; ends_on: string; sport: Sport | null; is_active: boolean }
+export const listPriceRules = async () => wrap<PriceRuleRow[]>((await getClient()).from('price_rules').select('*').order('sort_order').order('created_at'))
+export async function savePriceRule(row: Partial<PriceRuleRow> & { sport: Sport }) {
+  const c = await getClient()
+  const { error } = row.id ? await c.from('price_rules').update({ ...row, updated_at: new Date().toISOString() }).eq('id', row.id) : await c.from('price_rules').insert(row)
+  if (error) throw friendly(error.message)
+}
+export async function deletePriceRule(id: string) { const c = await getClient(); const { error } = await c.from('price_rules').delete().eq('id', id); if (error) throw friendly(error.message) }
+export const listOffers = async () => wrap<OfferRow[]>((await getClient()).from('offers').select('*').order('starts_on'))
+export async function saveOffer(row: Partial<OfferRow>) {
+  const c = await getClient()
+  const { error } = row.id ? await c.from('offers').update(row).eq('id', row.id) : await c.from('offers').insert(row)
+  if (error) throw friendly(error.message)
+}
+export async function deleteOffer(id: string) { const c = await getClient(); const { error } = await c.from('offers').delete().eq('id', id); if (error) throw friendly(error.message) }

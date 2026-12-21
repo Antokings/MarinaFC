@@ -1,6 +1,11 @@
 export type Sport = 'football' | 'pickleball'
 /** What is played: the turf (sport 'football') hosts football and cricket. */
 export type Game = 'football' | 'cricket' | 'pickleball'
+/** Turf size: full turf (7v7) or one half (5v5). */
+export type TurfSize = '7v7' | '5v5'
+export interface PriceRule { size: TurfSize | null; day_type: 'weekday' | 'weekend'; from: string; to: string; price_60: number; price_30: number }
+export interface Offer { label: string; percent_off: number; starts_on: string; ends_on: string }
+export interface PriceQuote { subtotal: number; discount: number; total: number; rate_per_hour: number; offer_label: string | null; offer_percent: number | null }
 export interface CoachingWindow { weekday: number; start: string; end: string; label: string }
 export type SlotState = 'available' | 'booked' | 'pending' | 'blocked' | 'coaching' | 'past'
 export type DayStatus = 'available' | 'full' | 'blocked' | 'tournament' | 'past' | 'beyond' | 'closed'
@@ -25,6 +30,9 @@ export interface SportConfig {
   /** share of the total paid online to confirm (e.g. 40); the rest is paid at the venue */
   advance_percent?: number
   payment_mode?: 'demo' | 'razorpay'
+  sizes?: { size: TurfSize; courts: number }[] | null
+  prices?: PriceRule[]
+  offer?: Offer | null
 }
 export type PublicConfig = Partial<Record<Sport, SportConfig>>
 
@@ -35,12 +43,12 @@ export interface Quote {
   requires_payment: boolean; promo_applied: boolean; promo_label: string | null; promo_error: string | null
 }
 export interface Booking {
-  id: string; ref: string; sport: Sport; game?: Game; court: string; status: 'pending' | 'confirmed' | 'cancelled' | 'expired'
+  id: string; ref: string; sport: Sport; game?: Game; size?: TurfSize | null; court: string; status: 'pending' | 'confirmed' | 'cancelled' | 'expired'
   payment_status: 'not_required' | 'unpaid' | 'advance_paid' | 'paid' | 'failed' | 'refund_due' | 'refunded'
   date: string; start_time: string; end_time: string; duration_minutes: number; players: number; special_requests: string | null
   rate_per_hour: number; discount: number; promo_code: string | null; amount: number
   advance_amount?: number; amount_paid?: number; balance_due?: number; payment_method?: string | null; payment_provider?: string | null
-  balance_paid_at?: string | null
+  balance_paid_at?: string | null; offer_label?: string | null; subtotal?: number
   customer_name: string; customer_phone: string; customer_email?: string | null
   seconds_left?: number | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; cancel_reason?: string | null
 }

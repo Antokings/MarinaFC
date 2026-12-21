@@ -117,7 +117,7 @@ function Row({ b, onCancel, onPay, busy }: { b: Booking; onCancel?: () => void; 
       <div className="flex items-start gap-4">
         <CalendarDays className="mt-1 shrink-0 text-lime" size={22} aria-hidden="true" />
         <div>
-          <p className="font-display text-lg font-bold uppercase">{gameName(b.game)} · {longDate(b.date)}</p>
+          <p className="font-display text-lg font-bold uppercase">{gameName(b.game)}{b.size ? ` (${b.size})` : ''} · {longDate(b.date)}</p>
           <p className="text-white/85">{t12(b.start_time)} – {t12(b.end_time)} · {duration(b.duration_minutes)}{b.amount > 0 ? ` · ${inr(b.amount)}` : ''}</p>
           <p className="mt-1 text-xs uppercase tracking-wider text-mist">{b.ref} · {status}</p>
         </div>

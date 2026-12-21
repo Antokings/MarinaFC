@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
 import type { Booking } from '../../lib/booking/types'
-import { duration, gameName, inr, longDate, t12 } from '../../lib/booking/format'
+import { duration, gameName, inr, longDate, sizeName, t12 } from '../../lib/booking/format'
 
 /**
  * DEMO checkout for the 40% advance.
@@ -186,9 +186,11 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
         <aside className="h-fit rounded-2xl border border-white/10 bg-ink/70 p-5">
           <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-mist">Booking {b.ref}</p>
           <p className="mt-3 font-display text-xl font-bold uppercase">{gameName(b.game ?? b.sport)}</p>
+          {b.size && <p className="text-sm text-lime">{sizeName(b.size)}</p>}
           <p className="text-sm text-white/85">{longDate(b.date)}</p>
           <p className="text-sm text-white/85">{t12(b.start_time)} – {t12(b.end_time)} · {duration(b.duration_minutes)}</p>
           <dl className="mt-5 space-y-2.5 text-sm">
+            {b.offer_label && Number(b.discount) > 0 && <div className="flex justify-between text-mist"><dt>{b.offer_label}</dt><dd>− {inr(Number(b.discount))}</dd></div>}
             <div className="flex justify-between"><dt className="text-mist">Total</dt><dd className="font-semibold">{inr(b.amount)}</dd></div>
             <div className="flex justify-between text-lime"><dt>Advance now ({pct}%)</dt><dd className="font-bold">{inr(advance)}</dd></div>
             <div className="flex justify-between border-t border-white/10 pt-2.5"><dt className="text-mist">At the venue ({100 - pct}%)</dt><dd className="font-semibold">{inr(balance)}</dd></div>

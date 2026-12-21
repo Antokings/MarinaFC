@@ -40,3 +40,8 @@ export const gameName = (g: string | undefined) => (g === 'cricket' ? 'Cricket' 
 export const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
 /** 0 = Sunday ... 6 = Saturday, for a YYYY-MM-DD date. */
 export const weekday = (iso: string) => new Date(iso + 'T00:00:00Z').getUTCDay()
+
+/** '7v7' -> 'Full turf · 7v7' */
+export const sizeName = (size?: string | null) => (size === '5v5' ? 'Half turf · 5v5' : size === '7v7' ? 'Full turf · 7v7' : '')
+/** weekday/weekend by the calendar date (Saturday and Sunday are weekend) */
+export const dayType = (iso: string): 'weekday' | 'weekend' => ([0, 6].includes(new Date(iso + 'T00:00:00Z').getUTCDay()) ? 'weekend' : 'weekday')

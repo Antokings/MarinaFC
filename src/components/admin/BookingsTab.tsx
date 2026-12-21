@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
 import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, type BookingRow, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
-import type { Game, Sport } from '../../lib/booking/types'
+import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
 import { Card, GAMES, hhmm, Msg, Pill } from './ui'
 
@@ -87,7 +87,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                   <tr key={r.id} className="hover:bg-white/[0.03]">
                     <td className="px-3 py-3 font-mono text-lime">{r.ref}</td>
                     <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
-                    <td className="px-3 py-3">{gameName(r.game)}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
+                    <td className="px-3 py-3">{gameName(r.game)}{r.size ? ` · ${r.size}` : ''}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
                     <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
                     <td className="px-3 py-3">{inr(r.amount)}{r.payment_status === 'advance_paid' && <><br /><span className="text-xs text-mist">{inr(Number(r.amount) - Number(r.amount_paid ?? 0))} due</span></>}</td>
                     <td className="px-3 py-3"><Pill v={r.status} /></td>
@@ -172,14 +172,15 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
 }
 
 function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void }) {
-  const [f, setF] = useState({ sport: 'football' as Sport, game: 'football' as Game, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
+  const [f, setF] = useState({ sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
   return (
     <Card title="New manual booking (walk-in / phone)">
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
         e.preventDefault()
-        try { const b = await createManualBooking(f); onDone({ k: 'ok', t: `Booking ${b.ref} created.` }) } catch (err) { onDone({ k: 'err', t: (err as Error).message }) }
+        try { const b = await createManualBooking({ ...f, size: f.sport === 'football' ? f.size : null }); onDone({ k: 'ok', t: `Booking ${b.ref} created.` }) } catch (err) { onDone({ k: 'err', t: (err as Error).message }) }
       }}>
         <select className="field !mt-0" value={f.game} onChange={(e) => { const g = GAMES.find((x) => x.v === e.target.value)!; setF({ ...f, game: g.v, sport: g.s, slots: g.s === 'pickleball' ? 1 : 2 }) }} aria-label="Sport">{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
+        {f.sport === 'football' && <select className="field !mt-0" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value as TurfSize })} aria-label="Turf size"><option value="7v7">Full turf (7v7)</option><option value="5v5">Half turf (5v5)</option></select>}
         <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
         <input className="field !mt-0" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} aria-label="Start time" />
         <select className="field !mt-0" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })} aria-label="Duration">{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select>

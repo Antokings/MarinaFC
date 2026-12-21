@@ -18,6 +18,7 @@ C1=44444444-4444-4444-4444-444444444444; C2=55555555-5555-5555-5555-555555555555
 
 echo "== reset to the phase-1 configuration"
 su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users, coaching_windows cascade; delete from auth.users;
+ delete from price_rules; update offers set is_active=false; update pricing_settings set amount=0 where sport='pickleball' and kind='base';
  delete from pricing_settings where kind <> 'base';
  update court_settings set advance_percent=0, coaching_enabled=false, open_time='00:00', close_time='24:00', slot_minutes=30, advance_days=30, cancel_cutoff_hours=case when sport='football' then 24 else 2 end,
    min_slots=case when sport='football' then 2 else 1 end, max_slots=case when sport='football' then 8 else 6 end;

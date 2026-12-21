@@ -16,6 +16,7 @@ C1=44444444-4444-4444-4444-444444444444; C2=55555555-5555-5555-5555-555555555555
 
 echo "== reset (advance 40%, demo mode)"
 su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users, coaching_windows cascade; delete from auth.users;
+ delete from price_rules; update offers set is_active=false; update pricing_settings set amount=0 where sport='pickleball' and kind='base';
  update court_settings set coaching_enabled=false;
  insert into coaching_windows (sport, weekday, start_time, end_time) select 'football', d, '16:30', '18:00' from generate_series(1,6) d;
  delete from pricing_settings where kind <> 'base';

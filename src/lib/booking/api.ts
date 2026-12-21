@@ -1,5 +1,5 @@
 import { ApiError, friendly, getClient } from './client'
-import type { Booking, CreateBookingInput, CreateBookingResult, MonthDay, PublicConfig, Quote, Slot, Sport } from './types'
+import type { Booking, CreateBookingInput, CreateBookingResult, MonthDay, PriceQuote, PublicConfig, Quote, Slot, Sport, TurfSize } from './types'
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const c = await getClient()
@@ -10,7 +10,11 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export const getPublicConfig = () => rpc<PublicConfig>('get_public_config')
 export const getMonthStatus = (sport: Sport, year: number, month: number) => rpc<MonthDay[]>('get_month_status', { p_sport: sport, p_year: year, p_month: month })
-export const getDaySlots = (sport: Sport, date: string) => rpc<Slot[]>('get_day_slots', { p_sport: sport, p_date: date })
+/** size is only sent when the database knows about turf sizes (config.sizes), so older databases keep working */
+export const getDaySlots = (sport: Sport, date: string, size?: TurfSize | null) =>
+  rpc<Slot[]>('get_day_slots', size ? { p_sport: sport, p_date: date, p_size: size } : { p_sport: sport, p_date: date })
+export const getPrice = (sport: Sport, size: TurfSize | null, date: string, start: string, slots: number) =>
+  rpc<PriceQuote>('get_price', { p_sport: sport, p_size: size, p_date: date, p_start: start, p_slots: slots })
 export const getQuote = (sport: Sport, date: string, slots: number, promo?: string) =>
   rpc<Quote>('get_quote', { p_sport: sport, p_date: date, p_slots: slots, p_promo: promo || null })
 export const lookupBooking = (ref: string, phone: string) => rpc<Booking | null>('lookup_booking', { p_ref: ref, p_phone: phone })

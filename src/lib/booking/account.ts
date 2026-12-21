@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { backendReady } from '../../config/backend'
 import { friendly, getClient } from './client'
-import type { Booking, Game, Profile, Sport } from './types'
+import type { Booking, Game, Profile, Sport, TurfSize } from './types'
 
 /** Customer accounts (email + password through Supabase Auth). Admins use the same login system but sign in at /admin. */
 
@@ -63,8 +63,9 @@ export const cancelMyBooking = (id: string) => rpc<Booking>('customer_cancel_boo
 export type PayMethod = 'upi' | 'card' | 'netbanking'
 /** DEMO checkout: marks the advance as paid. No money moves and no card details are sent. */
 export const payAdvanceDemo = (id: string, method: PayMethod) => rpc<Booking>('customer_demo_pay_advance', { p_id: id, p_method: method })
-export const bookSlot = (b: { sport: Sport; game: Game; date: string; start: string; slots: number; players: number; requests?: string; idem: string }) =>
+export const bookSlot = (b: { sport: Sport; game: Game; size?: TurfSize | null; date: string; start: string; slots: number; players: number; requests?: string; idem: string }) =>
   rpc<Booking>('customer_create_booking', {
     p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots,
     p_players: b.players, p_requests: b.requests || null, p_idem: b.idem,
+    ...(b.size ? { p_size: b.size } : {}),
   })

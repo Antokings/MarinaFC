@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Eye, Loader2, ShieldCheck, UserRound } from 'lucide-react'
 import { backendReady } from '../../config/backend'
-import { getDaySlots, getPublicConfig } from '../../lib/booking/api'
+import { getDaySlots, getPrice, getPublicConfig } from '../../lib/booking/api'
 import { bookSlot, getProfile, useSession } from '../../lib/booking/account'
 import { previewConfig, previewSlots } from '../../lib/booking/preview'
-import type { Booking, Game, Profile, PublicConfig, Slot, Sport } from '../../lib/booking/types'
-import { addDays, addMinutes, duration, gameName, inr, istToday, longDate, t12, uid } from '../../lib/booking/format'
+import type { Booking, Game, PriceQuote, Profile, PublicConfig, Slot, Sport, SportConfig, TurfSize } from '../../lib/booking/types'
+import { addDays, addMinutes, dayType, duration, gameName, inr, istToday, longDate, shortDate, sizeName, t12, uid } from '../../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../account/AuthForms'
 import { Confirmation } from './Confirmation'
 import { DemoCheckout } from './DemoCheckout'
@@ -24,6 +24,17 @@ const PERIODS = [
   { id: 'evening', label: 'Evening', from: 17, to: 21 },
   { id: 'night', label: 'Night', from: 21, to: 24 },
 ] as const
+
+const SIZES: { id: TurfSize; label: string; sub: string }[] = [
+  { id: '7v7', label: 'Full turf', sub: '7v7 · double court' },
+  { id: '5v5', label: 'Half turf', sub: '5v5 · single court' },
+]
+
+/** hourly price shown on the size cards, from the price table for the chosen date */
+function hourly(cfg: SportConfig | null, size: TurfSize | null, date: string): number | null {
+  const r = cfg?.prices?.find((p) => (p.size ?? null) === size && p.day_type === dayType(date))
+  return r ? Number(r.price_60) : null
+}
 
 const hh = (s: Slot) => s.slot_start.slice(0, 5)
 const hour = (s: Slot) => Number(s.slot_start.slice(0, 2))
@@ -47,6 +58,9 @@ export function BookingFlow() {
   const [game, setGame] = useState<Game>(initialGame)
   const sport: Sport = game === 'pickleball' ? 'pickleball' : 'football'
   const cfg = cfgAll?.[sport] ?? null
+  const [size, setSize] = useState<TurfSize>(params.get('size') === '5v5' ? '5v5' : '7v7')
+  const sizes = sport === 'football' && cfg?.sizes?.length ? cfg.sizes : null
+  const activeSize: TurfSize | null = sizes ? size : null
   const [date, setDate] = useState(today)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -72,9 +86,9 @@ export function BookingFlow() {
   const loadSlots = useCallback(async () => {
     if (!cfg) return
     setLoading(true); setError(null)
-    try { setSlots(preview ? previewSlots(sport, date) : await getDaySlots(sport, date)) }
+    try { setSlots(preview ? previewSlots(sport, date) : await getDaySlots(sport, date, activeSize)) }
     catch (e) { setError((e as Error).message) } finally { setLoading(false) }
-  }, [cfg, preview, sport, date])
+  }, [cfg, preview, sport, date, activeSize])
   useEffect(() => { setStart(null); setHint(null); void loadSlots() }, [loadSlots])
   useEffect(() => { setCount(cfg?.min_slots ?? 1); setPeriod(null) }, [game, cfg?.min_slots])
 
@@ -112,7 +126,20 @@ export function BookingFlow() {
   }
 
   const sel = start !== null && slots ? { from: hh(slots[start]), to: addMinutes(hh(slots[start]), count * slotMin), mins: count * slotMin } : null
-  const total = start !== null && slots ? slots.slice(start, start + count).reduce((a, s) => a + Number(s.price), 0) : 0
+  const slotSum = start !== null && slots ? slots.slice(start, start + count).reduce((a, s) => a + Number(s.price), 0) : 0
+  // the exact price (time-of-day bands, offer) comes from the database; the slot sum is only a fallback
+  const [quote, setQuote] = useState<PriceQuote | null>(null)
+  const selFrom = sel?.from ?? null
+  useEffect(() => {
+    setQuote(null)
+    if (!selFrom || preview || !cfg?.prices) return
+    let alive = true
+    getPrice(sport, activeSize, date, selFrom, count).then((q) => { if (alive) setQuote(q) }).catch(() => { /* older database: fall back */ })
+    return () => { alive = false }
+  }, [selFrom, count, date, sport, activeSize, preview, cfg?.prices])
+  const total = quote ? Number(quote.total) : slotSum
+  const subtotal = quote ? Number(quote.subtotal) : slotSum
+  const offerText = quote?.offer_label ? `${quote.offer_label} −${quote.offer_percent}%` : null
   const durations = useMemo(() => Array.from({ length: maxSlots - minSlots + 1 }, (_, k) => minSlots + k), [minSlots, maxSlots])
   const periodsWithFree = useMemo(() => grouped.map((p) => ({ ...p, free: p.items.filter(({ i }) => fits(i)).length })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,7 +153,7 @@ export function BookingFlow() {
     if (!sel || start === null) return
     setBusy(true); setError(null)
     try {
-      const b = await bookSlot({ sport, game, date, start: sel.from, slots: count, players: Number(players), requests: requests.trim() || undefined, idem: idem.current })
+      const b = await bookSlot({ sport, game, size: activeSize, date, start: sel.from, slots: count, players: Number(players), requests: requests.trim() || undefined, idem: idem.current })
       setBooking(b); idem.current = uid(); go(b.status === 'pending' ? 'pay' : 'done')
     } catch (e) {
       const msg = (e as Error).message
@@ -175,7 +202,7 @@ export function BookingFlow() {
         <button type="button" onClick={() => go('pick')} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-mist transition hover:text-lime">
           <ArrowLeft size={16} aria-hidden="true" /> Change slot
         </button>
-        <SelectionCard game={game} date={date} from={sel.from} to={sel.to} mins={sel.mins} total={total} court={cfg.court_name} note={payNote} />
+        <SelectionCard game={game} date={date} from={sel.from} to={sel.to} mins={sel.mins} total={total} subtotal={subtotal} offer={offerText} court={activeSize ? sizeName(activeSize) : cfg.court_name} note={payNote} />
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="mt-8">
           {session === undefined || (session && profile === undefined) ? (
@@ -219,6 +246,14 @@ export function BookingFlow() {
         </div>
       )}
 
+      {cfg.offer && cfg.offer.ends_on >= today && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-lime/40 bg-gradient-to-r from-lime/15 to-transparent px-5 py-4" role="note" data-testid="offer">
+          <span className="rounded-full bg-lime px-3 py-1 font-display text-lg font-bold text-ink">{cfg.offer.percent_off}% OFF</span>
+          <span><b className="font-display text-lg uppercase tracking-wide">{cfg.offer.label}</b>
+            <span className="block text-sm text-mist">On every football, cricket and pickleball booking {cfg.offer.starts_on > today ? `from ${shortDate(cfg.offer.starts_on)} ` : ''}till {shortDate(cfg.offer.ends_on)}.</span></span>
+        </div>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-8">
           {/* 1 sport */}
@@ -233,6 +268,29 @@ export function BookingFlow() {
                 </button>
               ))}
             </div>
+            {sizes && (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3" role="radiogroup" aria-label="Turf size">
+                {SIZES.filter((z) => sizes.some((s) => s.size === z.id)).map((z) => {
+                  const on = size === z.id
+                  const rate = hourly(cfg, z.id, date)
+                  return (
+                    <button key={z.id} type="button" role="radio" aria-checked={on} onClick={() => setSize(z.id)} data-testid={`size-${z.id}`}
+                      className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition ${on ? 'border-lime bg-lime/10' : 'border-white/10 bg-ink/40 hover:border-white/30'}`}>
+                      <span>
+                        <span className={`block font-display text-lg font-bold uppercase leading-tight ${on ? 'text-lime' : ''}`}>{z.label}</span>
+                        <span className="block text-xs text-mist">{z.sub}</span>
+                      </span>
+                      {rate != null && <span className="text-right"><span className="block font-display text-lg font-bold">{inr(rate)}</span><span className="block text-[11px] text-mist">per hour · {dayType(date)}</span></span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            {sport === 'pickleball' && cfg.prices?.length ? (
+              <p className="mt-3 text-sm text-mist">
+                {dayType(date) === 'weekend' ? 'Weekend' : 'Weekday'} prices: {cfg.prices.filter((p) => p.day_type === dayType(date)).map((p) => `${p.from === p.to ? 'all day' : `${t12(p.from)}–${t12(p.to)}`} ${inr(Number(p.price_30))} / 30 min, ${inr(Number(p.price_60))} / hr`).join(' · ')}
+              </p>
+            ) : null}
           </Step>
 
           {/* 2 date */}
@@ -315,13 +373,15 @@ export function BookingFlow() {
             <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-mist">Your booking</p>
             <div className="mt-4 flex items-center gap-3">
               <span className="grid h-12 w-12 place-items-center rounded-xl bg-lime/15 text-2xl" aria-hidden="true">{gameInfo.icon}</span>
-              <div><p className="font-display text-xl font-bold uppercase">{gameInfo.label}</p><p className="text-xs text-mist">{cfg.court_name}</p></div>
+              <div><p className="font-display text-xl font-bold uppercase">{gameInfo.label}</p><p className="text-xs text-mist">{activeSize ? sizeName(activeSize) : cfg.court_name}</p></div>
             </div>
             <dl className="mt-5 space-y-3 text-sm">
               <Row k="Date" v={new Date(date + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} />
               <Row k="Time" v={sel ? `${t12(sel.from)} – ${t12(sel.to)}` : 'Pick a start time'} dim={!sel} />
               <Row k="Duration" v={duration(count * slotMin)} />
-              {total > 0 && <Row k="Price" v={inr(total)} />}
+              {offerText && subtotal > total && <Row k="Price" v={inr(subtotal)} dim />}
+              {offerText && subtotal > total && <Row k={offerText} v={`− ${inr(subtotal - total)}`} />}
+              {total > 0 && <Row k={offerText ? 'You pay' : 'Price'} v={inr(total)} />}
               {advance > 0 && <Row k={`Advance (${pct}%)`} v={inr(advance)} />}
             </dl>
             <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview} onClick={() => go('details')} data-testid="continue">
@@ -377,12 +437,12 @@ function ErrorBox({ children }: { children: React.ReactNode }) {
   )
 }
 
-function SelectionCard({ game, date, from, to, mins, total, court, note }: { game: Game; date: string; from: string; to: string; mins: number; total: number; court: string | null; note: string }) {
+function SelectionCard({ game, date, from, to, mins, total, subtotal, offer, court, note }: { game: Game; date: string; from: string; to: string; mins: number; total: number; subtotal: number; offer: string | null; court: string | null; note: string }) {
   return (
     <div className="rounded-2xl border border-lime/30 bg-lime/5 p-5">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime">{gameName(game)} · {court}</p>
       <p className="mt-1 font-display text-2xl font-bold uppercase sm:text-3xl">{longDate(date)}</p>
-      <p className="mt-1 text-white/85">{t12(from)} – {t12(to)} · {duration(mins)}{total > 0 ? ` · ${inr(total)}` : ''}</p>
+      <p className="mt-1 text-white/85">{t12(from)} – {t12(to)} · {duration(mins)}{total > 0 ? ` · ${inr(total)}` : ''}{offer && subtotal > total ? <> <s className="text-mist">{inr(subtotal)}</s> <span className="text-lime">({offer})</span></> : null}</p>
       {note && <p className="mt-2 text-sm text-lime">{note}</p>}
     </div>
   )
