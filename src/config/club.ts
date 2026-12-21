@@ -142,6 +142,16 @@ export const reviews: Review[] = [
   { name: 'Steve', kind: 'Parent', topic: 'Academy', text: 'I am truly inspired by the coaching standards (Masthan Coach) and adore the way they train their students.' },
 ]
 
+/** "Why choose Marina FC" (home page), from the previous website. */
+export const whyChoose: { title: string; text: string }[] = [
+  { title: 'Professional coaching', text: 'Mentored by AIFF/AFC-licensed coaches and former professional players committed to holistic development.' },
+  { title: 'Age-based training', text: 'Developmental curricula structured for grassroots (6–9), junior (10–13) and youth (14+) players.' },
+  { title: 'Technical development', text: 'Heavy emphasis on ball mastery, first-touch precision, 1v1 skill execution and decision making under pressure.' },
+  { title: 'Fitness & conditioning', text: 'Age-appropriate athletic development focused on speed, agility, functional core strength and injury prevention.' },
+  { title: 'Competitive matches', text: 'Weekly league fixtures, regional cups and showcase tournaments against competitive opposition.' },
+  { title: 'Player development', text: 'Regular video analysis, individual progress reports and direct pathways to professional club trials.' },
+]
+
 export const reviewsLink = 'https://maps.app.goo.gl/Wmf6WbCuUnyddrYYA'
 
 /** How every training hour is structured (About page). */

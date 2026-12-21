@@ -1,11 +1,17 @@
 /** Editable page copy. All text is original and avoids unverified claims. */
 export const content = {
   hero: {
-    eyebrow: 'Since 2017 · Academy · Turf · Pickleball',
-    lines: ['MORE THAN A GAME.', "IT'S A MOVEMENT."],
-    sub: 'Grassroots to competitive football coaching for ages 5 to 18, a floodlit turf you can book 24 hours, and a pickleball court. In Mugalivakkam, Chennai.',
-    primary: { label: 'BOOK YOUR SLOT', href: '/book' },
-    secondary: { label: 'JOIN THE ACADEMY', href: '/academy' },
+    eyebrow: 'From 2017 to 2026',
+    lines: ['GRASSROOTS TO', 'COMPETITIVE.'],
+    sub: 'A professional football ecosystem for young players, combining AIFF/AFC-standard coaching, all-weather training environments, and clear pathways from grassroots to competitive excellence.',
+    primary: { label: 'REGISTER NOW', href: '/academy#register' },
+    secondary: { label: 'BOOK THE TURF', href: '/book' },
+    facts: [
+      { label: 'Curriculum', value: 'AIFF/AFC aligned' },
+      { label: 'Coaches', value: 'AFC-B & grassroots' },
+      { label: 'Ages', value: '6 to 19 years' },
+      { label: 'Facility', value: 'Floodlit pitches' },
+    ],
   },
   about: {
     eyebrow: 'About Marina FC',
@@ -66,9 +72,9 @@ export const content = {
     ctaSoonText: 'Contact details will be added here shortly.',
   },
   gallery: {
-    eyebrow: 'Gallery',
-    heading: 'THE GAME, IN FRAME.',
-    intro: 'Training, matches, tournaments and the people who make Marina FC.',
+    eyebrow: 'Academy highlights',
+    heading: 'ACADEMY GALLERY.',
+    intro: 'Explore action shots from our daily training sessions, competitive match victories, showcase tournaments, and special events.',
   },
   contact: {
     eyebrow: 'Contact',

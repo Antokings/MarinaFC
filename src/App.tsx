@@ -10,6 +10,8 @@ import Tournaments from './pages/Tournaments'
 import Events from './pages/Events'
 import Gallery from './pages/Gallery'
 import Contact from './pages/Contact'
+import Coaches from './pages/Coaches'
+import Reviews from './pages/Reviews'
 import NotFound from './pages/NotFound'
 
 // Booking + admin are code-split: visitors who only read the site never download the booking code.
@@ -31,6 +33,8 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="about" element={<About />} />
           <Route path="academy" element={<Academy />} />
+          <Route path="coaches" element={<Coaches />} />
+          <Route path="reviews" element={<Reviews />} />
           <Route path="arena" element={<Arena />} />
           <Route path="facilities" element={<Facilities />} />
           <Route path="tournaments" element={<Tournaments />} />

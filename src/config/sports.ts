@@ -80,6 +80,7 @@ export const offerings: { label: string; href: string; soon?: boolean }[] = [
   { label: 'Football Arena', href: '/arena' },
   { label: 'Football Academy', href: '/academy' },
   { label: 'Pickleball Court', href: '/arena#pickleball' },
+  { label: 'Facilities', href: '/facilities' },
   { label: 'Tournaments', href: '/tournaments', soon: true },
   { label: 'Corporate Events', href: '/events', soon: true },
 ]

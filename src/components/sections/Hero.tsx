@@ -79,9 +79,23 @@ export function Hero() {
             {h.secondary.label}
           </Link>
         </motion.div>
+
+        <motion.dl
+          className="mt-10 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 3.4, duration: 0.7 }}
+        >
+          {h.facts.map((f) => (
+            <div key={f.label} className="rounded-xl border border-white/15 bg-ink/50 px-4 py-3 backdrop-blur">
+              <dt className="font-display text-[0.7rem] font-bold uppercase tracking-[0.25em] text-lime">{f.label}</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-white">{f.value}</dd>
+            </div>
+          ))}
+        </motion.dl>
       </div>
 
-      <button type="button" onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })} aria-label="Scroll down" className="absolute bottom-8 hidden sm:flex [@media(max-height:720px)]:hidden left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition hover:text-lime">
+      <button type="button" onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })} aria-label="Scroll down" className="absolute bottom-8 hidden 2xl:flex [@media(max-height:960px)]:hidden left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition hover:text-lime">
         <span className="font-display text-xs font-semibold uppercase tracking-[0.35em]">Scroll</span>
         <span className="relative block h-10 w-6 rounded-full border border-white/40">
           <span className="absolute left-1/2 top-2 h-2 w-[3px] -translate-x-1/2 animate-scrollcue rounded bg-lime" />

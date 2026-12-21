@@ -1,9 +1,10 @@
-import { BadgeCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, BadgeCheck } from 'lucide-react'
 import { coaches } from '../../config/club'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
-export function Coaches() {
+export function Coaches({ full = false }: { full?: boolean }) {
   return (
     <section id="coaches" className="section-pad" aria-labelledby="coaches-title">
       <div className="container-x">
@@ -33,10 +34,21 @@ export function Coaches() {
                   ))}
                 </ul>
                 <p className="mt-4 text-sm leading-relaxed text-mist">{c.bio}</p>
+                {full && (
+                  <p className="mt-4 border-t border-white/10 pt-3 text-sm">
+                    <span className="block font-display text-xs font-bold uppercase tracking-[0.2em] text-lime">Specialization</span>
+                    <span className="text-white/85">{c.specialty}</span>
+                  </p>
+                )}
               </div>
             </Reveal>
           ))}
         </ul>
+        {!full && (
+          <Reveal className="mt-10">
+            <Link to="/coaches" className="btn-ghost">Meet all coaches <ArrowRight size={18} aria-hidden="true" /></Link>
+          </Reveal>
+        )}
       </div>
     </section>
   )

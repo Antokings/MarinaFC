@@ -68,7 +68,10 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
           >
             <img src={item.src} alt={item.alt} width={item.width} height={item.height} className="max-h-[78vh] w-full rounded-xl border border-white/10 object-contain" />
             <figcaption className="mt-4 flex items-center justify-between gap-4 text-sm">
-              <span className="font-display text-xl font-semibold uppercase tracking-wide">{item.caption}</span>
+              <span>
+                <span className="block font-display text-xl font-semibold uppercase tracking-wide">{item.caption}</span>
+                {item.text && <span className="mt-1 block text-mist">{item.text}{item.date ? ` · ${item.date}` : ''}</span>}
+              </span>
               <span className="text-mist">
                 {item.source === 'placeholder' && <span className="chip mr-3">Placeholder</span>}
                 {(index ?? 0) + 1} / {items.length}

@@ -1,6 +1,8 @@
 import { Hero } from '../components/sections/Hero'
 import { About } from '../components/sections/About'
 import { ClubStats } from '../components/sections/ClubStats'
+import { WhyChoose } from '../components/sections/WhyChoose'
+import { Coaches } from '../components/sections/Coaches'
 import { Academy } from '../components/sections/Academy'
 import { ExploreGrid } from '../components/sections/ExploreGrid'
 import { GalleryPreview } from '../components/sections/GalleryPreview'
@@ -16,7 +18,9 @@ export default function Home() {
       <Marquee />
       <About compact />
       <ClubStats />
+      <WhyChoose />
       <Academy compact />
+      <Coaches />
       <VisionPitch />
       <ExploreGrid />
       <GalleryPreview />
