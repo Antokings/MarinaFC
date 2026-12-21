@@ -9,8 +9,8 @@
  * While they are null the booking page shows a clear "not connected yet" notice instead of fake availability.
  */
 export const backend = {
-  supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) || (null as string | null),
-  supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || (null as string | null),
+  supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://yjkgjyzptzdjnydcrulz.supabase.co',
+  supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'sb_publishable_A4Ia8O9IYmCUawJHiFxVKA_2sfjDfi6',
 }
 
 export const backendReady = Boolean(backend.supabaseUrl && backend.supabaseAnonKey)
