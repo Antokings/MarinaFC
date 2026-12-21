@@ -56,7 +56,7 @@ export const facilities: { id: string; title: string; text: string; icon: Lucide
   { id: 'visitor', title: 'Visitor Facilities', icon: DoorOpen, confirmed: true, text: 'Facilities for visitors and guests. Details will be shared soon.' },
   // ---- Hidden until verified (examples; confirm before switching on) ----
   { id: 'changing', title: 'Changing Rooms', icon: DoorOpen, confirmed: false, text: 'Not yet confirmed.' },
-  { id: 'floodlights', title: 'Floodlights', icon: Flame, confirmed: false, text: 'Not yet confirmed.' },
+  { id: 'floodlights', title: 'Floodlit Turf', icon: Flame, confirmed: true, text: 'Floodlights for evening training, matches and late-night bookings.' },
   { id: 'cafe', title: 'Refreshments', icon: PartyPopper, confirmed: false, text: 'Not yet confirmed.' },
 ]
 
@@ -78,7 +78,7 @@ export const corporateIdeas: { title: string; icon: LucideIcon }[] = [
 /** Footer "Sports offerings" list. `soon` adds a small coming-soon tag. */
 export const offerings: { label: string; href: string; soon?: boolean }[] = [
   { label: 'Football Arena', href: '/arena' },
-  { label: 'Football Academy', href: '/academy', soon: true },
+  { label: 'Football Academy', href: '/academy' },
   { label: 'Pickleball Court', href: '/arena#pickleball' },
   { label: 'Tournaments', href: '/tournaments', soon: true },
   { label: 'Corporate Events', href: '/events', soon: true },

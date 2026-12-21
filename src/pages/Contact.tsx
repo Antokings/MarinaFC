@@ -5,7 +5,7 @@ import { sectionImages } from '../config/gallery'
 export default function ContactPage() {
   return (
     <>
-      <PageBanner title="Contact" kicker="Contact details will be published as soon as they are confirmed." image={sectionImages.hero} scene="pingpong" />
+      <PageBanner title="Contact" kicker="Academy registrations, free trials and turf bookings. Call or WhatsApp +91 91761 27400." image={sectionImages.hero} scene="pingpong" />
       <Contact />
     </>
   )

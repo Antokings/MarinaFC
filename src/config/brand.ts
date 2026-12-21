@@ -5,6 +5,6 @@ export const brand = {
   tagline: 'PLAY. TRAIN. COMPETE.',
   /** Footer / about one-liner. Keep it factual – no unverified claims. */
   shortDescription:
-    'A football-first sporting destination being built for play, player development, competition and community.',
+    'A youth football club in Mugalivakkam, Chennai, since 2017: grassroots-to-competitive coaching, a floodlit turf to book and a pickleball court.',
   copyrightHolder: 'Marina FC',
 }

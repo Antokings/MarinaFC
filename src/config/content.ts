@@ -1,34 +1,35 @@
 /** Editable page copy. All text is original and avoids unverified claims. */
 export const content = {
   hero: {
-    eyebrow: 'Football · Training · Competition · Community',
+    eyebrow: 'Since 2017 · Academy · Turf · Pickleball',
     lines: ['MORE THAN A GAME.', "IT'S A MOVEMENT."],
-    sub: 'A home for football, competition, training and community.',
+    sub: 'Grassroots to competitive football coaching for ages 5 to 18, a floodlit turf you can book 24 hours, and a pickleball court. In Mugalivakkam, Chennai.',
     primary: { label: 'BOOK YOUR SLOT', href: '/book' },
-    secondary: { label: 'EXPLORE OUR ARENA', href: '/arena' },
+    secondary: { label: 'JOIN THE ACADEMY', href: '/academy' },
   },
   about: {
     eyebrow: 'About Marina FC',
-    heading: 'BUILT FOR THE LOVE OF THE GAME.',
+    heading: 'DEVELOPING COMPLETE FOOTBALLERS.',
     paragraphs: [
-      'Marina FC is a new sporting destination with football at its heart. It is being created for people who want a proper place to play, to learn, to compete and to belong.',
-      'We are bringing together a dedicated football turf, a spectator gallery and a pickleball court, with football coaching and tournaments on the way, so that players, families and teams have one home for the game.',
-      'This is the beginning. Programmes, schedules and events will be announced as they are confirmed, and the site will grow alongside the club.',
+      'Marina FC began in 2017 as a local football academy in Mugalivakkam, Chennai, and became Marina Football Club in 2019. Today more than 200 young players train with us, and three age-group teams compete at district, state and youth league level.',
+      'Football is our way of building character as well as players. Our coaching balances technical excellence with discipline, resilience and teamwork, guided by AIFF and AFC licensed coaches led by founder Masthan Maharaj.',
+      'Alongside the academy, our floodlit turf is open to everyone for football and cricket, and we have a dedicated pickleball court. Book a slot any time, day or night.',
     ],
+    vision: 'To grow players with strong technical ability, character, and clear pathways to competitive football at every stage.',
     pillars: [
-      { title: 'Football first', text: 'A ground built around the beautiful game.' },
-      { title: 'Player development', text: 'Coaching areas designed to help players grow.' },
-      { title: 'Competition', text: 'Matches and tournaments to test yourself.' },
-      { title: 'Community', text: 'A place for players, families and fans.' },
+      { title: 'Technical mastery', text: 'Touch, passing and dribbling refined through thousands of intentional repetitions.' },
+      { title: 'Tactical IQ', text: 'Reading the game, using space and moving together as a team.' },
+      { title: 'Athletic conditioning', text: 'Speed, agility, endurance and injury-aware movement built for football.' },
+      { title: 'Character & leadership', text: 'Sportsmanship, resilience, self-discipline and teamwork for life.' },
     ],
   },
   academy: {
     eyebrow: 'Football Academy',
     heading: 'TRAIN WITH PURPOSE. PLAY WITH PASSION.',
     intro:
-      'Coaching is a core part of the Marina FC vision. These are the areas of development we plan to focus on. Programme details will be shared once they are finalised.',
-    badge: 'ACADEMY PROGRAMMES COMING SOON',
-    note: 'Proposed areas of development, not confirmed programmes.',
+      'Age-tailored programmes that take players from grassroots fundamentals to competitive performance, coached to AIFF / AFC standards. Every new player can start with a free trial session.',
+    badge: 'FREE TRIAL SESSION',
+    note: 'Session times can change with the season. We confirm your batch when you register.',
   },
   arena: {
     eyebrow: 'Our Sports Arena',
@@ -67,11 +68,11 @@ export const content = {
   gallery: {
     eyebrow: 'Gallery',
     heading: 'THE GAME, IN FRAME.',
-    intro: 'Placeholder artwork for now. Real Marina FC photography will replace it as the arena comes to life.',
+    intro: 'Training, matches, tournaments and the people who make Marina FC.',
   },
   contact: {
     eyebrow: 'Contact',
     heading: 'GET IN TOUCH.',
-    intro: 'Contact details will be published here as soon as they are confirmed.',
+    intro: 'Call, WhatsApp or drop by. We are happy to help with academy registrations, free trials and turf bookings.',
   },
 }

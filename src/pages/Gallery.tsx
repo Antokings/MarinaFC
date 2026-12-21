@@ -5,7 +5,7 @@ import { sectionImages } from '../config/gallery'
 export default function GalleryPage() {
   return (
     <>
-      <PageBanner title="Gallery" kicker="Football, coaching, tournaments, pickleball and the arena." image={sectionImages.football} scene="flash" />
+      <PageBanner title="Gallery" kicker="Training, matches, tournaments, events and squads." image={sectionImages.football} scene="flash" />
       <Gallery />
     </>
   )

@@ -6,9 +6,9 @@ import { TiltCard } from '../fx/TiltCard'
 import { asset } from '../../lib/asset'
 
 const cards: { to: string; title: string; text: string; image: string; tag?: string; wide?: boolean }[] = [
-  { to: '/arena', title: 'The Arena', text: 'A dedicated football turf with a spectator gallery, and a pickleball court of its own.', image: asset('images/placeholders/football-night.svg'), wide: true },
-  { to: '/academy', title: 'Football Academy', text: 'Six proposed areas of development, from fundamentals to match experience.', image: asset('images/placeholders/coaching-drill.svg'), tag: 'Coming soon' },
-  { to: '/tournaments', title: 'Tournaments', text: 'Competitions, friendlies and league matches. Events will be announced soon.', image: asset('images/placeholders/tournament-bracket.svg'), tag: 'Coming soon' },
+  { to: '/arena', title: 'The Arena', text: 'A dedicated football turf with a spectator gallery, and a pickleball court of its own.', image: asset('images/marina/hero-team.jpg'), wide: true },
+  { to: '/academy', title: 'Football Academy', text: 'Four age-based pathways from U-5 grassroots to the 15–18 competitive squad, with AIFF/AFC-licensed coaches.', image: asset('images/marina/about/about_4.jpg'), tag: 'Free trial' },
+  { to: '/tournaments', title: 'Tournaments', text: 'Competitions, friendlies and league matches. Events will be announced soon.', image: asset('images/marina/gallery/svp9633.jpg'), tag: 'Coming soon' },
   { to: '/facilities', title: 'Facilities', text: 'Football court, gallery, pickleball court, parking and visitor facilities.', image: asset('images/placeholders/arena-parking.svg') },
   { to: '/events', title: 'Corporate & Private Events', text: 'Future possibilities for teams, organisations and private groups.', image: asset('images/placeholders/arena-gallery.svg'), tag: 'Future' },
 ]

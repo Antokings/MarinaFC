@@ -25,12 +25,12 @@ export function Hero() {
     <section id="top" className="keep-dark relative isolate flex min-h-[100svh] items-center overflow-hidden" aria-labelledby="hero-title">
       <img
         src={sectionImages.hero}
-        alt="Illustration of a floodlit football stadium at night"
+        alt="Marina FC young players lined up on the floodlit turf"
         width={1920}
-        height={1080}
+        height={1269}
         // @ts-expect-error fetchpriority is valid HTML but not yet in React's types
         fetchpriority="high"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_70%]"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[60%_40%]"
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/30" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/60" />

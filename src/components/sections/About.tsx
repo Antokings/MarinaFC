@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { content } from '../../config/content'
-import { sectionImages } from '../../config/gallery'
+import { clubPhotos, sessionFlow } from '../../config/club'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -30,7 +30,7 @@ export function About({ compact = false }: { compact?: boolean }) {
 
         <Reveal className="relative">
           <div className="relative overflow-hidden rounded-3xl border border-white/10">
-            <img src={sectionImages.about} alt="Illustration of a football glowing on turf" width={1200} height={800} loading="lazy" className="aspect-[4/3] w-full object-cover transition duration-700 hover:scale-105" />
+            <img src={clubPhotos.squadCoach} alt="A Marina FC age-group squad with their coach" width={1200} height={798} loading="lazy" className="aspect-[4/3] w-full object-cover transition duration-700 hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
           </div>
           <div className="absolute -bottom-6 -left-4 hidden h-32 w-32 rounded-2xl border border-lime/40 bg-ink/80 p-4 backdrop-blur sm:block">
@@ -42,7 +42,24 @@ export function About({ compact = false }: { compact?: boolean }) {
       </div>
 
       {!compact && (
-      <div className="container-x mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-x mt-20">
+        <Reveal className="card border-lime/30 p-8 sm:p-10">
+          <p className="eyebrow">Our vision</p>
+          <p className="display text-3xl leading-tight sm:text-5xl">“{a.vision}”</p>
+        </Reveal>
+        <Reveal className="mt-10">
+          <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-mist">Every training hour follows the same progression</p>
+          <ol className="mt-4 flex flex-wrap gap-2">
+            {sessionFlow.map((s, i) => (
+              <li key={s} className="chip"><span className="text-white/60">{i + 1}</span> {s}</li>
+            ))}
+          </ol>
+        </Reveal>
+      </div>
+      )}
+
+      {!compact && (
+      <div className="container-x mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {a.pillars.map((p, i) => (
           <Reveal key={p.title} delay={0.07 * i} className="card card-hover p-6">
             <span className="font-display text-5xl font-bold text-lime/30">0{i + 1}</span>

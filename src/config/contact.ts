@@ -8,18 +8,20 @@
  */
 export const contact = {
   /** Street address / area, e.g. "Marina Road, City, State". */
-  location: null as string | null,
+  location: 'Azhwancherry, Mugalivakkam, Chennai, Tamil Nadu' as string | null,
   /** Display phone number, e.g. "+00 00000 00000". */
-  phone: null as string | null,
-  email: null as string | null,
+  phone: '+91 91761 27400' as string | null,
+  email: 'support@marinafootballclub.com' as string | null,
   /** Full WhatsApp link, e.g. "https://wa.me/<number>". */
-  whatsapp: null as string | null,
+  whatsapp: 'https://wa.me/919176127400' as string | null,
   /** Google Maps *embed* URL (Share → Embed a map → copy the src="…" value). */
-  mapsEmbedUrl: null as string | null,
+  mapsEmbedUrl: 'https://www.google.com/maps?q=Marina+Football+Club,+Mugalivakkam,+Chennai&output=embed' as string | null,
+  /** Google Maps link for directions (opens the Maps app). */
+  mapsLink: 'https://maps.app.goo.gl/Wmf6WbCuUnyddrYYA' as string | null,
   /** Optional dedicated enquiry link (form, WhatsApp, mail). Falls back to email, then WhatsApp. */
   enquiryUrl: null as string | null,
-  /** Optional opening hours text. Left null – not confirmed yet. */
-  hours: null as string | null,
+  /** Office hours (from the club's previous website). The turf itself is bookable 24 hours. */
+  hours: 'Office: Mon–Sat 8 AM–7 PM · Sunday: matches & events · Turf bookings open 24 hours' as string | null,
 }
 
 export const hasValue = (v: string | null | undefined): v is string => !!v && v.trim().length > 0
@@ -34,8 +36,7 @@ export function enquiryLink(): string | null {
 
 /** Social profiles. Leave `url` as null until the account really exists. */
 export const socials: { id: 'instagram' | 'facebook' | 'youtube' | 'x'; label: string; url: string | null }[] = [
-  { id: 'instagram', label: 'Instagram', url: null },
-  { id: 'facebook', label: 'Facebook', url: null },
-  { id: 'youtube', label: 'YouTube', url: null },
-  { id: 'x', label: 'X (Twitter)', url: null },
+  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/marina_football_club' },
+  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/share/19EB8qipBz/' },
+  { id: 'youtube', label: 'YouTube', url: 'https://youtube.com/@marinafc3248' },
 ]

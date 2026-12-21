@@ -1,14 +1,18 @@
 import { PageBanner } from '../components/ui/PageBanner'
 import { Academy } from '../components/sections/Academy'
-import { CtaBand } from '../components/sections/CtaBand'
+import { Coaches } from '../components/sections/Coaches'
+import { AcademyRegister } from '../components/sections/AcademyRegister'
+import { Reviews } from '../components/sections/Reviews'
 import { sectionImages } from '../config/gallery'
 
 export default function AcademyPage() {
   return (
     <>
-      <PageBanner title="Academy" kicker="Football coaching is a core part of the Marina FC vision. Programmes are coming soon." image={sectionImages.football} scene="slalom" />
+      <PageBanner title="Academy" kicker="Grassroots to competitive football coaching for ages 5 to 18, with AIFF / AFC licensed coaches." image={sectionImages.about} scene="slalom" />
       <Academy />
-      <CtaBand title="WANT THE LATEST ON THE ACADEMY?" text="Programme details will be shared once they are finalised." />
+      <Coaches />
+      <AcademyRegister />
+      <Reviews limit={6} />
     </>
   )
 }

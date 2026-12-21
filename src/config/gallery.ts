@@ -3,13 +3,10 @@ import { asset } from '../lib/asset'
 /**
  * GALLERY CONFIG
  * --------------
- * To swap in real photography:
- *   1. Drop the image into  public/images/marina/
- *   2. Change `src` below to e.g. asset('images/marina/match-night.jpg')
- *   3. Change `source` from 'placeholder' to 'marina' (this removes the "Placeholder" badge).
- * Placeholders live in public/images/placeholders/ and are generated artwork, not photographs.
+ * To add a photo: drop it into public/images/marina/ (≤1600px, ~300 KB), then add an entry below.
+ * Generated placeholder artwork lives in public/images/placeholders/ (still used for pickleball/arena).
  */
-export type GalleryCategory = 'football' | 'coaching' | 'tournaments' | 'pickleball' | 'arena'
+export type GalleryCategory = 'training' | 'matches' | 'tournaments' | 'events' | 'squads'
 
 export interface GalleryItem {
   id: string
@@ -17,6 +14,8 @@ export interface GalleryItem {
   src: string
   alt: string
   caption: string
+  /** Short line shown in the lightbox / under the title. */
+  detail?: string
   source: 'placeholder' | 'marina'
   /** Layout hint for the masonry-style grid. */
   size?: 'wide' | 'tall' | 'normal'
@@ -26,35 +25,35 @@ export interface GalleryItem {
 
 export const galleryCategories: { id: GalleryCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'football', label: 'Football' },
-  { id: 'coaching', label: 'Coaching' },
+  { id: 'training', label: 'Training' },
+  { id: 'matches', label: 'Matches' },
   { id: 'tournaments', label: 'Tournaments' },
-  { id: 'pickleball', label: 'Pickleball' },
-  { id: 'arena', label: 'Arena & Facilities' },
+  { id: 'events', label: 'Events' },
+  { id: 'squads', label: 'Squads' },
 ]
 
-const p = (name: string) => asset(`images/placeholders/${name}.svg`)
+const m = (name: string) => asset(`images/marina/${name}`)
 
+/** Real Marina FC photography (from the club's previous website, Dec 2026). */
 export const galleryItems: GalleryItem[] = [
-  { id: 'fb-night', category: 'football', src: p('football-night'), alt: 'Illustration of a floodlit football pitch at night', caption: 'Match night under the lights', source: 'placeholder', size: 'wide', width: 1200, height: 800 },
-  { id: 'fb-ball', category: 'football', src: p('football-ball'), alt: 'Illustration of a football resting on turf', caption: 'The ball at rest', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'fb-top', category: 'football', src: p('football-pitch'), alt: 'Top-down illustration of a football pitch with lime markings', caption: 'The pitch from above', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'co-cones', category: 'coaching', src: p('coaching-drill'), alt: 'Illustration of a cone dribbling drill on a pitch', caption: 'Dribbling drill layout', source: 'placeholder', size: 'wide', width: 1200, height: 800 },
-  { id: 'co-pass', category: 'coaching', src: p('coaching-passing'), alt: 'Illustration of a passing pattern between players', caption: 'Passing patterns', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'to-bracket', category: 'tournaments', src: p('tournament-bracket'), alt: 'Illustration of an empty tournament bracket', caption: 'Brackets to be filled', source: 'placeholder', size: 'wide', width: 1200, height: 800 },
-  { id: 'to-night', category: 'tournaments', src: p('tournament-night'), alt: 'Illustration of a stadium prepared for a tournament', caption: 'Tournament atmosphere', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'pb-court', category: 'pickleball', src: p('pickleball-court'), alt: 'Top-down illustration of a pickleball court', caption: 'The pickleball court', source: 'placeholder', size: 'wide', width: 1200, height: 800 },
-  { id: 'pb-paddle', category: 'pickleball', src: p('pickleball-paddle'), alt: 'Illustration of a pickleball paddle and ball', caption: 'Paddle and ball', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'ar-stands', category: 'arena', src: p('arena-gallery'), alt: 'Illustration of a spectator gallery overlooking a pitch', caption: 'Spectator gallery', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'ar-park', category: 'arena', src: p('arena-parking'), alt: 'Top-down illustration of a parking area', caption: 'Parking', source: 'placeholder', size: 'normal', width: 1200, height: 800 },
-  { id: 'ar-entry', category: 'arena', src: p('arena-entrance'), alt: 'Illustration of an arena entrance corridor with lime lighting', caption: 'Arena entrance', source: 'placeholder', size: 'wide', width: 1200, height: 800 },
+  { id: 'floodlit-squad', category: 'squads', src: m('hero-team.jpg'), alt: 'Marina FC young players lined up on the floodlit turf', caption: 'Under the floodlights', detail: 'Marina FC youth squad', source: 'marina', size: 'wide', width: 1920, height: 1269 },
+  { id: 'dribbling', category: 'training', src: m('gallery/svp9630.jpg'), alt: 'A young Marina FC player during high intensity dribbling drills', caption: 'High intensity dribbling drills', detail: 'Training · Jul 2026', source: 'marina', size: 'tall', width: 798, height: 1200 },
+  { id: 'regional-final', category: 'matches', src: m('gallery/svp9445.jpg'), alt: 'A Marina FC player ready on the ball at the regional youth final', caption: 'Regional Youth Championship final', detail: 'Matches · Jun 2026', source: 'marina', size: 'tall', width: 798, height: 1200 },
+  { id: 'goalkeeper', category: 'training', src: m('gallery/svp9847.jpg'), alt: 'Marina FC goalkeeper in front of goal during a reaction drill', caption: 'Goalkeeper reaction & distribution', detail: 'Training · Jun 2026', source: 'marina', size: 'wide', width: 1200, height: 798 },
+  { id: 'summer-cup', category: 'tournaments', src: m('gallery/svp9633.jpg'), alt: 'A Marina FC player at the annual summer showcase cup', caption: 'Annual Summer Showcase Cup', detail: 'Tournaments · May 2026', source: 'marina', size: 'tall', width: 798, height: 1200 },
+  { id: 'masterclass', category: 'events', src: m('gallery/svp9692.jpg'), alt: 'A young player with the ball during a pro player masterclass', caption: 'Pro player masterclass & Q&A', detail: 'Events · Apr 2026', source: 'marina', size: 'tall', width: 798, height: 1200 },
+  { id: 'tactical', category: 'training', src: m('gallery/svp9689.jpg'), alt: 'Two Marina FC players during a tactical team session', caption: 'Tactical team session & video review', detail: 'Training · Mar 2026', source: 'marina', size: 'tall', width: 798, height: 1200 },
+  { id: 'warmup', category: 'training', src: m('gallery/svp8956.jpg'), alt: 'A Marina FC squad lined up before warm-up and strengthening work', caption: 'Warm-up & strengthening routines', detail: 'Training · Feb 2026', source: 'marina', size: 'wide', width: 1200, height: 800 },
+  { id: 'squad-coach', category: 'squads', src: m('about/about_4.jpg'), alt: 'A Marina FC age-group squad with their coach', caption: 'Squad & coach', detail: 'Marina FC academy', source: 'marina', size: 'normal', width: 1200, height: 798 },
+  { id: 'squad', category: 'squads', src: m('about/about_3.jpg'), alt: 'A Marina FC age-group squad posing in front of goal', caption: 'Age-group squad', detail: 'Marina FC academy', source: 'marina', size: 'normal', width: 1200, height: 800 },
+  { id: 'ball-work', category: 'training', src: m('about/about_1.jpg'), alt: 'A young Marina FC player working with the ball on turf', caption: 'Ball mastery', detail: 'Training', source: 'marina', size: 'normal', width: 800, height: 1200 },
 ]
 
-/** Feature imagery used by sections (also placeholders). */
+/** Feature imagery used by sections. Real photos where we have them; pickleball/arena art stays placeholder. */
 export const sectionImages = {
-  hero: asset('images/placeholders/hero-stadium.svg'),
-  about: asset('images/placeholders/football-ball.svg'),
-  football: asset('images/placeholders/football-night.svg'),
+  hero: m('hero-team.jpg'),
+  about: m('about/about_4.jpg'),
+  football: m('hero-team.jpg'),
   pickleball: asset('images/placeholders/pickleball-court.svg'),
   tournaments: asset('images/placeholders/tournament-night.svg'),
   corporate: asset('images/placeholders/arena-gallery.svg'),

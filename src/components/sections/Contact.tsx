@@ -49,7 +49,7 @@ export function Contact() {
               {brand.name} <span className="text-lime">· Football Club</span>
             </h3>
             <ul className="mt-4">
-              <Row icon={<MapPin size={20} />} label="Location" value={contact.location} placeholder="Location to be announced" />
+              <Row icon={<MapPin size={20} />} label="Location" value={contact.location} href={contact.mapsLink ?? undefined} placeholder="Location to be announced" />
               <Row icon={<Phone size={20} />} label="Phone" value={contact.phone} href={tel} placeholder="Contact number to be announced" />
               <Row icon={<Mail size={20} />} label="Email" value={contact.email} href={mail} placeholder="Email to be announced" />
               <Row icon={<MessageCircle size={20} />} label="WhatsApp" value={hasValue(contact.whatsapp) ? 'Chat on WhatsApp' : null} href={contact.whatsapp ?? undefined} placeholder="WhatsApp link coming soon" />

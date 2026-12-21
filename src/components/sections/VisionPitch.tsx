@@ -18,7 +18,7 @@ export function VisionPitch() {
         <div>
           <SectionHeading eyebrow="Football, reimagined" title="PLAY WITH VISION." id="vision-title" />
           <Reveal className="mt-6 max-w-lg text-lg leading-relaxed text-mist">
-            <p>Modern football is a game of space, timing and decisions. Marina FC is being built around that idea: a place to see the game clearly, learn it properly and play it with confidence.</p>
+            <p>Modern football is a game of space, timing and decisions. Marina FC coaching is built around that idea: every session runs from warm-up and strengthening through technical work and a game model to the cool-down and debrief, so players see the game clearly, learn it properly and play it with confidence.</p>
           </Reveal>
           <ul className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {[

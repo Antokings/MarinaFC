@@ -23,17 +23,17 @@ export const routes: RouteDef[] = [
     path: '/',
     label: 'Home',
     nav: false,
-    title: 'Marina FC | Football Turf, Academy, Tournaments & Pickleball',
+    title: 'Marina FC | Youth Football Academy, Turf Booking & Pickleball, Chennai',
     description:
-      'Marina FC is a new football-first sports destination: a dedicated football turf, football academy programmes (coming soon), tournaments, a spectator gallery, a pickleball court and parking.',
+      'Marina Football Club, Mugalivakkam, Chennai: youth football academy since 2017 (ages 5–18, AIFF/AFC licensed coaches), a floodlit turf you can book 24 hours for football or cricket, and a pickleball court.',
   },
   {
     id: 'about',
     path: '/about',
     label: 'About',
     nav: true,
-    title: 'About Marina FC | Football, Development & Community',
-    description: 'Marina FC is a sporting destination built around football, player development, competition and community participation.',
+    title: 'About Marina FC | Youth Football Club in Chennai since 2017',
+    description: 'Founded in 2017 in Mugalivakkam, Chennai, Marina Football Club has 200+ students, 3 competitive teams and AIFF/AFC licensed coaches.',
   },
   {
     id: 'academy',
@@ -41,7 +41,7 @@ export const routes: RouteDef[] = [
     label: 'Academy',
     nav: true,
     title: 'Football Academy & Coaching | Marina FC',
-    description: 'Football coaching at Marina FC: proposed areas of development from fundamentals to match experience. Academy programmes coming soon.',
+    description: 'Football academy programmes for ages 5 to 18 in Chennai: Foundation, Developmental, Advanced Competitive and Competitive pathways. Meet the coaches and book a free trial.',
   },
   {
     id: 'arena',
@@ -81,7 +81,7 @@ export const routes: RouteDef[] = [
     label: 'Gallery',
     nav: true,
     title: 'Gallery | Marina FC',
-    description: 'Football, coaching, tournaments, pickleball and arena visuals from Marina FC.',
+    description: 'Photos of Marina FC training sessions, matches, tournaments, events and squads.',
   },
   {
     id: 'book',
@@ -97,7 +97,7 @@ export const routes: RouteDef[] = [
     label: 'Contact',
     nav: true,
     title: 'Contact Marina FC',
-    description: 'Get in touch with Marina FC. Contact details will be published here as soon as they are confirmed.',
+    description: 'Contact Marina FC, Azhwancherry, Mugalivakkam, Chennai. Phone and WhatsApp +91 91761 27400, email support@marinafootballclub.com.',
   },
   {
     id: 'account',
