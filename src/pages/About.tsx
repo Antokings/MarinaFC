@@ -15,7 +15,7 @@ export default function AboutPage() {
       <ClubStats />
       <PlayTrainCompete />
       <Coaches />
-      <Reviews limit={3} />
+      <Reviews />
       <CtaBand title="JOIN THE MARINA FC FAMILY." text="Book a free trial session and see the coaching for yourself." to="/academy#register" label="BOOK A FREE TRIAL" />
     </>
   )

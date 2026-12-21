@@ -1,65 +1,83 @@
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Quote, Star } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Quote, Star } from 'lucide-react'
 import { reviews, reviewsLink } from '../../config/club'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
-function Stars() {
+function Stars({ size = 15 }: { size?: number }) {
   return (
     <span className="flex gap-0.5 text-lime" aria-label="5 out of 5 stars">
-      {Array.from({ length: 5 }, (_, i) => <Star key={i} size={15} fill="currentColor" aria-hidden="true" />)}
+      {Array.from({ length: 5 }, (_, i) => <Star key={i} size={size} fill="currentColor" aria-hidden="true" />)}
     </span>
   )
 }
 
-/** Parent and player reviews from Google. `limit` shows only the first few (home page). */
+/**
+ * Parent and player reviews from Google: one featured quote, then a swipeable strip
+ * (or, on the full Reviews page, a wall of every review). `limit` caps the strip.
+ */
 export function Reviews({ limit, full = false }: { limit?: number; full?: boolean }) {
-  const list = limit ? reviews.slice(0, limit) : reviews
+  const [featured, ...rest] = reviews
+  const list = limit ? rest.slice(0, limit) : rest
+  const strip = useRef<HTMLUListElement>(null)
+  const scroll = (dir: number) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
+
   return (
-    <section id="reviews" className="section-pad relative" aria-labelledby="reviews-title">
+    <section id="reviews" className="section-pad relative overflow-hidden" aria-labelledby="reviews-title">
       <div className="container-x">
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <SectionHeading eyebrow="Parent & player reviews" title="TRUSTED BY FAMILIES." intro="What parents and players say about Marina FC on Google." id="reviews-title" />
-          <Reveal className="card flex items-center gap-5 p-6">
-            <p className="display text-6xl text-lime">5.0</p>
-            <div>
-              <Stars />
-              <p className="mt-1 text-sm text-mist">Average Google rating</p>
-              <a href={reviewsLink} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-display text-xs font-bold uppercase tracking-[0.2em] text-white hover:text-lime">
-                See all on Google Maps →
-              </a>
-            </div>
+        <SectionHeading eyebrow="Parent & player reviews" title="TRUSTED BY FAMILIES." id="reviews-title" />
+
+        <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Reveal className="card relative border-lime/30 bg-gradient-to-br from-pine/60 to-graphite p-8 sm:p-12">
+            <Quote size={64} className="absolute right-8 top-8 text-lime/15" aria-hidden="true" />
+            <Stars size={18} />
+            <p className="mt-6 display text-3xl leading-tight sm:text-5xl">“{featured.text}”</p>
+            <p className="mt-8 font-display text-lg font-bold uppercase tracking-wide">{featured.name}</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-mist">{featured.kind} · Google review</p>
+          </Reveal>
+          <Reveal className="grid grid-cols-2 gap-4">
+            {[['5.0', 'Google rating'], ['50+', 'Happy families'], ['98%', 'Would recommend'], ['7+', 'Years coaching']].map(([v, l]) => (
+              <div key={l} className="card flex flex-col justify-center p-5">
+                <p className="display text-5xl text-lime">{v}</p>
+                <p className="mt-1 font-display text-xs font-bold uppercase tracking-[0.2em] text-mist">{l}</p>
+              </div>
+            ))}
+            <a href={reviewsLink} target="_blank" rel="noopener noreferrer" className="btn-ghost col-span-2">See all on Google Maps</a>
           </Reveal>
         </div>
-        {full && (
-          <ul className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[['50+', 'Happy families'], ['5★', 'Average rating'], ['98%', 'Would recommend'], ['7+', 'Years of excellence']].map(([v, l]) => (
-              <Reveal as="li" key={l} className="card list-none p-5 text-center">
-                <p className="display text-4xl text-lime sm:text-5xl">{v}</p>
-                <p className="mt-1 font-display text-xs font-bold uppercase tracking-[0.2em] text-mist">{l}</p>
+
+        {full ? (
+          <ul className="mt-5 columns-1 gap-5 sm:columns-2 lg:columns-3">
+            {list.map((r, i) => (
+              <Reveal as="li" key={r.name} delay={0.04 * (i % 6)} className="card mb-5 list-none break-inside-avoid p-6">
+                <Stars />
+                <p className="mt-3 leading-relaxed text-white/90">{r.text}</p>
+                <p className="mt-4 font-display text-base font-bold uppercase tracking-wide">{r.name}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-mist">{r.kind} · {r.topic === 'Turf' ? 'Turf review' : 'Academy review'}</p>
               </Reveal>
             ))}
           </ul>
-        )}
-        <ul className="mt-12 columns-1 gap-5 sm:columns-2 lg:columns-3">
-          {list.map((r, i) => (
-            <Reveal as="li" key={r.name} delay={0.04 * (i % 6)} className="card mb-5 list-none break-inside-avoid p-6">
-              <Quote size={26} className="text-lime/40" aria-hidden="true" />
-              <p className="mt-3 leading-relaxed text-white/90">{r.text}</p>
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                <div>
-                  <p className="font-display text-lg font-bold uppercase tracking-wide">{r.name}</p>
+        ) : (
+          <>
+            <ul ref={strip} className="-mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+              {list.map((r) => (
+                <li key={r.name} className="card w-[82%] shrink-0 snap-start list-none p-6 sm:w-[46%] lg:w-[31.5%]">
+                  <Stars />
+                  <p className="mt-3 leading-relaxed text-white/90">{r.text}</p>
+                  <p className="mt-4 font-display text-base font-bold uppercase tracking-wide">{r.name}</p>
                   <p className="text-xs uppercase tracking-[0.18em] text-mist">{r.kind} · {r.topic === 'Turf' ? 'Turf review' : 'Academy review'}</p>
-                </div>
-                <Stars />
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex items-center justify-between gap-4">
+              <div className="flex gap-2">
+                <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime"><ArrowLeft size={18} /></button>
+                <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime"><ArrowRight size={18} /></button>
               </div>
-            </Reveal>
-          ))}
-        </ul>
-        {!full && (
-          <Reveal className="mt-4">
-            <Link to="/reviews" className="btn-ghost">Read all reviews <ArrowRight size={18} aria-hidden="true" /></Link>
-          </Reveal>
+              <Link to="/reviews" className="font-display text-sm font-bold uppercase tracking-[0.2em] text-lime hover:underline">Read all reviews →</Link>
+            </div>
+          </>
         )}
       </div>
     </section>

@@ -1,10 +1,21 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, Camera, Expand } from 'lucide-react'
+import { Expand } from 'lucide-react'
 import { content } from '../../config/content'
 import { galleryCategories, galleryItems, type GalleryCategory } from '../../config/gallery'
 import { Lightbox } from '../ui/Lightbox'
 import { SectionHeading } from '../ui/SectionHeading'
+
+/** Mosaic spans for the full gallery (7 photos fill a 4×4 grid on desktop). */
+const mosaic = [
+  'col-span-2 row-span-2',
+  'row-span-2',
+  'row-span-1',
+  'row-span-1',
+  'row-span-2',
+  'row-span-2',
+  'col-span-2 row-span-2',
+]
 
 export function Gallery() {
   const g = content.gallery
@@ -35,7 +46,7 @@ export function Gallery() {
           ))}
         </div>
 
-        <motion.ul layout className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.ul layout className="mt-8 grid grid-flow-dense auto-rows-[170px] grid-cols-2 gap-3 sm:auto-rows-[210px] sm:gap-4 lg:grid-cols-4">
           <AnimatePresence mode="popLayout">
             {items.map((item, i) => (
               <motion.li
@@ -45,24 +56,28 @@ export function Gallery() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.94 }}
                 transition={{ duration: 0.35 }}
-                className="card card-hover group flex list-none flex-col"
+                className={`list-none ${cat === 'all' ? mosaic[i] ?? '' : i === 0 ? 'col-span-2 row-span-2' : 'row-span-2'}`}
               >
-                <button type="button" onClick={() => setIndex(i)} aria-label={`Open image: ${item.caption}`} className="relative block aspect-[4/3] w-full overflow-hidden">
-                  <img src={item.src} alt={item.alt} width={item.width} height={item.height} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] transition duration-700 group-hover:scale-110" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-                  <span className="chip absolute left-3 top-3 bg-ink/75 backdrop-blur">{label(item.category)}</span>
-                  <span className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-lime text-ink opacity-0 transition group-hover:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`Open image: ${item.caption}`}
+                  className="group relative block h-full w-full overflow-hidden rounded-2xl border border-white/10 text-left"
+                >
+                  <img src={item.src} alt={item.alt} width={item.width} height={item.height} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_30%] transition duration-700 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent opacity-90 transition group-hover:opacity-100" />
+                  <div className="absolute inset-0 rounded-2xl ring-2 ring-inset ring-lime/0 transition group-hover:ring-lime/70" />
+                  <span className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-ink/60 text-white backdrop-blur transition group-hover:bg-lime group-hover:text-ink">
                     <Expand size={16} aria-hidden="true" />
                   </span>
+                  <span className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5">
+                    <span className="flex flex-wrap items-center gap-x-2 font-display text-[0.65rem] font-bold uppercase tracking-[0.22em] text-lime sm:text-xs">
+                      {label(item.category)}<span className="text-white/40">/</span><span className="text-white/70">{item.date}</span>
+                    </span>
+                    <span className="mt-1 block font-display text-base font-bold uppercase leading-tight tracking-wide sm:text-2xl">{item.caption}</span>
+                    <span className="mt-1 hidden max-h-0 overflow-hidden text-sm text-white/80 opacity-0 transition-all duration-500 group-hover:max-h-24 group-hover:opacity-100 sm:block">{item.text}</span>
+                  </span>
                 </button>
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-display text-xl font-bold uppercase tracking-wide">{item.caption}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-mist">{item.text}</p>
-                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs uppercase tracking-[0.16em] text-white/60">
-                    <span className="flex items-center gap-1.5"><CalendarDays size={14} className="text-lime" aria-hidden="true" />{item.date}</span>
-                    <span className="flex items-center gap-1.5"><Camera size={14} className="text-lime" aria-hidden="true" />Marina FC Media</span>
-                  </div>
-                </div>
               </motion.li>
             ))}
           </AnimatePresence>

@@ -24,7 +24,7 @@ export default function Home() {
       <VisionPitch />
       <ExploreGrid />
       <GalleryPreview />
-      <Reviews limit={3} />
+      <Reviews />
       <CtaBand title="READY TO PLAY?" text="Book the turf for football, cricket or pickleball, or start your child's academy journey with a free trial." to="/book" label="BOOK YOUR SLOT" />
     </>
   )
