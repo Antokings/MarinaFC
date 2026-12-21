@@ -37,7 +37,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ink pb-20 pt-28">
+    <div className="min-h-screen pb-20 pt-28">
       <div className="container-x">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <h1 className="display text-4xl sm:text-5xl">Marina FC · Admin</h1>
