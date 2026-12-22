@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
-import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, SOURCES, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
+import { RefundPanel } from './RefundPanel'
+import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, rescheduleBooking, SOURCES, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
@@ -121,7 +122,7 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
         <dl className="space-y-2 text-sm">
           {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
             ['Players', String(r.players)], ['Requests', r.special_requests || '—'], ['Rate / hour', inr(r.rate_per_hour)], ['Discount', r.promo_code ? `${r.promo_code} (− ${inr(r.discount_amount)})` : '—'],
-            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.source && r.source !== 'website' ? sourceLabel(r.source) + (r.external_ref ? ` · ${r.external_ref}` : '') : r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
+            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.source && r.source !== 'website' ? sourceLabel(r.source) + (r.external_ref ? ` · ${r.external_ref}` : '') : r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [[r.payment_status === 'refunded' ? 'Refunded' : 'Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-2"><dt className="text-mist">{k}</dt><dd className="text-right">{v}</dd></div>
           ))}
           <div className="flex gap-2 pt-1"><Pill v={r.status} /><Pill v={r.payment_status} /></div>
@@ -163,15 +164,10 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
                 <input className="field !mt-0 flex-1" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <button type="button" className="rounded-xl border border-red-500/50 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-red-300 hover:bg-red-500/10" onClick={() => act(() => cancelBooking(r.id, reason), 'Booking cancelled and the slot released.')}>Cancel</button>
               </div>
-              <p className="mt-2 text-xs text-mist">The slot is released immediately. Paid bookings cancelled within the refund window are flagged "refund due".</p>
+              <p className="mt-2 text-xs text-mist">The slot is released immediately. If an advance was paid, the refund the rules allow is shown below for you to send.</p>
             </div>
           )}
-          {r.payment_status === 'refund_due' && (
-            <div className="rounded-xl border border-white/10 p-4 text-sm">
-              <p className="text-mist">Refund the customer in your Razorpay dashboard (Payments → Refund), then mark it here.</p>
-              <button type="button" className="btn-ghost mt-3 !px-4 !py-2 text-sm" onClick={() => act(() => markRefunded(r.id), 'Marked as refunded.')}>Mark as refunded</button>
-            </div>
-          )}
+          {Number(r.amount_paid ?? 0) > 0 && <RefundPanel key={r.id + r.payment_status} kind="booking" id={r.id} label={`booking ${r.ref}`} external={!!r.source && r.source !== 'website' && r.source !== 'walk-in'} onDone={(m) => act(async () => { if (m.k === 'err') throw new Error(m.t) }, m.t)} />}
         </div>
       </div>
     </Card>

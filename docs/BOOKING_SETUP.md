@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql`, `021_zoho_books.sql`, `022_booking_channels.sql`, `023_trial_leads.sql` and `024_books_due_date.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql`, `021_zoho_books.sql`, `022_booking_channels.sql`, `023_trial_leads.sql`, `024_books_due_date.sql` and `025_refunds.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -118,3 +118,10 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - Test: `supabase/tests/run_channels_tests.sh`.
 - Free-trial requests (academy form with "free trial" ticked, or an enquiry about a free trial) show in Zoho Leads with Company "Free trial request" (migration 023).
 - Invoices raised after their due date (e.g. made on the 22nd, due the 10th) go to Books with the due date moved to the invoice date, because Books refuses an earlier one (migration 024).
+
+## Refunds (migration 025)
+- Admin → Bookings → Manage, or Admin → Fees → Refund. Only the owner login can send a refund; staff see the suggestion.
+- The suggested amount follows the rules: turf advance back if cancelled 24h+ before start (court settings), nothing later; pickleball advance not refunded; no-show not refunded; paid after the hold ran out → all back; academy fee back only before the month starts. The owner can change the amount (never above what is left).
+- "Razorpay (same card / UPI)" calls Razorpay's refund API, so the money goes back to the original payment method (5–7 working days). Cash / UPI / bank / app are only recorded.
+- Refunding a booking cancels it and frees the slot. Fee refunds are posted to Zoho Books as a refund of the Books payment.
+- Run `bash supabase/tests/run_refund_tests.sh` (56 checks).

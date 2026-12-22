@@ -15,7 +15,7 @@ alter table public.zoho_config add column if not exists books_item_id  text;
 
 alter table public.zoho_links drop constraint if exists zoho_links_entity_check;
 alter table public.zoho_links add constraint zoho_links_entity_check
-  check (entity in ('lead', 'account', 'contact', 'deal', 'customer', 'booking', 'books_contact', 'books_invoice', 'books_payment', 'books_void'));
+  check (entity in ('lead', 'account', 'contact', 'deal', 'customer', 'booking', 'books_contact', 'books_invoice', 'books_payment', 'books_void', 'books_refund'));
 alter table public.zoho_queue drop constraint if exists zoho_queue_entity_check;
 alter table public.zoho_queue add constraint zoho_queue_entity_check check (entity in ('lead', 'contact', 'deal', 'invoice', 'booking'));
 

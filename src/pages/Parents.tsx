@@ -219,7 +219,7 @@ function Portal({ email }: { email: string }) {
                         <li key={i.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${i.status === 'unpaid' ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10 bg-graphite'}`}>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{monthLabel(i.period_month)} · {nameOf(i.student_id)}</p>
-                            <p className="text-sm text-mist">{i.number} · {i.status === 'paid' ? `Paid ${i.paid_at?.slice(0, 10) ?? ''}` : late ? <span className="text-red-300">Overdue (was due {i.due_date})</span> : `Due ${i.due_date ?? ''}`}</p>
+                            <p className="text-sm text-mist">{i.number} · {i.status === 'paid' ? `Paid ${i.paid_at?.slice(0, 10) ?? ''}${Number(i.refund_amount ?? 0) > 0 ? ` · ${rupees(Number(i.refund_amount))} refunded` : ''}` : late ? <span className="text-red-300">Overdue (was due {i.due_date})</span> : `Due ${i.due_date ?? ''}`}</p>
                           </div>
                           <p className="font-display text-2xl font-bold">{rupees(Number(i.total))}</p>
                           <div className="flex w-full gap-2 sm:w-auto">

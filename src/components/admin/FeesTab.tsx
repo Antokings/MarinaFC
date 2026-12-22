@@ -6,6 +6,7 @@ import { asset } from '../../lib/asset'
 import { rupees } from '../../lib/booking/format'
 import { Card, Msg, Pill } from './ui'
 import { zohoStatus, type ZohoStatus } from '../../lib/zoho'
+import { RefundPanel } from './RefundPanel'
 import { downloadCsv } from './csv'
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
@@ -24,6 +25,7 @@ export function FeesTab() {
   const [q, setQ] = useState('')
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const [paying, setPaying] = useState<FeeInvoice | null>(null)
+  const [refunding, setRefunding] = useState<FeeInvoice | null>(null)
   const [adding, setAdding] = useState<'invoice' | 'payment' | null>(null)
   const [zoho, setZoho] = useState<ZohoStatus | null>(null)
   useEffect(() => { zohoStatus().then(setZoho).catch(() => setZoho(null)) }, [inv])
@@ -80,6 +82,11 @@ export function FeesTab() {
 
       {adding && biz && <NewInvoice mode={adding} students={st.filter((s) => s.status !== 'left')} programs={pr} biz={biz} month={month || thisMonth()} onClose={() => setAdding(null)}
         onDone={async (t) => { setAdding(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}
+      {refunding && (
+        <Card title={`Refund ${refunding.number} · ${stu(refunding.student_id)?.name ?? ''}`} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setRefunding(null)}>Close</button>}>
+          <div id="fee-refund" className="scroll-mt-24"><RefundPanel kind="invoice" id={refunding.id} label={refunding.number} onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setRefunding(null); await load() } }} /></div>
+        </Card>
+      )}
       {paying && <PayForm i={paying} name={stu(paying.student_id)?.name ?? ''} onClose={() => setPaying(null)} onDone={async (t) => { setPaying(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}
 
       <Card title={`Invoices (${view.length})`} right={<div className="flex flex-wrap gap-2">
@@ -99,7 +106,7 @@ export function FeesTab() {
                     <td className="px-3 py-2">{stu(i.student_id)?.name}</td>
                     <td className="px-3 py-2 text-mist">{monthLabel(i.period_month)}</td>
                     <td className="px-3 py-2 font-semibold">{rupees(Number(i.total))}</td>
-                    <td className="px-3 py-2"><Pill v={i.status} label={i.status === 'unpaid' ? (i.due_date && i.due_date < new Date().toISOString().slice(0, 10) ? 'overdue' : 'due') : undefined} />{i.status === 'paid' && <span className="ml-2 text-xs text-mist">{i.paid_via}</span>}{i.status === 'unpaid' && rem.some((x) => x.invoice_id === i.id) && <span className="ml-2 text-xs text-orange-200" title={`Reminders sent: ${rem.filter((x) => x.invoice_id === i.id).map((x) => x.remind_on.slice(8)).join(', ')}`}>🔔 {rem.filter((x) => x.invoice_id === i.id).length}</span>}</td>
+                    <td className="px-3 py-2"><Pill v={i.status} label={i.status === 'unpaid' ? (i.due_date && i.due_date < new Date().toISOString().slice(0, 10) ? 'overdue' : 'due') : undefined} />{i.status === 'paid' && <span className="ml-2 text-xs text-mist">{i.paid_via}</span>}{Number(i.refund_amount ?? 0) > 0 && <span className="ml-2 text-xs text-orange-200">refunded {rupees(Number(i.refund_amount))}</span>}{i.status === 'unpaid' && rem.some((x) => x.invoice_id === i.id) && <span className="ml-2 text-xs text-orange-200" title={`Reminders sent: ${rem.filter((x) => x.invoice_id === i.id).map((x) => x.remind_on.slice(8)).join(', ')}`}>🔔 {rem.filter((x) => x.invoice_id === i.id).length}</span>}</td>
                     <td className="px-3 py-2">{books ? (
                       i.zoho_invoice_no ? <span className="font-mono text-xs" title="Zoho Books invoice number (filled in automatically)">{i.zoho_invoice_no}</span>
                         : i.status === 'cancelled' ? <span className="text-xs text-mist">—</span>
@@ -110,6 +117,7 @@ export function FeesTab() {
                       {i.status === 'unpaid' && <button type="button" className="mr-3 font-semibold text-lime hover:underline" onClick={() => setPaying(i)}>Mark paid</button>}
                       <button type="button" className="mr-3 hover:text-lime" onClick={() => print(i)} title="Open the invoice, then Save as PDF"><FileText size={14} className="inline" /> PDF</button>
                       {!books && <button type="button" className="mr-3 hover:text-lime" onClick={() => copyForZoho(i)} title="Copy the details to paste in Zoho Books"><Copy size={14} className="inline" /> Zoho</button>}
+                      {i.status === 'paid' && Number(i.refund_amount ?? 0) < Number(i.total) && <button type="button" className="mr-3 text-orange-200 hover:underline" data-testid="fee-refund-btn" onClick={() => { setRefunding(i); setTimeout(() => document.getElementById('fee-refund')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }}>Refund</button>}
                       {i.status === 'unpaid' && <button type="button" className="text-red-300 hover:underline" onClick={async () => { if (!confirm(`Cancel ${i.number}?`)) return; try { await updateInvoice(i.id, { status: 'cancelled' }); await load() } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } }}>Cancel</button>}
                     </td>
                   </tr>

@@ -118,7 +118,7 @@ export default function AccountPage() {
 
 function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; onReschedule?: () => void; busy?: boolean }) {
   const balance = Number(b.balance_due ?? 0)
-  const status = b.status === 'cancelled' ? 'Cancelled' : b.status === 'confirmed'
+  const status = b.status === 'cancelled' ? (b.payment_status === 'refunded' ? 'Cancelled · refunded' : b.payment_status === 'refund_due' ? 'Cancelled · refund being processed' : 'Cancelled') : b.status === 'confirmed'
     ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.payment_status === 'advance_paid' ? `Confirmed · advance paid · ${inr(balance)} at venue` : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed')
     : b.status === 'pending' ? 'Waiting for advance payment' : 'Expired'
   const paidSomething = Number(b.amount_paid ?? 0) > 0 || b.payment_status === 'paid'

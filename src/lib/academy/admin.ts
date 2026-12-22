@@ -12,7 +12,7 @@ export interface Media { id: string; kind: 'photo' | 'document'; title: string; 
 export interface MediaTag { media_id: string; student_id: string }
 export interface FeeInvoice {
   id: string; number: string; student_id: string; period_month: string; description: string; amount: number; gst_percent: number; gst_amount: number; total: number
-  due_date: string | null; status: 'unpaid' | 'paid' | 'cancelled'; paid_at: string | null; paid_via: string | null; payment_ref: string | null; zoho_invoice_no: string | null; notes: string | null; created_at: string
+  due_date: string | null; status: 'unpaid' | 'paid' | 'cancelled'; paid_at: string | null; paid_via: string | null; payment_ref: string | null; zoho_invoice_no: string | null; notes: string | null; created_at: string; refund_amount?: number | null; refunded_at?: string | null
   online_fee?: number
 }
 export interface Business {
