@@ -62,7 +62,7 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 
 ## Batches, fees and reminders (migration 014)
 
-- Weekday batch (Mon–Fri): U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM, ₹3,500 / month. Weekend batch (Sat–Sun) 5–6 PM, ₹2,500 / month. A student can be in both (both fees). No GST.
+- Weekday batch (Mon–Fri): U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM, ₹3,500 / month. Weekend batch (Sat–Sun) 5–6 PM, ₹2,500 / month. Each child is in one batch only. No GST.
 - Each student has a batch (`students.plan`); fees, due day (10th) and reminder days (5, 7, 10) are in Admin → Settings.
 - `academy_tick()` raises every active student's invoice once on/after the 1st and adds a reminder for each unpaid invoice on each reminder day. It runs whenever the admin or a parent opens their portal, and daily at 00:05 IST via pg_cron if that extension is enabled (Database → Extensions → pg_cron, then run 014 again).
 - Reminders show in the parent app now (`fee_reminders`, channel `app`). Email and WhatsApp channels are added when those services are connected.

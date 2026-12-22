@@ -43,7 +43,7 @@ export function ProgramFeesCard({ owner, onMsg }: { owner: boolean; onMsg: M }) 
         <label><span className="label">Pay by (day of month)</span><input className="field" type="number" min={1} max={28} disabled={!owner} value={b.fee_due_day} onChange={(e) => set('fee_due_day', Number(e.target.value))} /></label>
         <label><span className="label">Reminder days</span><input className="field" disabled={!owner} value={days} onChange={(e) => setDays(e.target.value)} placeholder="5, 7, 10" /></label>
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-lime" disabled={!owner} checked={b.auto_invoice} onChange={(e) => set('auto_invoice', e.target.checked)} /> Raise every active student's invoice automatically on the 1st</label>
-        <p className="text-xs text-mist sm:col-span-2 lg:col-span-3">Class times: weekdays U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM; weekends 5–6 PM. A student in both batches pays both fees. A student can have their own fee (sibling discount, scholarship) on their page. Reminders go to the parent app now; email and WhatsApp once those are connected.</p>
+        <p className="text-xs text-mist sm:col-span-2 lg:col-span-3">Class times: weekdays U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM; weekends 5–6 PM. Each child is in one batch, weekday or weekend. A student can have their own fee (sibling discount, scholarship) on their page. Reminders go to the parent app now; email and WhatsApp once those are connected.</p>
         {owner && <div><button className="btn-primary !py-2.5">Save</button></div>}
       </form>
     </Card>

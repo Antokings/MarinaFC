@@ -15,12 +15,13 @@ update public.business_settings set fee_due_day = 10, gst_percent = 0 where id =
 
 -- ---------- which batch a student is in ----------
 alter table public.students add column if not exists plan text not null default 'weekday';
-do $$ begin
-  alter table public.students add constraint students_plan_check check (plan in ('weekday', 'weekend', 'both'));
-exception when duplicate_object then null; end $$;
+-- a child is in ONE batch: weekday or weekend (user, 22 Dec 2026)
+alter table public.students drop constraint if exists students_plan_check;
+update public.students set plan = 'weekday' where plan not in ('weekday', 'weekend');
+alter table public.students add constraint students_plan_check check (plan in ('weekday', 'weekend'));
 
 create or replace function public.plan_label(p_plan text) returns text language sql immutable as $$
-  select case p_plan when 'weekend' then 'Weekend batch (Sat–Sun)' when 'both' then 'Weekday + weekend batches' else 'Weekday batch (Mon–Fri)' end
+  select case p_plan when 'weekend' then 'Weekend batch (Sat–Sun)' else 'Weekday batch (Mon–Fri)' end
 $$;
 
 -- ---------- monthly invoices ----------
@@ -40,7 +41,7 @@ begin
   for s in select st.* from public.students st
             where st.status = 'active' and st.joined_on <= (m + interval '1 month - 1 day')::date
               and not exists (select 1 from public.fee_invoices f where f.student_id = st.id and f.period_month = m and f.status <> 'cancelled') loop
-    amt := coalesce(s.monthly_fee, case s.plan when 'weekend' then bs.weekend_fee when 'both' then bs.weekday_fee + bs.weekend_fee else bs.weekday_fee end, 0);
+    amt := coalesce(s.monthly_fee, case s.plan when 'weekend' then bs.weekend_fee else bs.weekday_fee end, 0);
     continue when amt <= 0;
     gst := round(amt * bs.gst_percent / 100.0, 2);
     insert into public.fee_invoices (student_id, period_month, description, amount, gst_percent, gst_amount, total, due_date)

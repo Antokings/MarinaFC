@@ -18,18 +18,18 @@ export interface Business {
   id: 1; legal_name: string; address: string; phone: string | null; email: string | null; gstin: string | null; gst_percent: number; fee_due_day: number; invoice_footer: string | null
   weekday_fee: number; weekend_fee: number; reminder_days: number[]; auto_invoice: boolean
 }
-export type Plan = 'weekday' | 'weekend' | 'both'
+export type Plan = 'weekday' | 'weekend'
 export const PLANS: { v: Plan; l: string; days: string }[] = [
-  { v: 'weekday', l: 'Weekday batch', days: 'Mon–Fri' }, { v: 'weekend', l: 'Weekend batch', days: 'Sat–Sun' }, { v: 'both', l: 'Weekday + weekend', days: 'Mon–Sun' },
+  { v: 'weekday', l: 'Weekday batch', days: 'Mon–Fri' }, { v: 'weekend', l: 'Weekend batch', days: 'Sat–Sun' },
 ]
 export const planLabel = (p: Plan | string | null | undefined) => PLANS.find((x) => x.v === p)?.l ?? 'Weekday batch'
 /** Class time from the batch and age group (user, 22 Dec 2026). */
 export function classTime(plan: Plan, programId: string | null) {
   const wk = programId === 'foundation' || programId === 'developmental' ? '4:30–5:30 PM' : '5:30–6:30 PM'
-  return plan === 'weekend' ? 'Sat–Sun 5–6 PM' : plan === 'both' ? `Mon–Fri ${wk} + Sat–Sun 5–6 PM` : `Mon–Fri ${wk}`
+  return plan === 'weekend' ? 'Sat–Sun 5–6 PM' : `Mon–Fri ${wk}`
 }
 export const planFee = (plan: Plan, b: Pick<Business, 'weekday_fee' | 'weekend_fee'> | null) =>
-  !b ? 0 : plan === 'weekend' ? Number(b.weekend_fee) : plan === 'both' ? Number(b.weekday_fee) + Number(b.weekend_fee) : Number(b.weekday_fee)
+  !b ? 0 : plan === 'weekend' ? Number(b.weekend_fee) : Number(b.weekday_fee)
 /** Daily academy job: raises the month's invoices on/after the 1st and the 5th/7th/10th reminders. Safe to call any time. */
 export const academyTick = async () => { try { await (await db()).rpc('academy_tick') } catch { /* not set up yet */ } }
 export interface Reminder { invoice_id: string; remind_on: string; channel: string; read_at: string | null }

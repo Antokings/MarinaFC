@@ -96,11 +96,12 @@ echo "== batches, automatic invoices, reminders (014)"
 su_ "update business_settings set gst_percent = 0, fee_due_day = 10; update students set status='left'" >/dev/null
 W1=$(as $ADM "insert into students(name, plan, joined_on) values ('Weekday Kid','weekday','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
 W2=$(as $ADM "insert into students(name, plan, joined_on) values ('Weekend Kid','weekend','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
-W3=$(as $ADM "insert into students(name, plan, joined_on) values ('Both Kid','both','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
+W3=$(as $ADM "insert into students(name, plan, joined_on, monthly_fee) values ('Sibling Kid','weekday','2027-01-01', 3000) returning 'id:'||id" | sed -n 's/^id://p')
+ok "a child can't be in both batches"      "$(as $ADM "insert into students(name, plan) values ('Test Child','both')")" "students_plan_check"
 as $ADM "insert into student_guardians(student_id,email,name) values ('$W2','ravi@mail.com','Ravi')" >/dev/null
 ok "a parent can't run the job for another day" "$(as $PB "select academy_tick('2027-02-01')")" "FORBIDDEN"
 ok "1 Feb: job raises 3 invoices"           "$(as $ADM "select academy_tick('2027-02-01')->>'invoices_created'")" "3"
-ok "fees: weekday 3500, weekend 2500, both 6000" "$($P -c "select string_agg(amount::int::text, ',' order by amount) from fee_invoices where period_month='2027-02-01'")" "2500,3500,6000"
+ok "fees: weekend 2500, own fee 3000, weekday 3500" "$($P -c "select string_agg(amount::int::text, ',' order by amount) from fee_invoices where period_month='2027-02-01'")" "2500,3000,3500"
 ok "due on the 10th"                        "$($P -c "select distinct due_date from fee_invoices where period_month='2027-02-01'")" "2027-02-10"
 ok "description names the batch"            "$($P -c "select description from fee_invoices where student_id='$W2' and period_month='2027-02-01'")" "Weekend batch (Sat–Sun)"
 su_ "update fee_invoices set status='cancelled' where student_id='$W3' and period_month='2027-02-01'" >/dev/null
