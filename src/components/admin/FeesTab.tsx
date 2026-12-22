@@ -151,7 +151,7 @@ function NewInvoice({ mode, students, biz, month, onClose, onDone, onErr }: { mo
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="new-invoice">
         <label><span className="label">Student</span><select className="field" required value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })}><option value="">Choose…</option>{students.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <label><span className="label">For month</span><input className="field" type="month" required value={f.month} onChange={(e) => setF({ ...f, month: e.target.value })} /></label>
-        <label><span className="label">Amount before GST (default {rupees(def)})</span><input className="field" type="number" min={0} value={f.amount} placeholder={String(def)} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+        <label><span className="label">Amount (default {rupees(def)})</span><input className="field" type="number" min={0} value={f.amount} placeholder={String(def)} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
         <label className="sm:col-span-2 lg:col-span-3"><span className="label">Description (optional)</span><input className="field" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="e.g. Coaching fee + jersey" /></label>
         {mode === 'payment' && <>
           <label><span className="label">Paid by</span><select className="field" value={f.via} onChange={(e) => setF({ ...f, via: e.target.value })}>{VIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

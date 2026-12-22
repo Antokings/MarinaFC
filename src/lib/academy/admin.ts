@@ -13,10 +13,12 @@ export interface MediaTag { media_id: string; student_id: string }
 export interface FeeInvoice {
   id: string; number: string; student_id: string; period_month: string; description: string; amount: number; gst_percent: number; gst_amount: number; total: number
   due_date: string | null; status: 'unpaid' | 'paid' | 'cancelled'; paid_at: string | null; paid_via: string | null; payment_ref: string | null; zoho_invoice_no: string | null; notes: string | null; created_at: string
+  online_fee?: number
 }
 export interface Business {
   id: 1; legal_name: string; address: string; phone: string | null; email: string | null; gstin: string | null; gst_percent: number; fee_due_day: number; invoice_footer: string | null
   weekday_fee: number; weekend_fee: number; reminder_days: number[]; auto_invoice: boolean
+  online_fee_percent?: number
 }
 export type Plan = 'weekday' | 'weekend'
 export const PLANS: { v: Plan; l: string; days: string }[] = [

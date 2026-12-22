@@ -41,7 +41,8 @@ export function invoiceHtml(inv: FeeInvoice, st: Pick<Student, 'name'> & { progr
 <table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead><tbody>
 <tr><td>${esc(inv.description)}</td><td class="r">${money(inv.amount)}</td></tr>
 ${Number(inv.gst_amount) > 0 ? `<tr><td>GST @ ${Number(inv.gst_percent)}%</td><td class="r">${money(inv.gst_amount)}</td></tr>` : ''}
-<tr class="total"><td>Total</td><td class="r">${money(inv.total)}</td></tr></tbody></table>
+<tr class="total"><td>Total</td><td class="r">${money(inv.total)}</td></tr>
+${paid && Number(inv.online_fee ?? 0) > 0 ? `<tr><td>Online payment charge (Razorpay)</td><td class="r">${money(inv.online_fee ?? 0)}</td></tr><tr class="total"><td>Amount paid</td><td class="r">${money(Number(inv.total) + Number(inv.online_fee))}</td></tr>` : ''}</tbody></table>
 ${inv.notes ? `<p class="muted" style="margin-top:16px">${esc(inv.notes)}</p>` : ''}
 <footer>${esc(biz.invoice_footer ?? '')}${inv.zoho_invoice_no ? `<br><span class="muted">Ref: ${esc(inv.zoho_invoice_no)}</span>` : ''}</footer>
 </div></body></html>`

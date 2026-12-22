@@ -3,7 +3,7 @@ import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, 
 import type { FeeInvoice } from '../../lib/academy/admin'
 import { payFeeDemo, type FeeMethod } from '../../lib/academy/parent'
 import { rupees } from '../../lib/booking/format'
-import { payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
+import { onlineCharge, payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
 
 /**
  * DEMO fee checkout. Nothing is charged; card / UPI details never leave this screen.
@@ -32,6 +32,7 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
 
   const info = usePaymentInfo()
   const real = info?.mode === 'razorpay'
+  const charge = onlineCharge(Number(invoice.total), Number(info?.online_fee_percent ?? 0))
   async function payReal() {
     setErr(''); setStage('processing')
     try { const f = await payOnline<FeeInvoice>('invoice', invoice.id); setPaid(f); setStage('done'); onPaid(f) }
@@ -55,7 +56,7 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
         {stage === 'done' && paid ? (
           <div className="mt-6 text-center" role="status">
             <CheckCircle2 className="mx-auto text-lime" size={56} />
-            <p className="mt-3 text-lg">Thank you! {rupees(Number(paid.total))} paid for {childName}.</p>
+            <p className="mt-3 text-lg">Thank you! {rupees(Number(paid.total) + Number(paid.online_fee ?? 0))} paid for {childName}.</p>
             <p className="text-sm text-mist">Receipt {paid.number} · Ref {paid.payment_ref}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" className="btn-primary" onClick={() => onReceipt(paid)} data-testid="receipt"><FileText size={18} /> Save receipt (PDF)</button>
@@ -68,8 +69,14 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
           <div className="mt-5" data-testid="razorpay-fee">
             {info?.test && <div className="mb-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Test mode.</b> No real money moves. Use UPI ID <b>success@razorpay</b> or card 4111 1111 1111 1111.</p></div>}
             <p className="text-white/85">Pay securely with <b>Razorpay</b>: UPI (Google Pay, PhonePe, Paytm), card, netbanking or wallet. The invoice is marked paid straight away and your receipt is ready to download.</p>
+            <dl className="mt-4 space-y-2 rounded-xl border border-white/10 p-4 text-sm" data-testid="fee-breakdown">
+              <div className="flex justify-between"><dt className="text-mist">Academy fee</dt><dd>{rupees(Number(invoice.total))}</dd></div>
+              {charge > 0 && <div className="flex justify-between"><dt className="text-mist">Online payment charge (Razorpay)</dt><dd>{rupees(charge)}</dd></div>}
+              <div className="flex justify-between border-t border-white/10 pt-2 font-semibold"><dt>To pay</dt><dd className="text-lime">{rupees(Number(invoice.total) + charge)}</dd></div>
+            </dl>
+            {charge > 0 && <p className="mt-2 text-xs text-mist">Prefer no charge? Pay by cash or UPI at the academy office instead.</p>}
             {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
-            <button type="button" className="btn-primary mt-6 w-full" onClick={payReal} data-testid="fee-pay">Pay {rupees(Number(invoice.total))}</button>
+            <button type="button" className="btn-primary mt-6 w-full" onClick={payReal} data-testid="fee-pay">Pay {rupees(Number(invoice.total) + charge)}</button>
             <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site.</p>
           </div>
         ) : (

@@ -11,13 +11,13 @@ export function BusinessCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
   const set = (k: keyof Business, v: unknown) => setB({ ...b, [k]: v })
   return (
     <Card title="Invoice details">
-      <form className="grid gap-4 sm:grid-cols-2" data-testid="business-form" onSubmit={async (e) => { e.preventDefault(); try { await saveBusiness({ legal_name: b.legal_name, address: b.address, phone: b.phone, email: b.email, gstin: b.gstin || null, gst_percent: b.gst_percent, invoice_footer: b.invoice_footer }); onMsg({ k: 'ok', t: 'Invoice details saved.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) } }}>
+      <form className="grid gap-4 sm:grid-cols-2" data-testid="business-form" onSubmit={async (e) => { e.preventDefault(); try { await saveBusiness({ legal_name: b.legal_name, address: b.address, phone: b.phone, email: b.email, invoice_footer: b.invoice_footer, online_fee_percent: Number(b.online_fee_percent ?? 0) }); onMsg({ k: 'ok', t: 'Invoice details saved.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) } }}>
         <label><span className="label">Name on invoices</span><input className="field" disabled={!owner} value={b.legal_name} onChange={(e) => set('legal_name', e.target.value)} /></label>
-        <label><span className="label">GSTIN (leave empty if not registered)</span><input className="field" disabled={!owner} value={b.gstin ?? ''} onChange={(e) => set('gstin', e.target.value.toUpperCase())} /></label>
         <label className="sm:col-span-2"><span className="label">Address</span><input className="field" disabled={!owner} value={b.address} onChange={(e) => set('address', e.target.value)} /></label>
         <label><span className="label">Phone</span><input className="field" disabled={!owner} value={b.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></label>
         <label><span className="label">Email</span><input className="field" disabled={!owner} value={b.email ?? ''} onChange={(e) => set('email', e.target.value)} /></label>
-        <label><span className="label">GST % on coaching fees</span><input className="field" type="number" min={0} max={28} step="0.01" disabled={!owner} value={b.gst_percent} onChange={(e) => set('gst_percent', Number(e.target.value))} /></label>
+        <label><span className="label">Online payment charge % (Razorpay, added to fees paid online)</span><input className="field" type="number" min={0} max={9.99} step="0.01" disabled={!owner} value={b.online_fee_percent ?? 2.36} onChange={(e) => set('online_fee_percent', Number(e.target.value))} data-testid="online-fee-pct" />
+          <span className="mt-1 block text-xs text-mist">2.36 = Razorpay's 2% + 18% GST on it, so the club receives the full fee. 0 = no charge. No GST is added to fees.</span></label>
         <label className="sm:col-span-2"><span className="label">Footer note</span><input className="field" disabled={!owner} value={b.invoice_footer ?? ''} onChange={(e) => set('invoice_footer', e.target.value)} /></label>
         {owner && <div><button className="btn-primary !py-2.5">Save invoice details</button></div>}
       </form>

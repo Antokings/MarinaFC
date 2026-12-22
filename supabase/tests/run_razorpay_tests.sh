@@ -17,7 +17,8 @@ OWNER=11111111-1111-1111-1111-111111111111; C1=44444444-4444-4444-4444-444444444
 PAR=66666666-6666-6666-6666-666666666666
 
 for f in 00_stub; do psql -d $DB -X -q -f "$(dirname "$0")/$f.sql" >/dev/null 2>&1; done
-psql -d $DB -X -q -f "$(dirname "$0")/../migrations/017_razorpay.sql" >/dev/null 2>&1
+for f in 017_razorpay 018_no_gst_online_fee; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
+su_ "update business_settings set online_fee_percent = 2.36 where id = 1" >/dev/null
 
 echo "== reset"
 su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users, coaching_windows, students, fee_invoices cascade; delete from auth.users;
@@ -84,12 +85,20 @@ INV=$($P -c "insert into fee_invoices(student_id, period_month, description, amo
 su_ "update extensions.http_stub set content='{\"id\":\"order_TEST000003\"}' where method='POST'" >/dev/null
 ok "a stranger can't pay the invoice"     "$(as $C1 "select pay_start('invoice','$INV')")" "NOT_FOUND"
 FS=$(as $PAR "select pay_start('invoice','$INV')")
-ok "parent gets an order for ₹3,500"      "$FS" '"amount": 350000'
+ok "parent pays ₹3,500 + ₹85 online charge" "$FS" '"amount": 358500'
+ok "online charge shown separately"      "$FS" '"online_charge": 85'
 ok "prefill has the parent's email"       "$FS" '"email": "priya@mail.com"'
 ok "receipt is the invoice number"        "$($P -c "select content::jsonb->>'receipt' = (select number from fee_invoices where id='$INV') from extensions.http_log where method='POST' order by at desc limit 1")" "t"
 FV=$(as $PAR "select pay_verify('order_TEST000003','pay_TEST000003','$(sig order_TEST000003 pay_TEST000003)')")
 ok "invoice paid online"                  "$FV" '"status": "paid"'
+ok "online charge stored on the invoice"  "$($P -c "select online_fee from fee_invoices where id='$INV'")" "85.00"
 ok "payment id kept as the reference"     "$($P -c "select paid_via||'/'||payment_ref from fee_invoices where id='$INV'")" "online/pay_TEST000003"
+
+echo "== charge setting"
+ok "₹2,500 fee → ₹61 charge"              "$($P -c "select online_fee_for(2500)")" "61"
+su_ "update business_settings set online_fee_percent = 0 where id = 1" >/dev/null
+ok "0% → no charge"                       "$($P -c "select online_fee_for(3500)")" "0"
+ok "GST switched off"                     "$($P -c "select gst_percent from business_settings where id=1")" "0"
 
 echo "== browser closed after paying: reconcile"
 INV2=$($P -c "insert into fee_invoices(student_id, period_month, description, amount, total, due_date) values ('$ST', date_trunc('month', current_date) + interval '1 month', 'Weekday batch', 3500, 3500, current_date + 35) returning id" | head -1)

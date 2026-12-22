@@ -6,7 +6,9 @@ import { friendly, getClient } from '../booking/client'
  * The browser only ever sees the public Key ID and the order. The Key Secret stays in Supabase Vault:
  * the database creates the order (pay_start) and checks Razorpay's signature (pay_verify).
  */
-export interface PaymentInfo { mode: 'demo' | 'razorpay'; test: boolean }
+export interface PaymentInfo { mode: 'demo' | 'razorpay'; test: boolean; online_fee_percent?: number }
+/** Same rounding as the database's online_fee_for(): the club receives the full fee after Razorpay's cut. */
+export const onlineCharge = (amount: number, pct = 0) => (pct > 0 && amount > 0 ? Math.ceil((amount * pct) / (100 - pct) - 1e-9) : 0)
 interface RzpSuccess { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
 interface RzpInstance { open(): void; on(ev: string, cb: (r: unknown) => void): void }
 declare global { interface Window { Razorpay?: new (o: Record<string, unknown>) => RzpInstance } }
