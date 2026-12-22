@@ -1,15 +1,16 @@
 -- 018: NO GST on academy fees + online payment charge passed on to parents (user, 22 Dec 2026)
 --   * Marina FC is not under GST: GST is switched off for fees (0%, no GSTIN on invoices).
---   * Paying a fee ONLINE adds Razorpay's transaction charge so the club receives the full fee.
---     Razorpay standard pricing: 2% + 18% GST on that 2% = 2.36% of what is charged. To receive ₹X in full the
---     parent pays X × 2.36 / 97.64 extra, rounded up to the rupee (₹3,500 → ₹85, ₹2,500 → ₹61).
---     The % is editable in Admin → Settings (0 = no charge). Cash / UPI paid at the office: no charge.
+--   * Our own extra charge on online fee payments is OFF (0%): NPCI does not allow passing UPI charges to customers.
+--     The user chose Razorpay's own Convenience Fee model instead (switched on by Razorpay support, applied by
+--     Razorpay only where allowed). Whatever Razorpay adds is recorded on the invoice / receipt as online_fee.
+--     (online_fee_percent stays available in Settings but should stay 0.)
 --   * Turf booking advances are unchanged (no extra charge).
 -- Run after 017. Safe to run again.
 
 update public.business_settings set gst_percent = 0, gstin = null where id = 1;
-alter table public.business_settings add column if not exists online_fee_percent numeric(5,2) not null default 2.36
+alter table public.business_settings add column if not exists online_fee_percent numeric(5,2) not null default 0
   check (online_fee_percent >= 0 and online_fee_percent < 10);
+update public.business_settings set online_fee_percent = 0 where id = 1;
 alter table public.fee_invoices add column if not exists online_fee numeric(10,2) not null default 0;
 
 -- extra charge so that, after Razorpay's cut, the club gets the full amount
@@ -109,3 +110,62 @@ grant execute on function public.pay_start(text, uuid) to authenticated;
 -- user, 22 Dec: automatic invoices on the 1st are OFF for now; admins create them with one click per student
 -- (Admin → Fees). Reminders on the reminder days still go out for unpaid invoices. Turn back on in Settings later.
 update public.business_settings set auto_invoice = false where id = 1;
+
+create or replace function public.pay_verify(p_order_id text, p_payment_id text, p_signature text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare t public.payment_transactions; sec text := public._rzp_secret(); expected text; p jsonb; m text;
+begin
+  if auth.uid() is null then raise exception 'LOGIN_REQUIRED'; end if;
+  if coalesce(p_order_id, '') !~ '^order_[A-Za-z0-9]{6,40}$' or coalesce(p_payment_id, '') !~ '^pay_[A-Za-z0-9]{6,40}$' or coalesce(p_signature, '') !~ '^[0-9a-f]{64}$' then
+    raise exception 'PAYMENT_INVALID';
+  end if;
+  select * into t from public.payment_transactions where provider = 'razorpay' and provider_order_id = p_order_id;
+  if not found then raise exception 'PAYMENT_INVALID'; end if;
+  expected := encode(extensions.hmac(convert_to(p_order_id || '|' || p_payment_id, 'UTF8'), convert_to(sec, 'UTF8'), 'sha256'), 'hex');
+  if sec is null or expected <> lower(p_signature) then
+    update public.payment_transactions set error = 'Signature mismatch', updated_at = now() where id = t.id and status <> 'paid';
+    raise exception 'PAYMENT_INVALID';
+  end if;
+  begin p := public._rzp_call('GET', '/payments/' || p_payment_id); m := p ->> 'method'; exception when others then m := null; end;
+  perform public._pay_apply(t.id, p_payment_id, m, lower(p_signature));
+  -- Razorpay's own convenience fee (if switched on in Razorpay) comes on top of our amount: keep it on the receipt
+  if t.invoice_id is not null and coalesce((p ->> 'amount')::bigint, 0) > t.amount_paise then
+    update public.fee_invoices set online_fee = ((p ->> 'amount')::bigint - t.amount_paise) / 100.0 where id = t.invoice_id;
+  end if;
+  return case when t.booking_id is not null then jsonb_build_object('kind', 'booking', 'booking', public._booking_json(t.booking_id))
+              else jsonb_build_object('kind', 'invoice', 'invoice', (select to_jsonb(fi) from public.fee_invoices fi where fi.id = t.invoice_id)) end;
+end $$;
+revoke all on function public.pay_verify(text, text, text) from public, anon;
+grant execute on function public.pay_verify(text, text, text) to authenticated;
+
+create or replace function public.pay_reconcile() returns int
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare t record; ps jsonb; it jsonb; n int := 0; got boolean; uid uuid := auth.uid(); adm boolean := uid is null or public.is_admin();
+begin
+  if public.payment_mode() <> 'razorpay' then return 0; end if;
+  for t in select * from public.payment_transactions
+            where provider = 'razorpay' and status = 'created' and created_at > now() - interval '3 days'
+              and created_at < now() - interval '20 seconds' and (adm or user_id = uid)
+            order by created_at desc limit 15 loop
+    got := false;
+    begin
+      ps := public._rzp_call('GET', '/orders/' || t.provider_order_id || '/payments');
+      for it in select * from jsonb_array_elements(coalesce(ps -> 'items', '[]'::jsonb)) loop
+        if it ->> 'status' = 'authorized' then
+          it := public._rzp_call('POST', '/payments/' || (it ->> 'id') || '/capture', jsonb_build_object('amount', coalesce((it ->> 'amount')::bigint, t.amount_paise), 'currency', 'INR'));
+        end if;
+        if it ->> 'status' = 'captured' then
+          perform public._pay_apply(t.id, it ->> 'id', it ->> 'method', null); n := n + 1; got := true; exit;
+        end if;
+      end loop;
+      if not got and t.created_at < now() - interval '1 day' then
+        update public.payment_transactions set status = 'failed', error = 'Not paid', updated_at = now() where id = t.id;
+      end if;
+    exception when others then
+      update public.payment_transactions set error = left(sqlerrm, 200), updated_at = now() where id = t.id;
+    end;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.pay_reconcile() from public, anon;
+grant execute on function public.pay_reconcile() to authenticated;

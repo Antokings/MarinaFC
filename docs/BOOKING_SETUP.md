@@ -95,4 +95,4 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 
 ## No GST + online payment charge (migration 018)
 - GST is off for academy fees (Marina FC is not under GST): 0%, no GSTIN on invoices.
-- Fees paid online add Razorpay's charge so the club receives the full fee: `online_fee_percent` (default 2.36 = 2% + 18% GST on it), grossed up and rounded up to the rupee (₹3,500 → ₹85, ₹2,500 → ₹61). Editable in Admin → Settings; 0 turns it off. Shown on the checkout and on the receipt. Booking advances have no extra charge.
+- No extra charge of our own on online payments (`online_fee_percent` = 0): NPCI does not allow passing UPI charges to customers. Use Razorpay's Convenience Fee model (ask Razorpay support to switch it on); any fee Razorpay adds is saved as `online_fee` and printed on the receipt.
