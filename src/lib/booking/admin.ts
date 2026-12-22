@@ -15,7 +15,7 @@ export interface BookingRow {
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired'; payment_status: string; hold_expires_at: string | null; paid_at: string | null
   cancelled_at: string | null; cancel_reason: string | null; refund_amount: number; created_by: string; created_at: string
   advance_amount?: number; amount_paid?: number; balance_paid_at?: string | null
-  reschedule_count?: number; advance_forfeit?: boolean; original_start_ts?: string | null
+  reschedule_count?: number; advance_forfeit?: boolean; original_start_ts?: string | null; no_show?: boolean
 }
 export interface CustomerRow { id: string; name: string; phone: string; email: string | null; user_id: string | null }
 export interface CoachingRow { id: string; sport: Sport; weekday: number; start_time: string; end_time: string; label: string }

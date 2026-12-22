@@ -3,6 +3,7 @@ import { addCoaching, deleteCoaching, listCoaching, listCourts, listSettings, sa
 import type { Sport } from '../../lib/booking/types'
 import { t12 } from '../../lib/booking/format'
 import { Card, Msg, SPORTS, WEEKDAYS } from './ui'
+import { AdminUsersCard, BusinessCard, ProgramFeesCard } from './AcademySettings'
 
 const tm = (s: string | null) => (s ?? '').slice(0, 5)
 
@@ -16,6 +17,8 @@ export function SettingsTab({ owner }: { owner: boolean }) {
     <div className="space-y-5">
       {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
       {!owner && <Msg kind="err">Only the owner account can change business settings.</Msg>}
+      <ProgramFeesCard owner={owner} onMsg={setMsg} />
+      <BusinessCard owner={owner} onMsg={setMsg} />
       {SPORTS.map((s) => {
         const r = rows.find((x) => x.sport === s.v)
         return r ? <SportForm key={s.v + JSON.stringify(r)} sport={s.v} label={s.l} row={r} owner={owner} onDone={(m) => { setMsg(m); void load() }} /> : null
@@ -32,6 +35,7 @@ export function SettingsTab({ owner }: { owner: boolean }) {
         </ul>
         <p className="mt-3 text-xs text-mist">To add another court of the same sport, insert it into the <code>courts</code> table (see docs/BOOKING_SETUP.md). Availability then automatically spans all active courts.</p>
       </Card>
+      <AdminUsersCard owner={owner} onMsg={setMsg} />
     </div>
   )
 }

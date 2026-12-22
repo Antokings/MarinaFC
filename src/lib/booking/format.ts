@@ -45,3 +45,4 @@ export const weekday = (iso: string) => new Date(iso + 'T00:00:00Z').getUTCDay()
 export const sizeName = (size?: string | null) => (size === '5v5' ? 'Half turf · 5v5' : size === '7v7' ? 'Full turf · 7v7' : '')
 /** weekday/weekend by the calendar date (Saturday and Sunday are weekend) */
 export const dayType = (iso: string): 'weekday' | 'weekend' => ([0, 6].includes(new Date(iso + 'T00:00:00Z').getUTCDay()) ? 'weekend' : 'weekday')
+export const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`

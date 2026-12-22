@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
 import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, type BookingRow, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
+import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
 import { Card, GAMES, hhmm, Msg, Pill } from './ui'
 
@@ -85,7 +86,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                 const c = cust.get(r.customer_id)
                 return (
                   <tr key={r.id} className="hover:bg-white/[0.03]">
-                    <td className="px-3 py-3 font-mono text-lime">{r.ref}{(r.reschedule_count ?? 0) > 0 && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase ${r.advance_forfeit ? 'bg-orange-500/20 text-orange-200' : 'bg-white/10 text-mist'}`} title={r.advance_forfeit ? 'Final reschedule used: advance not refunded on no-show' : 'Rescheduled by the customer'}>Moved {r.reschedule_count}×{r.advance_forfeit ? ' · final' : ''}</span>}</td>
+                    <td className="px-3 py-3 font-mono text-lime">{r.ref}{(r.reschedule_count ?? 0) > 0 && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase ${r.advance_forfeit ? 'bg-orange-500/20 text-orange-200' : 'bg-white/10 text-mist'}`} title={r.advance_forfeit ? 'Final reschedule used: advance not refunded on no-show' : 'Rescheduled by the customer'}>Moved {r.reschedule_count}×{r.advance_forfeit ? ' · final' : ''}</span>}{r.no_show && <span className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase text-red-200">No-show</span>}</td>
                     <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
                     <td className="px-3 py-3">{gameName(r.game)}{r.size ? ` · ${r.size}` : ''}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
                     <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
@@ -137,6 +138,12 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
               {Number(r.amount_paid ?? 0) > 0 && <p className="text-white/80">Advance paid online: <b>{inr(Number(r.amount_paid))}</b></p>}
               <p className="text-white/80">Balance to collect at the venue: <b>{inr(Number(r.amount) - Number(r.amount_paid ?? 0))}</b></p>
               <button type="button" className="btn-primary mt-3 !px-4 !py-2 text-sm" onClick={() => act(() => markPaid(r.id), 'Balance collected. Booking is fully paid.')}>Balance collected</button>
+            </div>
+          )}
+          {r.status === 'confirmed' && r.start_ts.slice(0, 10) <= istToday() && (
+            <div className={`rounded-xl border p-4 text-sm ${r.no_show ? 'border-red-500/40 bg-red-500/5' : 'border-white/10'}`}>
+              <p className="text-white/80">{r.no_show ? <>Marked as <b>no-show</b>.{r.advance_forfeit ? ' The advance is not refunded (final reschedule was used).' : ''}</> : 'Customer did not turn up?'}</p>
+              <button type="button" className="btn-ghost mt-3 !px-4 !py-2 text-sm" data-testid="no-show" onClick={() => act(() => markNoShow(r.id, !r.no_show), r.no_show ? 'No-show removed.' : 'Marked as no-show.')}>{r.no_show ? 'Undo no-show' : 'Mark no-show'}</button>
             </div>
           )}
           {active && (

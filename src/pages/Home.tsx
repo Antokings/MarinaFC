@@ -10,12 +10,14 @@ import { Reviews } from '../components/sections/Reviews'
 import { Marquee } from '../components/fx/Marquee'
 import { VisionPitch } from '../components/sections/VisionPitch'
 import { CtaBand } from '../components/sections/CtaBand'
+import { Announcements } from '../components/sections/Announcements'
 
 export default function Home() {
   return (
     <>
       <Hero />
       <Marquee />
+      <Announcements />
       <About compact />
       <ClubStats />
       <WhyChoose />

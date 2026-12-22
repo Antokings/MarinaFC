@@ -43,9 +43,10 @@ export default function App() {
           <Route path="contact" element={<Contact />} />
           <Route path="book" element={<Suspense fallback={<Fallback />}><Book /></Suspense>} />
           <Route path="account" element={<Suspense fallback={<Fallback />}><Account /></Suspense>} />
-          <Route path="admin" element={<Suspense fallback={<Fallback />}><Admin /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>
+        {/* the admin portal has its own screen: no public menu, footer or booking buttons */}
+        <Route path="admin" element={<Suspense fallback={<Fallback />}><Admin /></Suspense>} />
       </Routes>
     </BrowserRouter>
   )

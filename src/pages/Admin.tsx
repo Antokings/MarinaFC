@@ -1,78 +1,141 @@
-import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
-import { bannerImages } from '../config/gallery'
-import { useCallback, useEffect, useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { useCallback, useEffect, useState, type ComponentType } from 'react'
+import { BarChart3, CalendarCheck2, CalendarX2, Camera, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Tags, UserRound, Users, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { currentAdmin, signIn, signOut } from '../lib/booking/admin'
 import { Msg } from '../components/admin/ui'
-import { OverviewTab } from '../components/admin/OverviewTab'
+import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
+import { LogoMark } from '../components/ui/Logo'
+import { bannerImages } from '../config/gallery'
+import { TodayTab } from '../components/admin/TodayTab'
 import { BookingsTab } from '../components/admin/BookingsTab'
 import { AvailabilityTab } from '../components/admin/AvailabilityTab'
 import { PricingTab } from '../components/admin/PricingTab'
 import { SettingsTab } from '../components/admin/SettingsTab'
+import { CustomersTab } from '../components/admin/CustomersTab'
+import { StudentsTab } from '../components/admin/StudentsTab'
+import { MediaTab } from '../components/admin/MediaTab'
+import { FeesTab } from '../components/admin/FeesTab'
+import { NewsTab } from '../components/admin/NewsTab'
+import { ReportsTab } from '../components/admin/ReportsTab'
 
-const TABS = ['Overview', 'Bookings', 'Availability', 'Pricing', 'Settings'] as const
-type Tab = (typeof TABS)[number]
+type Me = { email: string; role: 'owner' | 'staff' }
+type Ctx = { me: Me; bump: () => void; refreshKey: number }
+const SECTIONS: { id: string; label: string; group: 'Turf' | 'Academy' | 'Club'; icon: ComponentType<{ size?: number }>; C: ComponentType<Ctx> }[] = [
+  { id: 'today', label: 'Today', group: 'Turf', icon: LayoutDashboard, C: ({ refreshKey, bump }) => <TodayTab refreshKey={refreshKey} onChange={bump} /> },
+  { id: 'bookings', label: 'Bookings', group: 'Turf', icon: CalendarCheck2, C: ({ bump }) => <BookingsTab onChange={bump} /> },
+  { id: 'availability', label: 'Blocks & coaching', group: 'Turf', icon: CalendarX2, C: ({ bump }) => <AvailabilityTab onChange={bump} /> },
+  { id: 'pricing', label: 'Prices & offers', group: 'Turf', icon: Tags, C: ({ me }) => <PricingTab owner={me.role === 'owner'} /> },
+  { id: 'customers', label: 'Customers', group: 'Turf', icon: UserRound, C: () => <CustomersTab /> },
+  { id: 'students', label: 'Students & parents', group: 'Academy', icon: Users, C: ({ me }) => <StudentsTab owner={me.role === 'owner'} /> },
+  { id: 'photos', label: 'Photos', group: 'Academy', icon: Camera, C: () => <MediaTab kind="photo" /> },
+  { id: 'documents', label: 'Progress documents', group: 'Academy', icon: FileText, C: () => <MediaTab kind="document" /> },
+  { id: 'fees', label: 'Fees & invoices', group: 'Academy', icon: IndianRupee, C: () => <FeesTab /> },
+  { id: 'news', label: 'News & offers', group: 'Club', icon: Megaphone, C: () => <NewsTab /> },
+  { id: 'reports', label: 'Reports', group: 'Club', icon: BarChart3, C: () => <ReportsTab /> },
+  { id: 'settings', label: 'Settings', group: 'Club', icon: Settings, C: ({ me }) => <SettingsTab owner={me.role === 'owner'} /> },
+]
 
 export default function AdminPage() {
-  const [me, setMe] = useState<{ email: string; role: 'owner' | 'staff' } | null | undefined>(undefined)
-  const [tab, setTab] = useState<Tab>('Overview')
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
+  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => s.id === window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'today'))
   const [key, setKey] = useState(0)
-  const [err, setErr] = useState('')
-  const [f, setF] = useState({ email: '', password: '' })
-  const [busy, setBusy] = useState(false)
+  const [menu, setMenu] = useState(false)
   const bump = useCallback(() => setKey((k) => k + 1), [])
 
+  useEffect(() => { document.title = 'Admin | Marina FC' }, [])
   useEffect(() => {
     if (!backendReady) { setMe(null); return }
     currentAdmin().then(setMe).catch(() => setMe(null))
   }, [])
+  const go = (id: string) => { setTab(id); setMenu(false); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
 
+  if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>
+  if (!me) return <Login onIn={setMe} />
+
+  const cur = SECTIONS.find((s) => s.id === tab) ?? SECTIONS[0]
+  const Nav = () => (
+    <nav aria-label="Admin sections" className="space-y-6">
+      {(['Turf', 'Academy', 'Club'] as const).map((g) => (
+        <div key={g}>
+          <p className="mb-2 px-3 font-display text-xs font-bold uppercase tracking-[0.25em] text-white/40">{g}</p>
+          <ul className="space-y-1">
+            {SECTIONS.filter((s) => s.group === g).map(({ id, label, icon: Icon }) => (
+              <li key={id}>
+                <button type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} data-testid={`nav-${id}`}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${tab === id ? 'bg-lime text-ink' : 'text-white/75 hover:bg-white/5 hover:text-white'}`}>
+                  <Icon size={18} /> {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+
+  return (
+    <div className="min-h-screen bg-ink lg:grid lg:grid-cols-[260px_1fr]">
+      {/* desktop side menu */}
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-white/10 bg-[#0b0e0d] p-4 lg:flex">
+        <div className="mb-8 flex items-center gap-3 px-2 pt-2"><LogoMark className="h-12 w-auto" /><div><p className="font-display text-xl font-extrabold uppercase">Marina <span className="text-lime">FC</span></p><p className="text-xs uppercase tracking-[0.25em] text-mist">Admin</p></div></div>
+        <div className="flex-1 overflow-y-auto"><Nav /></div>
+        <div className="border-t border-white/10 pt-4 text-xs text-mist">
+          <p className="truncate px-2">{me.email}</p><p className="px-2 uppercase tracking-wider">{me.role}</p>
+          <button type="button" className="mt-3 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/75 hover:bg-white/5" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button>
+        </div>
+      </aside>
+
+      {/* phone / tablet top bar + drawer */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0b0e0d]/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-3"><LogoMark className="h-9 w-auto" /><p className="font-display text-lg font-bold uppercase">{cur.label}</p></div>
+        <button type="button" onClick={() => setMenu(true)} aria-label="Open admin menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/15"><Menu size={20} /></button>
+      </header>
+      {menu && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
+          <div className="absolute inset-0 bg-black/70" onClick={() => setMenu(false)} />
+          <div className="absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col overflow-y-auto bg-[#0b0e0d] p-4">
+            <div className="mb-6 flex items-center justify-between"><p className="text-xs text-mist">{me.email}</p><button type="button" onClick={() => setMenu(false)} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/15"><X size={18} /></button></div>
+            <Nav />
+            <button type="button" className="mt-6 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/75 hover:bg-white/5" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button>
+          </div>
+        </div>
+      )}
+
+      <main id="main" className="min-w-0 px-4 py-6 sm:px-8 lg:py-10">
+        <h1 className="mb-6 hidden font-display text-4xl font-bold uppercase lg:block">{cur.label}</h1>
+        <cur.C me={me} bump={bump} refreshKey={key} />
+      </main>
+    </div>
+  )
+}
+
+function Login({ onIn }: { onIn: (m: Me) => void }) {
+  const [f, setF] = useState({ email: '', password: '' })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr('')
     try {
       await signIn(f.email.trim(), f.password)
       const a = await currentAdmin()
       if (!a) { await signOut(); throw new Error('This account is not an authorised admin.') }
-      setMe(a)
+      onIn(a)
     } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
-
   return (
-    <div className="relative isolate min-h-screen pb-20 pt-[46vw] sm:pt-48">
+    <div className="relative isolate min-h-screen bg-ink px-5 pb-16 pt-[52vw] sm:pt-64">
       <PhotoBackdrop src={bannerImages.contact} />
-      <div className="container-x">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="display text-4xl sm:text-5xl">Marina FC · Admin</h1>
-          {me && <div className="flex items-center gap-4 text-sm text-mist"><span>{me.email} · {me.role}</span>
-            <button type="button" className="btn-ghost !px-4 !py-2" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button></div>}
-        </div>
-
-        {!backendReady && <Msg kind="err">The booking backend is not connected. Add the Supabase URL and anon key in src/config/backend.ts (see docs/BOOKING_SETUP.md).</Msg>}
-        {me === undefined && backendReady && <p className="text-mist">Loading…</p>}
-
-        {me === null && backendReady && (
-          <form onSubmit={login} className="mx-auto max-w-md rounded-2xl border border-white/10 bg-graphite p-6 sm:p-8" aria-label="Admin sign in">
-            <h2 className="font-display text-2xl font-bold uppercase">Sign in</h2>
-            {err && <div className="mt-4"><Msg kind="err">{err}</Msg></div>}
-            <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="a-email" /></label>
-            <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="a-pass" /></label>
-            <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          </form>
-        )}
-
-        {me && (
-          <>
-            <nav className="mb-6 flex flex-wrap gap-2" aria-label="Admin sections">
-              {TABS.map((t) => <button key={t} type="button" onClick={() => setTab(t)} aria-current={tab === t} className={`rounded-full px-5 py-2 font-display text-sm font-bold uppercase tracking-wider transition ${tab === t ? 'bg-lime text-ink' : 'border border-white/15 text-mist hover:text-white'}`}>{t}</button>)}
-            </nav>
-            {tab === 'Overview' && <OverviewTab refreshKey={key} />}
-            {tab === 'Bookings' && <BookingsTab onChange={bump} />}
-            {tab === 'Availability' && <AvailabilityTab onChange={bump} />}
-            {tab === 'Pricing' && <PricingTab owner={me.role === 'owner'} />}
-            {tab === 'Settings' && <SettingsTab owner={me.role === 'owner'} />}
-          </>
-        )}
+      <div className="mx-auto max-w-md">
+        <div className="mb-6 flex items-center gap-3"><LogoMark className="h-14 w-auto" /><h1 className="display text-4xl">Marina FC · Admin</h1></div>
+        {!backendReady && <Msg kind="err">The booking backend is not connected.</Msg>}
+        <form onSubmit={login} className="rounded-2xl border border-white/10 bg-graphite p-6 sm:p-8" aria-label="Admin sign in">
+          <h2 className="font-display text-2xl font-bold uppercase">Sign in</h2>
+          <p className="mt-1 text-sm text-mist">For Marina FC staff only.</p>
+          {err && <div className="mt-4"><Msg kind="err">{err}</Msg></div>}
+          <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="a-email" /></label>
+          <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="a-pass" /></label>
+          <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
       </div>
     </div>
   )

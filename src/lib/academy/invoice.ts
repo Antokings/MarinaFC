@@ -1,0 +1,54 @@
+import type { Business, FeeInvoice, Student } from './admin'
+
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+const money = (n: number) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const d = (iso: string | null) => (iso ? new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—')
+
+/** A print-ready invoice page. Opened in a new tab; the browser's Print → "Save as PDF" makes the PDF. */
+export function invoiceHtml(inv: FeeInvoice, st: Pick<Student, 'name'> & { program?: string | null }, biz: Business, parent?: { name?: string | null; email?: string | null }, logoUrl?: string) {
+  const paid = inv.status === 'paid'
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.number)} – ${esc(biz.legal_name)}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#111;margin:0;padding:32px;background:#f4f4f4}
+  .sheet{max-width:760px;margin:0 auto;background:#fff;padding:40px;border-radius:12px}
+  header{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:3px solid #0e1512;padding-bottom:20px}
+  .brand{display:flex;gap:14px;align-items:center} .brand img{height:64px} h1{font-size:28px;margin:0;letter-spacing:.04em}
+  .muted{color:#666;font-size:13px;line-height:1.5} .tag{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em}
+  .paid{background:#dcfce7;color:#166534} .unpaid{background:#ffedd5;color:#9a3412} .cancelled{background:#eee;color:#555}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:24px 0} h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#666;margin:0 0 6px}
+  table{width:100%;border-collapse:collapse;margin-top:8px} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e5e5e5;font-size:14px} th{background:#f7f7f7;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  td.r,th.r{text-align:right} .total td{font-weight:800;font-size:16px;border-top:2px solid #111}
+  footer{margin-top:28px;font-size:13px;color:#555} .actions{max-width:760px;margin:0 auto 16px;display:flex;gap:8px;justify-content:flex-end}
+  .actions button{background:#b7f23a;border:0;padding:10px 18px;font-weight:700;border-radius:8px;cursor:pointer}
+  @media print{body{background:#fff;padding:0}.sheet{border-radius:0;padding:24px}.actions{display:none}}
+</style></head><body>
+<div class="actions"><button onclick="window.print()">Save as PDF / Print</button></div>
+<div class="sheet">
+<header>
+  <div class="brand">${logoUrl ? `<img src="${esc(logoUrl)}" alt="">` : ''}<div><h1>${esc(biz.legal_name)}</h1>
+  <div class="muted">${esc(biz.address)}<br>${esc(biz.phone ?? '')}${biz.email ? ' · ' + esc(biz.email) : ''}${biz.gstin ? '<br>GSTIN: ' + esc(biz.gstin) : ''}</div></div></div>
+  <div style="text-align:right"><h1 style="font-size:22px">INVOICE</h1><div class="muted">${esc(inv.number)}<br>Date: ${d(inv.created_at)}</div>
+  <div style="margin-top:8px"><span class="tag ${inv.status}">${paid ? 'PAID' : inv.status === 'cancelled' ? 'CANCELLED' : 'DUE'}</span></div></div>
+</header>
+<div class="grid">
+  <div><h3>Billed to</h3><div><b>${esc(parent?.name || 'Parent / guardian')}</b><br><span class="muted">${esc(parent?.email ?? '')}</span></div>
+  <div style="margin-top:8px"><h3>Student</h3><b>${esc(st.name)}</b>${st.program ? `<br><span class="muted">${esc(st.program)}</span>` : ''}</div></div>
+  <div><h3>Period</h3>${esc(new Date(inv.period_month + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}
+  <div style="margin-top:8px"><h3>Due date</h3>${d(inv.due_date)}</div>
+  ${paid ? `<div style="margin-top:8px"><h3>Paid</h3>${d(inv.paid_at)} · ${esc((inv.paid_via ?? '').toUpperCase())}${inv.payment_ref ? ' · Ref ' + esc(inv.payment_ref) : ''}</div>` : ''}</div>
+</div>
+<table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead><tbody>
+<tr><td>${esc(inv.description)}</td><td class="r">${money(inv.amount)}</td></tr>
+${Number(inv.gst_amount) > 0 ? `<tr><td>GST @ ${Number(inv.gst_percent)}%</td><td class="r">${money(inv.gst_amount)}</td></tr>` : ''}
+<tr class="total"><td>Total</td><td class="r">${money(inv.total)}</td></tr></tbody></table>
+${inv.notes ? `<p class="muted" style="margin-top:16px">${esc(inv.notes)}</p>` : ''}
+<footer>${esc(biz.invoice_footer ?? '')}${inv.zoho_invoice_no ? `<br><span class="muted">Ref: ${esc(inv.zoho_invoice_no)}</span>` : ''}</footer>
+</div></body></html>`
+}
+
+export function openInvoice(html: string) {
+  const w = window.open('', '_blank')
+  if (!w) { alert('Please allow pop-ups to view the invoice.'); return }
+  w.document.open(); w.document.write(html); w.document.close()
+}

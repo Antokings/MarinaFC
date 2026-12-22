@@ -1,0 +1,138 @@
+import { friendly, getClient } from '../booking/client'
+
+/** Academy data used by the admin portal (and, read-only and filtered by the database, by the parent portal). */
+
+export interface Program { id: string; name: string; ages: string | null; monthly_fee: number; sort_order: number; is_active: boolean }
+export interface Student {
+  id: string; name: string; dob: string | null; gender: string | null; program_id: string | null; batch: string | null; time_slot: string | null
+  monthly_fee: number | null; joined_on: string; status: 'active' | 'paused' | 'left'; medical: string | null; notes: string | null; created_at: string
+}
+export interface Guardian { id: string; student_id: string; name: string | null; email: string; phone: string | null; relation: string | null }
+export interface Media { id: string; kind: 'photo' | 'document'; title: string; description: string | null; period: string | null; taken_on: string | null; file_path: string; mime: string | null; size_bytes: number | null; created_at: string }
+export interface MediaTag { media_id: string; student_id: string }
+export interface FeeInvoice {
+  id: string; number: string; student_id: string; period_month: string; description: string; amount: number; gst_percent: number; gst_amount: number; total: number
+  due_date: string | null; status: 'unpaid' | 'paid' | 'cancelled'; paid_at: string | null; paid_via: string | null; payment_ref: string | null; zoho_invoice_no: string | null; notes: string | null; created_at: string
+}
+export interface Business { id: 1; legal_name: string; address: string; phone: string | null; email: string | null; gstin: string | null; gst_percent: number; fee_due_day: number; invoice_footer: string | null }
+export interface Announcement {
+  id: string; title: string; body: string | null; kind: 'tournament' | 'corporate' | 'offer' | 'event' | 'news'; audience: 'website' | 'parents' | 'both'
+  image_url: string | null; link_url: string | null; starts_on: string | null; ends_on: string | null; is_published: boolean; pinned: boolean; created_at: string
+}
+
+async function wrap<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+  const { data, error } = await p
+  if (error) throw friendly(error.message)
+  return data as T
+}
+const db = async () => (await getClient()) as Awaited<ReturnType<typeof getClient>>
+
+export const listPrograms = async () => wrap<Program[]>((await db()).from('academy_programs').select('*').order('sort_order'))
+export const savePrograms = async (rows: Pick<Program, 'id' | 'monthly_fee'>[]) => {
+  const c = await db()
+  for (const r of rows) { const { error } = await c.from('academy_programs').update({ monthly_fee: r.monthly_fee }).eq('id', r.id); if (error) throw friendly(error.message) }
+}
+export const listStudents = async () => wrap<Student[]>((await db()).from('students').select('*').order('name'))
+export const listGuardians = async () => wrap<Guardian[]>((await db()).from('student_guardians').select('*').order('created_at'))
+export async function saveStudent(s: Partial<Student> & { name: string }) {
+  const c = await db()
+  const row = { ...s, monthly_fee: s.monthly_fee === undefined || (s.monthly_fee as unknown) === '' ? null : s.monthly_fee }
+  const { data, error } = s.id ? await c.from('students').update(row).eq('id', s.id).select().single() : await c.from('students').insert(row).select().single()
+  if (error) throw friendly(error.message)
+  return data as Student
+}
+export async function deleteStudent(id: string) { const c = await db(); const { error } = await c.from('students').delete().eq('id', id); if (error) throw friendly(error.message) }
+export async function addGuardian(g: Omit<Guardian, 'id'>) { const c = await db(); const { error } = await c.from('student_guardians').insert(g); if (error) throw friendly(error.message) }
+export async function removeGuardian(id: string) { const c = await db(); const { error } = await c.from('student_guardians').delete().eq('id', id); if (error) throw friendly(error.message) }
+
+// ---------- photos & documents ----------
+export const listMedia = async (kind?: 'photo' | 'document') => {
+  let q = (await db()).from('media').select('*').order('created_at', { ascending: false }).limit(500)
+  if (kind) q = q.eq('kind', kind)
+  return wrap<Media[]>(q)
+}
+export const listMediaTags = async () => wrap<MediaTag[]>((await db()).from('media_students').select('*'))
+const safeName = (n: string) => n.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/-+/g, '-').slice(-60)
+export async function uploadMedia(file: File, meta: { kind: 'photo' | 'document'; title: string; description?: string; period?: string; taken_on?: string }, studentIds: string[]) {
+  const c = await db()
+  const id = crypto.randomUUID()
+  const path = `media/${id}/${safeName(file.name)}`
+  const up = await c.storage.from('academy').upload(path, file, { contentType: file.type || undefined, upsert: false })
+  if (up.error) throw friendly(up.error.message)
+  const { error } = await c.from('media').insert({ id, kind: meta.kind, title: meta.title, description: meta.description || null, period: meta.period || null, taken_on: meta.taken_on || null, file_path: path, mime: file.type || null, size_bytes: file.size })
+  if (error) { await c.storage.from('academy').remove([path]); throw friendly(error.message) }
+  if (studentIds.length) {
+    const t = await c.from('media_students').insert(studentIds.map((s) => ({ media_id: id, student_id: s })))
+    if (t.error) throw friendly(t.error.message)
+  }
+  return id
+}
+export async function setMediaTags(mediaId: string, studentIds: string[]) {
+  const c = await db()
+  const d = await c.from('media_students').delete().eq('media_id', mediaId); if (d.error) throw friendly(d.error.message)
+  if (studentIds.length) { const i = await c.from('media_students').insert(studentIds.map((s) => ({ media_id: mediaId, student_id: s }))); if (i.error) throw friendly(i.error.message) }
+}
+export async function deleteMedia(m: Media) {
+  const c = await db()
+  await c.storage.from('academy').remove([m.file_path])
+  const { error } = await c.from('media').delete().eq('id', m.id); if (error) throw friendly(error.message)
+}
+/** Short-lived private link to a file (photos, documents). */
+export async function fileUrl(path: string, download?: string) {
+  const c = await db()
+  const { data, error } = await c.storage.from('academy').createSignedUrl(path, 3600, download ? { download } : undefined)
+  if (error) throw friendly(error.message)
+  return data.signedUrl
+}
+export async function fileUrls(paths: string[]) {
+  if (!paths.length) return {} as Record<string, string>
+  const c = await db()
+  const { data, error } = await c.storage.from('academy').createSignedUrls(paths, 3600)
+  if (error) throw friendly(error.message)
+  return Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl])) as Record<string, string>
+}
+
+// ---------- fees ----------
+export const listInvoices = async (month?: string) => {
+  let q = (await db()).from('fee_invoices').select('*').order('created_at', { ascending: false }).limit(2000)
+  if (month) q = q.eq('period_month', month)
+  return wrap<FeeInvoice[]>(q)
+}
+export const generateInvoices = async (month: string) => wrap<number>((await db()).rpc('admin_generate_fee_invoices', { p_month: month }))
+export const markInvoicePaid = async (id: string, via: string, ref: string) => wrap<null>((await db()).rpc('admin_mark_invoice_paid', { p_id: id, p_via: via, p_ref: ref || null }))
+export async function updateInvoice(id: string, patch: Partial<FeeInvoice>) { const c = await db(); const { error } = await c.from('fee_invoices').update(patch).eq('id', id); if (error) throw friendly(error.message) }
+export async function createInvoice(inv: { student_id: string; period_month: string; description: string; amount: number; gst_percent: number; due_date: string | null }) {
+  const c = await db()
+  const gst = Math.round(inv.amount * inv.gst_percent) / 100
+  const { data, error } = await c.from('fee_invoices').insert({ ...inv, gst_amount: gst, total: inv.amount + gst }).select('id').single()
+  if (error) throw friendly(error.message)
+  return (data as { id: string }).id
+}
+export const getBusiness = async () => wrap<Business>((await db()).from('business_settings').select('*').eq('id', 1).single())
+export async function saveBusiness(b: Partial<Business>) { const c = await db(); const { error } = await c.from('business_settings').update(b).eq('id', 1); if (error) throw friendly(error.message) }
+
+// ---------- news & offers ----------
+export const listAnnouncements = async () => wrap<Announcement[]>((await db()).from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }))
+export async function saveAnnouncement(a: Partial<Announcement> & { title: string }) {
+  const c = await db()
+  const { error } = a.id ? await c.from('announcements').update(a).eq('id', a.id) : await c.from('announcements').insert(a)
+  if (error) throw friendly(error.message)
+}
+export async function deleteAnnouncement(id: string) { const c = await db(); const { error } = await c.from('announcements').delete().eq('id', id); if (error) throw friendly(error.message) }
+export async function uploadNewsImage(file: File) {
+  const c = await db()
+  const path = `news/${crypto.randomUUID()}-${safeName(file.name)}`
+  const { error } = await c.storage.from('news').upload(path, file, { contentType: file.type || undefined })
+  if (error) throw friendly(error.message)
+  return c.storage.from('news').getPublicUrl(path).data.publicUrl
+}
+/** Website / parent portal feed (published, not ended). */
+export const publicAnnouncements = async (audience: 'website' | 'parents' = 'website') =>
+  wrap<Pick<Announcement, 'id' | 'title' | 'body' | 'kind' | 'image_url' | 'link_url' | 'starts_on' | 'ends_on' | 'pinned'>[]>((await db()).rpc('get_announcements', { p_audience: audience }))
+
+export const markNoShow = async (id: string, value: boolean) => wrap<unknown>((await db()).rpc('admin_mark_no_show', { p_id: id, p_value: value }))
+
+// ---------- admin logins (owner only) ----------
+export interface AdminUser { user_id: string; email: string | null; role: 'owner' | 'staff'; created_at: string }
+export const listAdmins = async () => wrap<AdminUser[]>((await db()).from('admin_users').select('*').order('created_at'))
+export const setAdmin = async (email: string, role: 'owner' | 'staff' | null) => wrap<string>((await db()).rpc('owner_set_admin', { p_email: email, p_role: role }))

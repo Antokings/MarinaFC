@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql` and `011_customer_reschedule.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql` and `012_academy_admin.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -41,3 +41,12 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 
 ## 5. Tests
 `bash supabase/tests/run_tests.sh` (PGHOST/PGPORT/PGUSER, db `mfc`) runs 90 core-engine checks including an 8-way concurrent race; `bash supabase/tests/run_phase1_tests.sh` runs 58 checks of the phase-1 rules (logins, cricket, 24 h, weekday coaching, pay at venue); `bash supabase/tests/run_payment_tests.sh` runs 27 checks of the 40% advance (hold, demo payment, balance collection, demo switch-off); `bash supabase/tests/run_price_tests.sh` runs 54 checks of the price slab (7v7/5v5 sharing, weekday/weekend and pickleball time bands, offer, admin permissions).
+
+## Academy, parents, fees and news (migration 012)
+
+- **Students & parents** (admin → Academy): add each child, then the parent's email. That email is the parent's login for the parent portal; a parent only ever sees their own children.
+- **Photos / Progress documents**: files go to the private Storage bucket `academy` (path `media/<id>/<file>`). Each file is tagged with the children in it; only those children's parents can open it (Storage policy `academy_parent_read`, short-lived signed links).
+- **Fees & invoices**: set the monthly fee per programme and the invoice details (name, address, GSTIN, GST %, due day) in Settings. "Create invoices" bills every active student once a month. "Record a payment" covers money received before an invoice existed. "PDF" opens a print-ready invoice (browser → Save as PDF). "Zoho" copies the invoice details for Zoho Books; type the Zoho number back in the table. CSV export can be imported into Zoho Books.
+- **News & offers**: tournaments, corporate offers, events and news, shown on the website (home, Tournaments, Events) and/or the parent portal between the chosen dates. Images go to the public bucket `news`.
+- **No-show**: Bookings → open a booking → Mark no-show (on or after the game day).
+- **Admin logins**: Settings → Admin logins (owner only). The person signs up on the website first, then the owner gives them staff or owner access.
