@@ -18,6 +18,7 @@ import NotFound from './pages/NotFound'
 const Book = lazy(() => import('./pages/Book'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
+const Parents = lazy(() => import('./pages/Parents'))
 const Fallback = () => <div className="grid min-h-[60vh] place-items-center text-mist">Loading…</div>
 
 /**
@@ -47,6 +48,8 @@ export default function App() {
         </Route>
         {/* the admin portal has its own screen: no public menu, footer or booking buttons */}
         <Route path="admin" element={<Suspense fallback={<Fallback />}><Admin /></Suspense>} />
+        {/* parent portal / parents' app: its own app-style screen */}
+        <Route path="parents" element={<Suspense fallback={<Fallback />}><Parents /></Suspense>} />
       </Routes>
     </BrowserRouter>
   )

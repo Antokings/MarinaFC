@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { logIn, resetPassword, saveProfile, signUp } from '../../lib/booking/account'
+import { rememberMe, setRememberMe } from '../../lib/booking/client'
 import type { Profile } from '../../lib/booking/types'
 
 const phoneOk = (p: string) => /^(\+?91|0)?[6-9]\d{9}$/.test(p.replace(/[\s-]/g, ''))
@@ -15,7 +16,8 @@ function Note({ kind, children }: { kind: 'ok' | 'err'; children: React.ReactNod
 }
 
 /** Customer log in / create account / forgot password. */
-export function AuthPanel({ title = 'Log in to book', onDone }: { title?: string; onDone?: () => void }) {
+export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/' }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string }) {
+  const [keep, setKeep] = useState(rememberMe)
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
   const [f, setF] = useState({ email: '', password: '' })
   const [busy, setBusy] = useState(false)
@@ -23,13 +25,14 @@ export function AuthPanel({ title = 'Log in to book', onDone }: { title?: string
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null)
+    setRememberMe(keep)
     try {
       if (mode === 'login') { await logIn(f.email.trim(), f.password); onDone?.() }
       else if (mode === 'signup') {
-        const r = await signUp(f.email.trim(), f.password)
+        const r = await signUp(f.email.trim(), f.password, returnPath)
         if (r.needsConfirm) setMsg({ k: 'ok', t: `Almost done: we sent a confirmation link to ${f.email.trim()}. Open it, then log in here.` })
         else onDone?.()
-      } else { await resetPassword(f.email.trim()); setMsg({ k: 'ok', t: 'If that email has an account, a password reset link is on its way.' }) }
+      } else { await resetPassword(f.email.trim(), returnPath); setMsg({ k: 'ok', t: 'If that email has an account, a password reset link is on its way.' }) }
     } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } finally { setBusy(false) }
   }
 
@@ -47,6 +50,8 @@ export function AuthPanel({ title = 'Log in to book', onDone }: { title?: string
         </div>
       )}
       <form onSubmit={submit} className="mt-5 space-y-4">
+        {intro && mode === 'login' && <p className="text-sm text-mist">{intro}</p>}
+        {signupNote && mode === 'signup' && <p className="text-sm text-mist">{signupNote}</p>}
         {msg && <Note kind={msg.k}>{msg.t}</Note>}
         <label className="block"><span className="label">Email</span>
           <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="c-email" /></label>
@@ -54,6 +59,12 @@ export function AuthPanel({ title = 'Log in to book', onDone }: { title?: string
           <label className="block"><span className="label">Password</span>
             <input className="field" type="password" required minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="c-pass" />
             {mode === 'signup' && <span className="mt-1 block text-xs text-mist">At least 6 characters.</span>}</label>
+        )}
+        {mode !== 'forgot' && (
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-white/80">
+            <input type="checkbox" className="h-4 w-4 accent-lime" checked={keep} onChange={(e) => setKeep(e.target.checked)} data-testid="c-keep" />
+            Keep me logged in on this device
+          </label>
         )}
         <button className="btn-primary w-full" disabled={busy} data-testid="c-submit">
           {busy && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}

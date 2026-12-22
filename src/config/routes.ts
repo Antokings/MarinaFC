@@ -116,6 +116,15 @@ export const routes: RouteDef[] = [
     description: 'Contact Marina FC, Azhwancherry, Mugalivakkam, Chennai. Phone and WhatsApp +91 91761 27400, email support@marinafootballclub.com.',
   },
   {
+    id: 'parents',
+    path: '/parents',
+    label: 'Parent portal',
+    nav: false,
+    noindex: true,
+    title: 'Parent portal | Marina FC Academy',
+    description: "Parents: see your child's photos and progress reports, and pay monthly academy fees.",
+  },
+  {
     id: 'account',
     path: '/account',
     label: 'My bookings',

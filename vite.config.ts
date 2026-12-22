@@ -98,6 +98,16 @@ function seoPlugin(): Plugin {
         ],
       }
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest, null, 2) })
+      // the parents' app: installed from /parents/, opens straight to the parent portal
+      const parentsApp = {
+        ...manifest, id: `${base}parents/`, name: `${brand.name} Parents`, short_name: 'MFC Parents',
+        description: "Your child's photos, progress reports and academy fees.", start_url: `${base}parents/`, scope: base, categories: ['sports', 'education'],
+        shortcuts: [
+          { name: 'Pay fees', short_name: 'Fees', url: `${base}parents/#fees`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
+          { name: 'Photos', short_name: 'Photos', url: `${base}parents/#photos`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
+        ],
+      }
+      this.emitFile({ type: 'asset', fileName: 'parents.webmanifest', source: JSON.stringify(parentsApp, null, 2) })
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(base, repo) })
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n` })
     },
@@ -110,7 +120,9 @@ function seoPlugin(): Plugin {
       for (const r of routes.slice(1)) {
         const out = join(dir, r.path.slice(1))
         mkdirSync(out, { recursive: true })
-        writeFileSync(join(out, 'index.html'), swap(r.title, r.description, pageUrl(r), !!r.noindex))
+        let html = swap(r.title, r.description, pageUrl(r), !!r.noindex)
+        if (r.id === 'parents') html = html.replace(/(<link rel="manifest" href=")[^"]*manifest\.webmanifest"/, `$1${base}parents.webmanifest"`).replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"/, '<meta name="apple-mobile-web-app-title" content="MFC Parents"')
+        writeFileSync(join(out, 'index.html'), html)
       }
       // 404.html: unknown URLs render the in-app "page not found" screen
       writeFileSync(join(dir, '404.html'), swap('Page not found | Marina FC', 'This page could not be found.', siteUrl, true))
@@ -132,7 +144,7 @@ const PREFIX = 'mfc-' + ${JSON.stringify(repo)} + '-';
 const SHELL = PREFIX + 'shell-${version}';
 const STATIC = PREFIX + 'static';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, BASE + 'book/', BASE + 'account/', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, BASE + 'book/', BASE + 'account/', BASE + 'parents/', BASE + 'manifest.webmanifest', BASE + 'parents.webmanifest', BASE + 'icons/icon-192.png'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX + 'shell-') && k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

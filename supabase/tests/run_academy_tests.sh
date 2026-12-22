@@ -13,6 +13,7 @@ as() { local u=$1; shift; $P -c "set role authenticated; select set_config('requ
 ADM=11111111-1111-1111-1111-111111111111; PA=66666666-6666-6666-6666-666666666666; PB=77777777-7777-7777-7777-777777777777; CU=88888888-8888-8888-8888-888888888888
 
 echo "== reset"
+psql -d $DB -X -q -f "$(dirname "$0")/../migrations/013_parent_portal.sql" >/dev/null 2>&1
 su_ "truncate fee_invoices, media_students, media, student_guardians, students, announcements, admin_users, audit_log cascade; delete from storage.objects;
  delete from auth.users where id in ('$ADM','$PA','$PB','$CU');
  insert into auth.users(id,email) values ('$ADM','owner@x.in'),('$PA','Priya@Mail.com'),('$PB','ravi@mail.com'),('$CU','someone@mail.com');
@@ -79,6 +80,17 @@ ok "unknown email is refused"               "$(as $ADM "select owner_set_admin('
 ok "owner can't remove themselves"          "$(as $ADM "select owner_set_admin('owner@x.in', null)")" "CANNOT_REMOVE_SELF"
 ok "owner removes Ravi"                     "$(as $ADM "select owner_set_admin('ravi@mail.com', null)")" "removed"
 ok "Ravi is no longer admin"                "$(as $PB "select is_admin()")" "f"
+
+echo "== parent portal (013)"
+ok "Priya has 2 children"                   "$(as $PA "select parent_status()->>'children'")" "2"
+ok "a customer with no children has 0"      "$(as $CU "select parent_status()->>'children'")" "0"
+I2=$($P -c "select id from fee_invoices where student_id='$S2' and status='unpaid' limit 1")
+ok "a stranger can't pay Meera's fee"       "$(as $CU "select parent_demo_pay_invoice('$I2','upi')")" "NOT_FOUND"
+ok "bad method refused"                     "$(as $PB "select parent_demo_pay_invoice('$I2','cash')")" "INVALID_INPUT"
+ok "Ravi pays Meera's fee online (demo)"    "$(as $PB "select parent_demo_pay_invoice('$I2','upi')->>'status'")" "paid"
+ok "recorded as online with a DEMO ref"     "$($P -c "select paid_via||'/'||left(payment_ref,9) from fee_invoices where id='$I2'")" "online/DEMO-UPI-"
+ok "paying twice is harmless"               "$(as $PA "select parent_demo_pay_invoice('$I2','card')->>'payment_ref'")" "DEMO-UPI-"
+ok "anon can't pay"                         "$(anon "select parent_demo_pay_invoice('$I2','upi')")" "permission denied"
 
 echo "RESULT: $pass passed, $fail failed"
 [ $fail -eq 0 ]

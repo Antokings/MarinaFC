@@ -106,6 +106,7 @@ export function Navbar() {
             <div className="container-x pb-10">
               <Link to="/book" className="btn-primary w-full">Book Your Slot</Link>
               <Link to="/account" className="btn-ghost mt-3 w-full">Log in · My bookings</Link>
+              <Link to="/parents" className="btn-ghost mt-3 w-full">Parent portal</Link>
               <ThemeToggle withLabel className="mt-3 h-12 w-full" />
               <InstallButton className="btn-ghost mt-3 w-full" />
             </div>

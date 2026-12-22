@@ -30,9 +30,9 @@ export function useSession(): Session | null | undefined {
   return s
 }
 
-export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+export async function signUp(email: string, password: string, returnPath = 'account/'): Promise<{ needsConfirm: boolean }> {
   const c = await getClient()
-  const redirect = `${window.location.origin}${import.meta.env.BASE_URL}account/`
+  const redirect = `${window.location.origin}${import.meta.env.BASE_URL}${returnPath}`
   const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
   if (error) throw friendly(error.message)
   // Supabase returns a user with no identities when the email is already registered
@@ -45,9 +45,9 @@ export async function logIn(email: string, password: string) {
   if (error) throw friendly(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message)
 }
 export async function logOut() { const c = await getClient(); await c.auth.signOut() }
-export async function resetPassword(email: string) {
+export async function resetPassword(email: string, returnPath = 'account/') {
   const c = await getClient()
-  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}account/` })
+  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}${returnPath}` })
   if (error) throw friendly(error.message)
 }
 export async function updatePassword(password: string) {

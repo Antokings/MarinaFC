@@ -10,7 +10,7 @@ export function invoiceHtml(inv: FeeInvoice, st: Pick<Student, 'name'> & { progr
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.number)} – ${esc(biz.legal_name)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  *{box-sizing:border-box} body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#111;margin:0;padding:32px;background:#f4f4f4}
+  *{box-sizing:border-box} body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#111;margin:0;padding:16px;background:#f4f4f4} @media(max-width:560px){.sheet{padding:20px!important}.grid{grid-template-columns:1fr!important}header{flex-direction:column}header>div:last-child{text-align:left!important}}
   .sheet{max-width:760px;margin:0 auto;background:#fff;padding:40px;border-radius:12px}
   header{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:3px solid #0e1512;padding-bottom:20px}
   .brand{display:flex;gap:14px;align-items:center} .brand img{height:64px} h1{font-size:28px;margin:0;letter-spacing:.04em}
@@ -47,8 +47,25 @@ ${inv.notes ? `<p class="muted" style="margin-top:16px">${esc(inv.notes)}</p>` :
 </div></body></html>`
 }
 
+/**
+ * Shows the invoice on top of the page (works inside the installed app too, where pop-ups are unreliable).
+ * Its "Save as PDF / Print" button prints just the invoice; choose "Save as PDF" in the print dialog.
+ */
 export function openInvoice(html: string) {
-  const w = window.open('', '_blank')
-  if (!w) { alert('Please allow pop-ups to view the invoice.'); return }
-  w.document.open(); w.document.write(html); w.document.close()
+  const wrap = document.createElement('div')
+  wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Invoice'); wrap.dataset.testid = 'invoice-view'
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:flex;flex-direction:column;padding:12px'
+  const bar = document.createElement('div')
+  bar.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;max-width:820px;width:100%;margin:0 auto 8px'
+  const close = document.createElement('button')
+  close.type = 'button'; close.textContent = 'Close'
+  close.style.cssText = 'background:#fff;color:#111;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer'
+  const frame = document.createElement('iframe')
+  frame.title = 'Invoice'; frame.srcdoc = html
+  frame.style.cssText = 'flex:1;width:100%;max-width:820px;margin:0 auto;border:0;border-radius:12px;background:#f4f4f4'
+  const done = () => { wrap.remove(); document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
+  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') done() }
+  close.onclick = done
+  bar.appendChild(close); wrap.append(bar, frame); document.body.appendChild(wrap)
+  document.body.style.overflow = 'hidden'; document.addEventListener('keydown', esc); close.focus()
 }

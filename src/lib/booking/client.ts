@@ -9,10 +9,28 @@ export async function getClient(): Promise<SupabaseClient> {
   if (client) return client
   const { createClient } = await import('@supabase/supabase-js')
   client = createClient(backend.supabaseUrl!, backend.supabaseAnonKey!, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mfc-auth', detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mfc-auth', detectSessionInUrl: true, storage: authStorage },
   })
   return client
 }
+
+/**
+ * "Keep me logged in": ticked (the default) keeps the login on this device (localStorage);
+ * unticked keeps it only until the browser / app is closed (sessionStorage).
+ */
+const REMEMBER = 'mfc-remember'
+const safe = <T,>(f: () => T, d: T) => { try { return f() } catch { return d } }
+export const authStorage = {
+  getItem: (k: string) => safe(() => localStorage.getItem(k) ?? sessionStorage.getItem(k), null),
+  setItem: (k: string, v: string) => safe(() => {
+    const keep = localStorage.getItem(REMEMBER) !== '0'
+    ;(keep ? localStorage : sessionStorage).setItem(k, v)
+    ;(keep ? sessionStorage : localStorage).removeItem(k)
+  }, undefined),
+  removeItem: (k: string) => safe(() => { localStorage.removeItem(k); sessionStorage.removeItem(k) }, undefined),
+}
+export function setRememberMe(keep: boolean) { safe(() => localStorage.setItem(REMEMBER, keep ? '1' : '0'), undefined) }
+export const rememberMe = () => safe(() => localStorage.getItem(REMEMBER) !== '0', true)
 
 export class ApiError extends Error {
   code: string

@@ -31,7 +31,7 @@ export function StudentsTab({ owner }: { owner: boolean }) {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
-      <Msg kind="ok">A parent signs in to the parent portal with the email you add here. They only ever see their own child's photos, documents and fees.</Msg>
+      <Msg kind="ok">A parent signs in to the <a className="underline" href={`${import.meta.env.BASE_URL}parents/`} target="_blank" rel="noreferrer">parent portal</a> with the email you add here (first time: "Create account" with that email). They only ever see their own child's photos, documents and fees.</Msg>
       {edit && <StudentForm s={edit} programs={pr} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
         onClose={() => setEdit(null)} onMsg={setMsg} onSaved={async (s) => { await load(); setEdit(s) }} onDeleted={async () => { setEdit(null); await load() }} />}
       <Card title={`Students (${view.length})`} right={<div className="flex flex-wrap gap-2">

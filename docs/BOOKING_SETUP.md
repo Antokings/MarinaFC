@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql` and `012_academy_admin.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql` and `013_parent_portal.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -50,3 +50,12 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - **News & offers**: tournaments, corporate offers, events and news, shown on the website (home, Tournaments, Events) and/or the parent portal between the chosen dates. Images go to the public bucket `news`.
 - **No-show**: Bookings → open a booking → Mark no-show (on or after the game day).
 - **Admin logins**: Settings → Admin logins (owner only). The person signs up on the website first, then the owner gives them staff or owner access.
+
+## Parent portal and parents' app (migration 013)
+
+- Address: `/parents/`. Linked from the footer and the phone menu.
+- A parent creates their account ("Create account") with the email the admin added under Students & parents, then logs in. Other emails see "not linked to a child yet".
+- "Keep me logged in" (ticked by default) keeps the login on that device; unticked, it ends when the browser or app closes. The same box is on the customer login.
+- Tabs: Home (children, fee due, latest photos, news for parents), Photos (view, download one or all), Reports (progress documents), Fees (pay online, invoice / receipt PDF).
+- Fee payment is a DEMO checkout while `payment_config.mode = 'demo'` (nothing charged); it marks the invoice paid "online" with a DEMO reference. Razorpay replaces it later.
+- Installing from `/parents/` gives the "MFC Parents" app (its own manifest `parents.webmanifest`), which opens straight to the portal.
