@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, Trash2, UserPlus } from 'lucide-react'
-import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, listPrograms, listStudents, planFee, planLabel, PLANS, removeGuardian, saveStudent, type Business, type Guardian, type Plan, type Program, type Student } from '../../lib/academy/admin'
-import { inr } from '../../lib/booking/format'
+import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, listPrograms, listStudents, planFee, planLabel, PLANS, removeGuardian, saveStudent, type Business, type Guardian, type Program, type Student } from '../../lib/academy/admin'
+
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
 
@@ -79,7 +79,6 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
   const [g, setG] = useState({ name: '', email: '', phone: '', relation: 'Parent' })
   useEffect(() => setF(s), [s])
   const set = (k: keyof Student, v: unknown) => setF((x) => ({ ...x, [k]: v === '' ? null : v }))
-  const fee = planFee((f.plan ?? 'weekday') as Plan, biz)
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!f.dob || f.dob > MAX_DOB) return onMsg({ k: 'err', t: 'The child must be at least 5 years old. Please check the date of birth.' })
