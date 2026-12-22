@@ -61,6 +61,7 @@ export function friendly(message: string): ApiError {
     [/HOLD_EXPIRED/, 'HOLD_EXPIRED', 'Your slot hold ran out before the payment finished. Please book the slot again.'],
     [/PAYMENT_MODE/, 'PAYMENT_MODE', 'Demo payments are switched off. Please try again in a moment.'],
     [/INVALID_NAME/, 'INVALID_NAME', 'Enter your full name.'],
+    [/MISSING_FIELDS/, 'MISSING_FIELDS', 'Please fill in every required field: name, phone, email, role, licence, years of coaching and area.'],
     [/User already registered/i, 'EXISTS', 'An account with this email already exists. Please log in.'],
     [/Email not confirmed/i, 'UNCONFIRMED', 'Please confirm your email first: open the link we sent you, then log in.'],
     [/Password should be/i, 'WEAK_PASSWORD', 'Use a password of at least 6 characters.'],

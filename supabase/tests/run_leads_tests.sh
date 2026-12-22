@@ -54,9 +54,11 @@ ok "anon can't upload to the photos bucket" "$(anon "insert into storage.objects
 ok "anon can't list CVs"                    "$(anon "select count(*) from storage.objects")" "permission denied"
 ok "a customer can't open CVs"              "$(as $CU "select count(*) from storage.objects where bucket_id='resumes'")" "0"
 ok "admin can open CVs"                     "$(as $ADM "select count(*) from storage.objects where bucket_id='resumes'")" "1"
-ok "anon applies with CV"                   "$(anon "select submit_lead('job', '{\"name\":\"Ravi Coach\",\"phone\":\"9840044444\",\"email\":\"ravi@coach.in\",\"role\":\"Head coach\",\"licence\":\"AIFF C\",\"about\":\"8 years with U-14\",\"resume_path\":\"applications/$U/ravi-cv.pdf\"}')")" "L-"
+ok "anon applies with CV"                   "$(anon "select submit_lead('job', '{\"name\":\"Ravi Coach\",\"phone\":\"9840044444\",\"email\":\"ravi@coach.in\",\"role\":\"Head coach\",\"licence\":\"AIFF C\",\"experience\":\"8\",\"area\":\"Porur\",\"about\":\"8 years with U-14\",\"resume_path\":\"applications/$U/ravi-cv.pdf\"}')")" "L-"
 ok "stored with role, CV and description"   "$($P -c "select role||'/'||resume_path||'/'||message from leads where kind='job'")" "Head coach/applications/$U/ravi-cv.pdf/8 years with U-14"
-ok "CV path outside the folder refused"     "$(anon "select submit_lead('job', '{\"name\":\"Bad Path\",\"phone\":\"9840055555\",\"resume_path\":\"../academy/x.pdf\"}')")" "INVALID_INPUT"
+ok "CV path outside the folder refused"     "$(anon "select submit_lead('job', '{\"name\":\"Bad Path\",\"phone\":\"9840055555\",\"email\":\"b@p.in\",\"role\":\"Other\",\"licence\":\"AIFF D\",\"experience\":\"2\",\"area\":\"Guindy\",\"resume_path\":\"../academy/x.pdf\"}')")" "INVALID_INPUT"
+ok "application without area refused"      "$(anon "select submit_lead('job', '{\"name\":\"No Area\",\"phone\":\"9840066666\",\"email\":\"n@a.in\",\"role\":\"Other\",\"licence\":\"AIFF D\",\"experience\":\"3\"}')")" "MISSING_FIELDS"
+ok "application without email refused"     "$(anon "select submit_lead('job', '{\"name\":\"No Mail\",\"phone\":\"9840077777\",\"role\":\"Other\",\"licence\":\"AIFF D\",\"experience\":\"3\",\"area\":\"Porur\"}')")" "MISSING_FIELDS"
 ok "anon can't read applications"           "$(anon "select count(*) from leads where kind='job'")" "permission denied"
 
 echo "RESULT: $pass passed, $fail failed"

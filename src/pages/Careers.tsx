@@ -60,7 +60,7 @@ export default function CareersPage() {
                 <label className="label">Coaching licence
                   <select className="field" name="licence" required defaultValue=""><option value="" disabled>Select</option>{licences.map((r) => <option key={r}>{r}</option>)}</select></label>
                 <label className="label">Years of coaching<input className="field" name="experience" type="number" min={0} max={60} required /></label>
-                <label className="label">Area / city<input className="field" name="area" maxLength={80} /></label>
+                <label className="label">Area / city<input className="field" name="area" required maxLength={80} /></label>
                 <label className="label sm:col-span-2">About you<textarea className="field min-h-[130px]" name="about" required maxLength={1500}
                   placeholder="Your playing and coaching background, age groups you've coached, achievements, and when you're available." /></label>
                 <label className="sm:col-span-2 block">

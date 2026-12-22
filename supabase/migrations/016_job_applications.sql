@@ -36,6 +36,10 @@ begin
   ph := regexp_replace(coalesce(v->>'phone', ''), '[^0-9+]', '', 'g');
   if char_length(nm) < 2 then raise exception 'INVALID_NAME'; end if;
   if ph !~ '^(\+?91|0)?[6-9][0-9]{9}$' then raise exception 'INVALID_PHONE'; end if;
+  if p_kind = 'job' and (coalesce(v->>'email', '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or trim(coalesce(v->>'role', '')) = '' or trim(coalesce(v->>'licence', '')) = ''
+                         or coalesce(v->>'experience', '') !~ '^\d{1,2}$' or trim(coalesce(v->>'area', '')) = '') then
+    raise exception 'MISSING_FIELDS';
+  end if;
   cv := nullif(v->>'resume_path', '');
   if cv is not null and cv !~ '^applications/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}$' then raise exception 'INVALID_INPUT'; end if;
   if not public.check_rate_limit('lead:' || right(ph, 10), 5, 3600) or not public.check_rate_limit('lead:all', 300, 3600) then
