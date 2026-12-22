@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { NewPasswordForm } from '../components/account/Password'
 import { Link } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
@@ -322,17 +323,5 @@ function DocList({ items, nameOf }: { items: Media[]; nameOf: (m: Media) => stri
 }
 
 function NewPassword() {
-  const [p, setP] = useState('')
-  const [msg, setMsg] = useState('')
-  return (
-    <form className="mx-auto mb-6 max-w-md space-y-3 rounded-2xl border border-lime/30 bg-lime/5 p-6" onSubmit={async (e) => {
-      e.preventDefault()
-      try { await updatePassword(p); setMsg('Password updated.'); window.history.replaceState(null, '', window.location.pathname) } catch (x) { setMsg((x as Error).message) }
-    }}>
-      <h2 className="font-display text-xl font-bold uppercase">Set a new password</h2>
-      <input className="field" type="password" minLength={6} required autoComplete="new-password" value={p} onChange={(e) => setP(e.target.value)} aria-label="New password" />
-      <button className="btn-primary w-full">Save password</button>
-      {msg && <p className="text-sm text-lime" role="status">{msg}</p>}
-    </form>
-  )
+  return <NewPasswordForm className="mb-6" onSave={updatePassword} />
 }

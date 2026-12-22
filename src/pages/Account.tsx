@@ -1,4 +1,5 @@
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
+import { NewPasswordForm } from '../components/account/Password'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
@@ -157,17 +158,5 @@ function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?
 }
 
 function NewPassword() {
-  const [p, setP] = useState('')
-  const [msg, setMsg] = useState('')
-  return (
-    <form className="mx-auto mb-8 max-w-md space-y-3 rounded-2xl border border-lime/30 bg-lime/5 p-6" onSubmit={async (e) => {
-      e.preventDefault()
-      try { await updatePassword(p); setMsg('Password updated.'); window.history.replaceState(null, '', window.location.pathname) } catch (x) { setMsg((x as Error).message) }
-    }}>
-      <h2 className="font-display text-xl font-bold uppercase">Set a new password</h2>
-      <input className="field" type="password" minLength={6} required autoComplete="new-password" value={p} onChange={(e) => setP(e.target.value)} aria-label="New password" />
-      <button className="btn-primary w-full">Save password</button>
-      {msg && <p className="text-sm text-lime" role="status">{msg}</p>}
-    </form>
-  )
+  return <NewPasswordForm className="mb-8" onSave={updatePassword} />
 }
