@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 /** Chrome / Edge / Samsung Internet fire this when the site can be installed; we keep it so a button can open the prompt. */
 interface InstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 let deferred: InstallPromptEvent | null = null
+let updateReady = false
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((f) => f())
 
@@ -12,7 +13,15 @@ export function setupPwa() {
   window.addEventListener('appinstalled', () => { deferred = null; try { localStorage.setItem('mfc-installed', '1') } catch { /* ignore */ } notify() })
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => { /* the site still works without it */ })
+      const hadController = !!navigator.serviceWorker.controller
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((reg) => {
+        // look for a new version whenever the app comes back to the screen, and every 30 minutes while open
+        const check = () => { reg.update().catch(() => { /* offline */ }) }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+        setInterval(check, 30 * 60 * 1000)
+      }).catch(() => { /* the site still works without it */ })
+      // a new version took over (the worker activates straight away): offer a refresh
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { updateReady = true; notify() } })
     })
   }
 }
@@ -41,4 +50,11 @@ export function useInstall() {
       return outcome === 'accepted'
     },
   }
+}
+
+/** True once a newer version of the site / app has been downloaded and is ready (refresh to use it). */
+export function useUpdateReady() {
+  const [, force] = useState(0)
+  useEffect(() => { const f = () => force((n) => n + 1); listeners.add(f); return () => { listeners.delete(f) } }, [])
+  return updateReady
 }

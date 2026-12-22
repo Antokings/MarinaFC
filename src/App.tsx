@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { UpdateBar } from './components/ui/UpdateBar'
 import { Layout } from './components/layout/Layout'
 import Home from './pages/Home'
 import About from './pages/About'
@@ -51,6 +52,7 @@ export default function App() {
         {/* parent portal / parents' app: its own app-style screen */}
         <Route path="parents" element={<Suspense fallback={<Fallback />}><Parents /></Suspense>} />
       </Routes>
+      <UpdateBar />
     </BrowserRouter>
   )
 }
