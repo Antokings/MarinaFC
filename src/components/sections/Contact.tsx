@@ -43,7 +43,7 @@ export function Contact() {
       <div className="container-x">
         <SectionHeading eyebrow={c.eyebrow} title={c.heading} intro={c.intro} id="contact-title" />
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
           <Reveal className="card p-7 sm:p-9">
             <h3 className="display text-4xl">
               {brand.name} <span className="text-lime">· Football Club</span>

@@ -42,7 +42,7 @@ export function About({ compact = false }: { compact?: boolean }) {
       </div>
 
       {!compact && (
-      <div className="container-x mt-20">
+      <div className="container-x mt-12">
         <Reveal className="card border-lime/30 p-8 sm:p-10">
           <p className="eyebrow">Our vision</p>
           <p className="display text-3xl leading-tight sm:text-5xl">“{a.vision}”</p>
@@ -59,7 +59,7 @@ export function About({ compact = false }: { compact?: boolean }) {
       )}
 
       {!compact && (
-      <div className="container-x mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-x mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {a.pillars.map((p, i) => (
           <Reveal key={p.title} delay={0.07 * i} className="card card-hover p-6">
             <span className="font-display text-5xl font-bold text-lime/30">0{i + 1}</span>

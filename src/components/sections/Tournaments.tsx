@@ -12,7 +12,7 @@ export function Tournaments() {
       <div className="container-x">
         <SectionHeading eyebrow={t.eyebrow} title={t.heading} intro={t.intro} id="tournaments-title" />
 
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {competitionTypes.map(({ title, text, icon: Icon }, i) => (
             <Reveal as="li" key={title} delay={0.06 * i} className="card card-hover list-none p-6">
               <Icon className="text-lime" size={30} aria-hidden="true" />
@@ -23,7 +23,7 @@ export function Tournaments() {
         </ul>
 
         {/* Tournament preview – deliberately empty: no fake fixtures, names, dates or scores */}
-        <Reveal className="relative mt-14 isolate overflow-hidden rounded-3xl border border-white/10">
+        <Reveal className="relative mt-8 isolate overflow-hidden rounded-3xl border border-white/10">
           <img src={sectionImages.tournaments} alt="Illustration of a stadium ready for a tournament" width={1200} height={800} loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-60" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/80 to-ink" />
           <div className="p-6 sm:p-10">

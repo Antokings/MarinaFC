@@ -17,7 +17,7 @@ export function GalleryPreview() {
             </Link>
           </Reveal>
         </div>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((it, i) => (
             <Reveal as="li" key={it.id} delay={0.06 * i} className="list-none">
               <Link to="/gallery" className="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-white/10">

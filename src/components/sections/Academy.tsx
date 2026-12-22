@@ -33,7 +33,7 @@ export function Academy({ compact = false }: { compact?: boolean }) {
           </Reveal>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
           {/* the ladder */}
           <div role="tablist" aria-label="Academy pathways" className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
             {programs.map((x, i) => {

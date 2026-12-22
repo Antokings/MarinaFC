@@ -3,7 +3,7 @@ import { Reveal } from '../ui/Reveal'
 
 export function ClubStats() {
   return (
-    <section className="py-14 sm:py-20" aria-label="Marina FC in numbers">
+    <section className="py-10 sm:py-12" aria-label="Marina FC in numbers">
       <ul className="container-x grid grid-cols-2 gap-4 lg:grid-cols-4">
         {clubStats.map((s, i) => (
           <Reveal as="li" key={s.label} delay={0.06 * i} className="card list-none p-6 sm:p-7">

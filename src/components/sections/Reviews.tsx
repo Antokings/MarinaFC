@@ -28,7 +28,7 @@ export function Reviews({ limit, full = false }: { limit?: number; full?: boolea
       <div className="container-x">
         <SectionHeading eyebrow="Parent & player reviews" title="TRUSTED BY FAMILIES." id="reviews-title" />
 
-        <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Reveal className="card relative border-lime/30 bg-gradient-to-br from-pine/60 to-graphite p-8 sm:p-12">
             <Quote size={64} className="absolute right-8 top-8 text-lime/15" aria-hidden="true" />
             <Stars size={18} />

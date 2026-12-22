@@ -14,7 +14,7 @@ export function Corporate() {
       <div className="container-x grid gap-14 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div>
           <SectionHeading eyebrow={c.eyebrow} title={c.heading} intro={c.intro} id="corporate-title" />
-          <Reveal className="mt-10">
+          <Reveal className="mt-8">
             {link ? (
               <a href={link} className="btn-primary" {...(link.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 {c.cta} <ArrowUpRight size={18} aria-hidden="true" />

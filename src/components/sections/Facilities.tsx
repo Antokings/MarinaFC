@@ -11,7 +11,7 @@ export function Facilities() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-lime/50 to-transparent" />
       <div className="container-x">
         <SectionHeading eyebrow={f.eyebrow} title={f.heading} intro={f.intro} id="facilities-title" />
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {items.map(({ id, title, text, icon: Icon }, i) => (
             <Reveal
               as="li"

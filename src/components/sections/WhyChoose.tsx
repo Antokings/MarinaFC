@@ -6,7 +6,7 @@ import { SectionHeading } from '../ui/SectionHeading'
 export function WhyChoose() {
   return (
     <section id="why" className="section-pad relative" aria-labelledby="why-title">
-      <div className="container-x grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-20">
+      <div className="container-x grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading
             eyebrow="Why choose Marina FC"

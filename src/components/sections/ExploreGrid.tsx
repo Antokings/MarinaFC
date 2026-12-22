@@ -19,7 +19,7 @@ export function ExploreGrid() {
     <section id="explore" className="section-pad bg-graphite/60" aria-labelledby="explore-title">
       <div className="container-x">
         <SectionHeading eyebrow="Explore Marina FC" title="FIND YOUR WAY ONTO THE PITCH." id="explore-title" />
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {cards.map((c, i) => (
             <Reveal as="li" key={c.to} delay={0.06 * i} className={`list-none ${i === 0 ? 'lg:col-span-4' : 'lg:col-span-2'} ${i === 0 ? 'sm:col-span-2' : ''}`}>
               <TiltCard as={Link} to={c.to} className="group card card-hover relative block h-full min-h-[280px] p-0">

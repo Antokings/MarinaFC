@@ -30,7 +30,7 @@ export function Gallery() {
       <div className="container-x">
         <SectionHeading eyebrow={g.eyebrow} title={g.heading} intro={g.intro} id="gallery-title" />
 
-        <div role="tablist" aria-label="Gallery categories" className="mt-10 flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Gallery categories" className="mt-8 flex flex-wrap items-center gap-2">
           <span className="mr-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-mist">Filter:</span>
           {galleryCategories.map((c) => (
             <button

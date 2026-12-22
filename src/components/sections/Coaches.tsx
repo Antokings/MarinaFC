@@ -24,7 +24,7 @@ export function Coaches({ full = false }: { full?: boolean }) {
           )}
         </div>
 
-        <Reveal className="card mt-14 grid overflow-hidden border-lime/30 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <Reveal className="card mt-8 grid overflow-hidden border-lime/30 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <div className="relative min-h-[320px]">
             <img src={lead.photo} alt={`${lead.name}, ${lead.role} at Marina FC`} width={720} height={720} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
             <div className="absolute inset-0 bg-gradient-to-t from-graphite/90 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-graphite" />

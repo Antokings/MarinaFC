@@ -43,7 +43,7 @@ export function Announcements({ kinds, eyebrow = 'What’s on', title = 'Latest 
     <section className="section-pad" aria-labelledby="news-title" data-testid="announcements">
       <div className="container-x">
         <SectionHeading eyebrow={eyebrow} title={title} id="news-title" />
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((p, i) => <Reveal as="li" key={p.id} delay={0.05 * i} className="list-none"><PostCard p={p} /></Reveal>)}
         </ul>
       </div>
