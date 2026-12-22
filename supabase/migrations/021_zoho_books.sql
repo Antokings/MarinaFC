@@ -105,7 +105,7 @@ begin
   body := jsonb_build_object(
     'reference_number', f.number,
     'date', to_char(f.created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD'),
-    'due_date', to_char(coalesce(f.due_date, (f.created_at at time zone 'Asia/Kolkata')::date), 'YYYY-MM-DD'),
+    'due_date', to_char(greatest(coalesce(f.due_date, (f.created_at at time zone 'Asia/Kolkata')::date), (f.created_at at time zone 'Asia/Kolkata')::date), 'YYYY-MM-DD'),  -- Books refuses a due date before the invoice date
     'line_items', jsonb_build_array(jsonb_build_object(
         'item_id', public._books_item(), 'name', 'Academy monthly fee',
         'description', f.description || ' – ' || s.name || ' (' || to_char(f.period_month, 'Mon YYYY') || ')',

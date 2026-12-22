@@ -17,7 +17,7 @@ B=https://www.zohoapis.in/books/v3
 OWNER=11111111-1111-1111-1111-111111111111; STAFF=22222222-2222-2222-2222-222222222222; PAR=66666666-6666-6666-6666-666666666666
 
 psql -d $DB -X -q -f "$(dirname "$0")/00_stub.sql" >/dev/null 2>&1
-for m in 020_zoho_crm 021_zoho_books 022_booking_channels; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/books_mig.err || { echo "migration $m failed"; cat /tmp/books_mig.err; exit 1; }; done
+for m in 020_zoho_crm 021_zoho_books 022_booking_channels 023_trial_leads 024_books_due_date; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/books_mig.err || { echo "migration $m failed"; cat /tmp/books_mig.err; exit 1; }; done
 
 echo "== reset (CRM already connected)"
 su_ "truncate leads, students, fee_invoices, bookings, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
@@ -63,7 +63,8 @@ stub "'POST','$B/invoices/%/status/sent%',200,'{\"code\":0,\"message\":\"marked 
 stub "'PUT','$B/invoices/%',200,'{\"code\":0,\"message\":\"updated\"}',0,null"
 stub "'POST','$B/customerpayments%',201,'{\"code\":0,\"payment\":{\"payment_id\":\"PAY1\"}}',0,null"
 stub "'POST','$B/invoices/%/status/void%',200,'{\"code\":0,\"message\":\"voided\"}',0,null"
-I1=$($P -c "insert into fee_invoices(student_id, period_month, description, amount, total, due_date) values ('$S1','2026-12-01','Monthly coaching fee',2500,2500,'2026-12-10') returning id")
+I1=$($P -c "insert into fee_invoices(student_id, period_month, description, amount, total, due_date) values ('$S1','2026-12-01','Monthly coaching fee',2500,2500,current_date + 10) returning id")
+DUE=$($P -c "select to_char(current_date + 10,'YYYY-MM-DD')")
 ok "new invoice queued"                   "$($P -c "select count(*) from zoho_queue where entity='invoice'")" "1"
 R=$($P -c "select zoho_sync(50)")
 ok "sent"                                 "$R" '"failed": 0'
@@ -79,7 +80,7 @@ ok "invoice for the customer"             "$V" '"customer_id": "CUST1"'
 ok "website number as reference"          "$V" "\"reference_number\": \"$($P -c "select number from fee_invoices where id='$I1'")\""
 ok "amount"                               "$V" '"rate": 2500'
 ok "uses the item"                        "$V" '"item_id": "ITEM1"'
-ok "due date"                             "$V" '"due_date": "2026-12-10"'
+ok "due date"                             "$V" "\"due_date\": \"$DUE\""
 ok "line says student + month"            "$V" "Diya P (Dec 2026)"
 no "no tax sent"                          "$V" "tax"
 ok "marked sent"                          "$(cnt POST "$B/invoices/%/status/sent%")" "1"
@@ -147,6 +148,13 @@ ok "copy all queues every non-cancelled invoice" "$($P -c "select count(*) from 
 as $OWNER "select zoho_sync_now()" >/dev/null
 ok "re-copy makes no duplicates"          "$(cnt POST "$B/invoices?%")" "5"
 ok "Nov invoice now copied too"           "$($P -c "select count(*) from zoho_links where entity='books_invoice' and local_key='$I0'")" "1"
+
+echo "== invoice made after its due date"
+su_ "delete from zoho_queue" >/dev/null
+I8=$($P -c "insert into fee_invoices(student_id, period_month, description, amount, total, due_date) values ('$S1','2027-06-01','late',3500,3500, current_date - 12) returning id")
+su_ "select zoho_sync(50)" >/dev/null
+ok "late invoice reached Books"           "$($P -c "select count(*) from zoho_links where entity='books_invoice' and local_key='$I8'")" "1"
+ok "Books due date not before invoice date" "$($P -c "select (content::jsonb->>'due_date') >= (content::jsonb->>'date') from extensions.http_log where method='POST' and uri like '$B/invoices?%' order by at desc limit 1")" "t"
 
 echo "== switch Books off"
 S=$(as $OWNER "select zoho_set_books_org('')")
