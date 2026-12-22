@@ -3,10 +3,11 @@ import { friendly, getClient } from './booking/client'
 /** Zoho CRM sync status and admin actions. The Zoho keys stay in Supabase Vault and are never sent back. */
 export interface ZohoStatus {
   connected: boolean; org_id: string; org_name: string | null; connected_at: string | null
+  books_org_id?: string | null; books_org_name?: string | null
   last_sync_at: string | null; last_error: string | null; http_ready: boolean
   waiting: number; failed: number; sent?: number
   failures: { entity: string; error: string | null }[]
-  linked: { leads: number; accounts: number; contacts: number; deals: number }
+  linked: { leads: number; accounts: number; contacts: number; deals: number; invoices?: number; payments?: number }
 }
 
 async function call(fn: string, args?: Record<string, unknown>): Promise<ZohoStatus> {
@@ -22,3 +23,4 @@ export const zohoConnect = (clientId: string, clientSecret: string, code: string
 export const zohoSyncNow = () => call('zoho_sync_now')
 export const zohoCopyAll = () => call('zoho_copy_all')
 export const zohoDisconnect = () => call('zoho_disconnect')
+export const zohoSetBooksOrg = (orgId: string) => call('zoho_set_books_org', { p_org_id: orgId.trim() })
