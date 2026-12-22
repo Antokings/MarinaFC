@@ -8,6 +8,7 @@ import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../components/account/AuthForms'
 import { DemoCheckout } from '../components/booking/DemoCheckout'
+import { RescheduleDialog } from '../components/account/RescheduleDialog'
 
 const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pending') && `${b.date}T${b.end_time === '00:00' ? '24:00' : b.end_time}` > `${istToday()}T${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}`
 
@@ -22,6 +23,7 @@ export default function AccountPage() {
   const [err, setErr] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [paying, setPaying] = useState<Booking | null>(null)
+  const [moving, setMoving] = useState<Booking | null>(null)
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
@@ -69,6 +71,10 @@ export default function AccountPage() {
                 onCancelled={() => { setPaying(null); void load() }}
                 onExpired={() => { setPaying(null); setErr('The hold on that slot ran out. Please book it again.'); void load() }} />
             )}
+            {moving && (
+              <RescheduleDialog booking={moving} onClose={() => setMoving(null)}
+                onDone={(nb) => { setMoving(null); setNotice(`${nb.ref} moved to ${longDate(nb.date)}, ${t12(nb.start_time)}.${nb.advance_forfeit ? ' This was your final reschedule.' : ''}`); window.scrollTo({ top: 0, behavior: 'smooth' }); void load() }} />
+            )}
             {err && <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{err}</div>}
 
             {!profile?.name || !profile.phone || editing ? (
@@ -91,7 +97,7 @@ export default function AccountPage() {
               {list === null ? <p className="text-mist">Loading…</p> : !upcoming.length ? (
                 <p className="rounded-2xl border border-white/10 p-6 text-mist">No upcoming bookings yet.</p>
               ) : (
-                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} onPay={() => { setNotice(''); setPaying(b); window.scrollTo({ top: 0, behavior: 'smooth' }) }} busy={busyId === b.id} />)}</ul>
+                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} onPay={() => { setNotice(''); setPaying(b); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onReschedule={() => { setNotice(''); setErr(''); setMoving(b) }} busy={busyId === b.id} />)}</ul>
               )}
             </section>
 
@@ -108,7 +114,7 @@ export default function AccountPage() {
   )
 }
 
-function Row({ b, onCancel, onPay, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; busy?: boolean }) {
+function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; onReschedule?: () => void; busy?: boolean }) {
   const balance = Number(b.balance_due ?? 0)
   const status = b.status === 'cancelled' ? 'Cancelled' : b.status === 'confirmed'
     ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.payment_status === 'advance_paid' ? `Confirmed · advance paid · ${inr(balance)} at venue` : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed')
@@ -122,11 +128,22 @@ function Row({ b, onCancel, onPay, busy }: { b: Booking; onCancel?: () => void; 
           <p className="font-display text-lg font-bold uppercase">{gameName(b.game)}{b.size ? ` (${b.size})` : ''} · {longDate(b.date)}</p>
           <p className="text-white/85">{t12(b.start_time)} – {t12(b.end_time)} · {duration(b.duration_minutes)}{b.amount > 0 ? ` · ${inr(b.amount)}` : ''}</p>
           <p className="mt-1 text-xs uppercase tracking-wider text-mist">{b.ref} · {status}</p>
+          {(b.reschedules_used ?? 0) > 0 && (
+            <p className={`mt-1 text-xs ${b.advance_forfeit ? 'text-orange-300' : 'text-mist'}`}>
+              Rescheduled {b.reschedules_used} of {b.max_reschedules ?? 2}
+              {b.advance_forfeit ? ' · final reschedule used: the advance is not refunded if you don\u2019t come' : ''}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
       {onPay && b.status === 'pending' && (
         <button type="button" onClick={onPay} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-advance">Pay {inr(Number(b.advance_amount ?? 0))} advance</button>
+      )}
+      {onReschedule && b.can_reschedule && (
+        <button type="button" onClick={onReschedule} className="btn-ghost !px-4 !py-2 text-sm" data-testid="reschedule">
+          {b.next_is_final ? 'Reschedule (final)' : 'Reschedule'}
+        </button>
       )}
       {onCancel && !paidSomething && (
         <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border border-red-500/50 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-red-300 hover:bg-red-500/10 disabled:opacity-50">

@@ -60,6 +60,10 @@ export const getProfile = () => rpc<Profile | null>('customer_profile')
 export const saveProfile = (name: string, phone: string) => rpc<Profile>('customer_save_profile', { p_name: name, p_phone: phone })
 export const myBookings = () => rpc<Booking[]>('customer_my_bookings')
 export const cancelMyBooking = (id: string) => rpc<Booking>('customer_cancel_booking', { p_id: id })
+export interface RescheduleQuote { old_amount: number; new_amount: number; difference: number; amount_paid: number; new_balance_due: number; offer_label: string | null; offer_percent: string | null }
+export const rescheduleQuote = (id: string, date: string, start: string) => rpc<RescheduleQuote>('customer_reschedule_quote', { p_id: id, p_date: date, p_start: start })
+export const rescheduleMyBooking = (id: string, date: string, start: string, acceptFinal: boolean) =>
+  rpc<Booking>('customer_reschedule_booking', { p_id: id, p_date: date, p_start: start, p_accept_final: acceptFinal })
 export type PayMethod = 'upi' | 'card' | 'netbanking'
 /** DEMO checkout: marks the advance as paid. No money moves and no card details are sent. */
 export const payAdvanceDemo = (id: string, method: PayMethod) => rpc<Booking>('customer_demo_pay_advance', { p_id: id, p_method: method })

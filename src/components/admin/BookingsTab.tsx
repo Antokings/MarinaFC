@@ -85,7 +85,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                 const c = cust.get(r.customer_id)
                 return (
                   <tr key={r.id} className="hover:bg-white/[0.03]">
-                    <td className="px-3 py-3 font-mono text-lime">{r.ref}</td>
+                    <td className="px-3 py-3 font-mono text-lime">{r.ref}{(r.reschedule_count ?? 0) > 0 && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase ${r.advance_forfeit ? 'bg-orange-500/20 text-orange-200' : 'bg-white/10 text-mist'}`} title={r.advance_forfeit ? 'Final reschedule used: advance not refunded on no-show' : 'Rescheduled by the customer'}>Moved {r.reschedule_count}×{r.advance_forfeit ? ' · final' : ''}</span>}</td>
                     <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
                     <td className="px-3 py-3">{gameName(r.game)}{r.size ? ` · ${r.size}` : ''}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
                     <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
@@ -120,7 +120,7 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
         <dl className="space-y-2 text-sm">
           {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
             ['Players', String(r.players)], ['Requests', r.special_requests || '—'], ['Rate / hour', inr(r.rate_per_hour)], ['Discount', r.promo_code ? `${r.promo_code} (− ${inr(r.discount_amount)})` : '—'],
-            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
+            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-2"><dt className="text-mist">{k}</dt><dd className="text-right">{v}</dd></div>
           ))}
           <div className="flex gap-2 pt-1"><Pill v={r.status} /><Pill v={r.payment_status} /></div>

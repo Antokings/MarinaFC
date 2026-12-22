@@ -26,6 +26,13 @@ export class ApiError extends Error {
 export function friendly(message: string): ApiError {
   const table: [RegExp, string, string][] = [
     [/SLOT_TAKEN/, 'SLOT_TAKEN', 'That time is already booked.'],
+    [/RESCHEDULE_LIMIT/, 'RESCHEDULE_LIMIT', 'This booking has already been rescheduled twice, the maximum allowed.'],
+    [/RESCHEDULE_TOO_LATE/, 'RESCHEDULE_TOO_LATE', 'Bookings can be rescheduled up to 30 minutes before they start.'],
+    [/RESCHEDULE_TOO_SOON/, 'RESCHEDULE_TOO_SOON', 'Pick a time at least 30 minutes from now.'],
+    [/RESCHEDULE_OUT_OF_WINDOW|RESCHEDULE_WINDOW_OVER/, 'RESCHEDULE_OUT_OF_WINDOW', 'You can move a booking to a date within 4 days of the original booking date.'],
+    [/RESCHEDULE_SAME_SLOT/, 'RESCHEDULE_SAME_SLOT', 'That is the same time as your current booking.'],
+    [/FINAL_RESCHEDULE_CONFIRM/, 'FINAL_RESCHEDULE_CONFIRM', 'Please tick the box to accept the final reschedule conditions.'],
+    [/NOT_PAID|NOT_CONFIRMED/, 'NOT_CONFIRMED', 'Only confirmed bookings with the advance paid can be rescheduled.'],
     [/COACHING_HOURS|COACHING_PROTECTED/, 'COACHING_HOURS', 'That time is reserved for coaching.'],
     [/LOGIN_REQUIRED/, 'LOGIN_REQUIRED', 'Please log in to continue.'],
     [/PROFILE_REQUIRED/, 'PROFILE_REQUIRED', 'Please add your name and mobile number first.'],

@@ -49,6 +49,10 @@ export interface Booking {
   rate_per_hour: number; discount: number; promo_code: string | null; amount: number
   advance_amount?: number; amount_paid?: number; balance_due?: number; payment_method?: string | null; payment_provider?: string | null
   balance_paid_at?: string | null; offer_label?: string | null; subtotal?: number
+  // reschedule facts (migration 011)
+  reschedules_used?: number; reschedules_left?: number; can_reschedule?: boolean; reschedule_block?: string | null
+  next_is_final?: boolean; reschedule_deadline?: string; reschedule_latest_date?: string; original_date?: string
+  advance_forfeit?: boolean; reschedule_cutoff_minutes?: number; max_reschedules?: number; last_rescheduled_at?: string | null
   customer_name: string; customer_phone: string; customer_email?: string | null
   seconds_left?: number | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; cancel_reason?: string | null
 }
