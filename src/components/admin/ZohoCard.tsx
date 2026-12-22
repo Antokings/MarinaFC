@@ -63,10 +63,10 @@ export function ZohoCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
             </div>
           </>
         ) : owner ? (
-          <form className="mt-4 grid gap-3 sm:grid-cols-3" data-testid="zoho-connect" onSubmit={(e) => { e.preventDefault(); void run('connect', () => zohoConnect(f.id, f.secret, f.code), (r) => `Connected to ${r.org_name ?? 'Zoho CRM'}. Press "Copy all existing records" to send what's already here.`).then(() => setF({ id: '', secret: '', code: '' })) }}>
-            <label><span className="label">Client ID</span><input className="field" required autoComplete="off" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} placeholder="1000.…" /></label>
-            <label><span className="label">Client Secret</span><input className="field" required type="password" autoComplete="off" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} /></label>
-            <label><span className="label">Code (valid 10 minutes)</span><input className="field" required autoComplete="off" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="1000.…" /></label>
+          <form className="mt-4 grid gap-3 sm:grid-cols-3" data-testid="zoho-connect" autoComplete="off" onSubmit={(e) => { e.preventDefault(); void run('connect', () => zohoConnect(f.id, f.secret, f.code), (r) => `Connected to ${r.org_name ?? 'Zoho CRM'}. Press "Copy all existing records" to send what's already here.`).then(() => setF({ id: '', secret: '', code: '' })) }}>
+            <label><span className="label">Client ID</span><input className="field" required name="zoho-client-id" autoComplete="off" data-lpignore="true" spellCheck={false} value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} placeholder="1000.…" /></label>
+            <label><span className="label">Client Secret</span><input className="field" required name="zoho-client-secret" autoComplete="off" style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} data-lpignore="true" spellCheck={false} value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} /></label>
+            <label><span className="label">Code (valid 10 minutes)</span><input className="field" required name="zoho-code" autoComplete="off" data-lpignore="true" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="1000.…" /></label>
             <p className="text-xs text-mist sm:col-span-3">
               Make these at <b>api-console.zoho.in</b> → Self Client. For the code, use scope <code>ZohoCRM.modules.ALL,ZohoCRM.org.READ</code>, 10 minutes,
               and pick the <b>Marina FC</b> organization. They are saved only in Supabase Vault and never shown again.
