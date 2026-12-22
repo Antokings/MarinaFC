@@ -1,3 +1,4 @@
+import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
@@ -39,7 +40,8 @@ export default function AccountPage() {
   const past = (list ?? []).filter((b) => !isUpcoming(b))
 
   return (
-    <div className="min-h-screen pb-20 pt-28">
+    <div className="relative isolate min-h-screen pb-20 pt-[46vw] sm:pt-48">
+      <PhotoBackdrop />
       <div className="container-x max-w-4xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <h1 className="display text-4xl sm:text-5xl">My bookings</h1>

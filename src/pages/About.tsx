@@ -5,12 +5,12 @@ import { PlayTrainCompete } from '../components/sections/PlayTrainCompete'
 import { Coaches } from '../components/sections/Coaches'
 import { Reviews } from '../components/sections/Reviews'
 import { CtaBand } from '../components/sections/CtaBand'
-import { sectionImages } from '../config/gallery'
+import { bannerImages } from '../config/gallery'
 
 export default function AboutPage() {
   return (
     <>
-      <PageBanner title="About" kicker="From a local academy in Mugalivakkam in 2017 to a club with 200+ players and three competitive teams." image={sectionImages.about} scene="juggle" />
+      <PageBanner title="About" kicker="From a local academy in Mugalivakkam in 2017 to a club with 200+ players and three competitive teams." image={bannerImages.about} scene="juggle" />
       <About />
       <ClubStats />
       <PlayTrainCompete />

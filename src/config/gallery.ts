@@ -45,6 +45,21 @@ export const galleryItems: GalleryItem[] = [
 ]
 
 /** Feature imagery used by sections. Real photos where we have them; pickleball/arena art stays placeholder. */
+/** Banner photo per page (real photos, 3:2). */
+export const bannerImages = {
+  about: m('about/about_4.jpg'),
+  academy: m('about/about_3.jpg'),
+  arena: m('hero-team.jpg'),
+  book: m('hero-team.jpg'),
+  coaches: m('about/about_4.jpg'),
+  contact: m('hero-team.jpg'),
+  events: m('gallery/svp9692.jpg'),
+  facilities: m('gallery/svp9847.jpg'),
+  gallery: m('gallery/svp8956.jpg'),
+  reviews: m('about/about_3.jpg'),
+  tournaments: m('gallery/svp9633.jpg'),
+}
+
 export const sectionImages = {
   hero: m('hero-team.jpg'),
   about: m('about/about_4.jpg'),

@@ -1,11 +1,11 @@
 import { PageBanner } from '../components/ui/PageBanner'
 import { Gallery } from '../components/sections/Gallery'
-import { sectionImages } from '../config/gallery'
+import { bannerImages } from '../config/gallery'
 
 export default function GalleryPage() {
   return (
     <>
-      <PageBanner title="Gallery" kicker="Training sessions, match victories, showcase tournaments and special events." image={sectionImages.football} scene="flash" />
+      <PageBanner title="Gallery" kicker="Training sessions, match victories, showcase tournaments and special events." image={bannerImages.gallery} scene="flash" />
       <Gallery />
     </>
   )
