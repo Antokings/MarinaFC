@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { MessageCircle, Mail } from 'lucide-react'
 import { batchSlots, batches, programs } from '../../config/club'
 import { contact, hasValue } from '../../config/contact'
+import { formData, honeypot, saveLead } from '../../lib/leads'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -11,12 +12,13 @@ const heardFrom = ['Friend or family', 'Instagram', 'Facebook', 'YouTube', 'Goog
 
 /**
  * Player registration / free-trial request. The form builds a message and sends it to the club's
- * WhatsApp (or email). Nothing is stored on the website yet.
+ * WhatsApp (or email), and a copy is saved for the team (admin → Enquiries).
  */
 export function AcademyRegister() {
   const [params] = useSearchParams()
   const initialProgram = programs.find((p) => p.id === params.get('program'))?.name ?? ''
   const [sent, setSent] = useState<'whatsapp' | 'email' | null>(null)
+  const [ref, setRef] = useState<string | null>(null)
 
   const build = (form: HTMLFormElement) => {
     const d = new FormData(form)
@@ -48,8 +50,10 @@ export function AcademyRegister() {
     let url: string | null = null
     if (via === 'whatsapp' && hasValue(contact.whatsapp)) url = `${contact.whatsapp}?text=${encodeURIComponent(text)}`
     if (via === 'email' && hasValue(contact.email)) url = `mailto:${contact.email}?subject=${encodeURIComponent('Academy registration')}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`
-    if (!url) return
-    window.open(url, '_blank', 'noopener')
+    // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
+    const form0 = e.currentTarget
+    void saveLead('registration', { ...formData(form0), via }).then(setRef)
+    if (url) window.open(url, '_blank', 'noopener')
     setSent(via)
   }
 
@@ -75,6 +79,7 @@ export function AcademyRegister() {
 
         <Reveal className="card p-6 sm:p-8">
           <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" data-testid="register-form">
+            <input {...honeypot} />
             <p className="sm:col-span-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-lime">Player</p>
             <label className="label sm:col-span-2">Player's full name<input className="field" name="player" required maxLength={80} autoComplete="off" /></label>
             <label className="label">Date of birth<input className="field" name="dob" type="date" required /></label>
@@ -124,7 +129,7 @@ export function AcademyRegister() {
             </div>
             {sent && (
               <p role="status" className="sm:col-span-2 rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm text-white/90">
-                {sent === 'whatsapp' ? 'WhatsApp opened with your registration. Press send there to deliver it.' : 'Your email app opened with the registration. Press send there to deliver it.'}
+                {ref ? `Registration received (ref ${ref}). Our coaches will call you to confirm the batch and trial. ` : ''}{sent === 'whatsapp' ? 'WhatsApp opened with your registration: press send there too for a faster reply.' : 'Your email app opened with the registration: press send there too.'}
               </p>
             )}
           </form>

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react'
-import { BarChart3, CalendarCheck2, CalendarX2, Camera, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Tags, UserRound, Users, X } from 'lucide-react'
+import { BarChart3, Inbox, CalendarCheck2, CalendarX2, Camera, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Tags, UserRound, Users, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { currentAdmin, signIn, signOut } from '../lib/booking/admin'
 import { Msg } from '../components/admin/ui'
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
 import { bannerImages } from '../config/gallery'
-import { academyTick } from '../lib/academy/admin'
+import { academyTick, countNewLeads } from '../lib/academy/admin'
+import { LeadsTab } from '../components/admin/LeadsTab'
 import { TodayTab } from '../components/admin/TodayTab'
 import { BookingsTab } from '../components/admin/BookingsTab'
 import { AvailabilityTab } from '../components/admin/AvailabilityTab'
@@ -31,6 +32,7 @@ const SECTIONS: { id: string; label: string; group: 'Turf' | 'Academy' | 'Club';
   { id: 'photos', label: 'Photos', group: 'Academy', icon: Camera, C: () => <MediaTab kind="photo" /> },
   { id: 'documents', label: 'Progress documents', group: 'Academy', icon: FileText, C: () => <MediaTab kind="document" /> },
   { id: 'fees', label: 'Fees & invoices', group: 'Academy', icon: IndianRupee, C: () => <FeesTab /> },
+  { id: 'leads', label: 'Enquiries', group: 'Club', icon: Inbox, C: ({ bump }) => <LeadsTab onChange={bump} /> },
   { id: 'news', label: 'News & offers', group: 'Club', icon: Megaphone, C: () => <NewsTab /> },
   { id: 'reports', label: 'Reports', group: 'Club', icon: BarChart3, C: () => <ReportsTab /> },
   { id: 'settings', label: 'Settings', group: 'Club', icon: Settings, C: ({ me }) => <SettingsTab owner={me.role === 'owner'} /> },
@@ -50,6 +52,8 @@ export default function AdminPage() {
   }, [])
   // monthly invoices on the 1st + fee reminders (also runs from the database scheduler when enabled)
   useEffect(() => { if (me) void academyTick() }, [me])
+  const [newLeads, setNewLeads] = useState(0)
+  useEffect(() => { if (me) countNewLeads().then(setNewLeads).catch(() => {}) }, [me, key, tab])
   const go = (id: string) => { setTab(id); setMenu(false); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
 
   if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>
@@ -66,7 +70,7 @@ export default function AdminPage() {
               <li key={id}>
                 <button type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} data-testid={`nav-${id}`}
                   className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${tab === id ? 'bg-lime text-ink' : 'text-white/75 hover:bg-white/5 hover:text-white'}`}>
-                  <Icon size={18} /> {label}
+                  <Icon size={18} /> {label}{id === 'leads' && newLeads > 0 && <span className={`ml-auto rounded-full px-2 text-xs font-bold ${tab === id ? 'bg-ink text-lime' : 'bg-orange-500 text-white'}`}>{newLeads}</span>}
                 </button>
               </li>
             ))}

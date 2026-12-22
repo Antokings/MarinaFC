@@ -155,3 +155,18 @@ export const markNoShow = async (id: string, value: boolean) => wrap<unknown>((a
 export interface AdminUser { user_id: string; email: string | null; role: 'owner' | 'staff'; created_at: string }
 export const listAdmins = async () => wrap<AdminUser[]>((await db()).from('admin_users').select('*').order('created_at'))
 export const setAdmin = async (email: string, role: 'owner' | 'staff' | null) => wrap<string>((await db()).rpc('owner_set_admin', { p_email: email, p_role: role }))
+
+// ---------- website registrations & enquiries ----------
+export interface Lead {
+  id: string; ref: string; kind: 'registration' | 'enquiry'; status: 'new' | 'contacted' | 'trial' | 'joined' | 'closed'; name: string; parent_name: string | null
+  phone: string; whatsapp: string | null; email: string | null; subject: string | null; program: string | null; plan: Plan | null; dob: string | null; gender: string | null
+  wants_trial: boolean; message: string | null; details: Record<string, string>; sent_via: string | null; notes: string | null; student_id: string | null; contacted_at: string | null; created_at: string
+}
+export const listLeads = async () => wrap<Lead[]>((await db()).from('leads').select('*').order('created_at', { ascending: false }).limit(2000))
+export async function updateLead(id: string, patch: Partial<Lead>) {
+  const c = await db()
+  const { error } = await c.from('leads').update({ ...patch, updated_at: new Date().toISOString(), ...(patch.status === 'contacted' ? { contacted_at: new Date().toISOString() } : {}) }).eq('id', id)
+  if (error) throw friendly(error.message)
+}
+export const convertLead = async (id: string, plan: Plan) => wrap<string>((await db()).rpc('admin_convert_lead', { p_id: id, p_plan: plan }))
+export const countNewLeads = async () => { const { count } = await (await db()).from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new'); return count ?? 0 }

@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Mail, MessageCircle } from 'lucide-react'
 import { contact, hasValue } from '../../config/contact'
+import { formData, honeypot, saveLead } from '../../lib/leads'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
 const subjects = ['Academy programmes', 'Free trial session', 'Turf booking', 'Tournaments & matches', 'Corporate / private event', 'Other']
 
-/** Online enquiry form. Sends the message to the club's WhatsApp or email; nothing is stored on the site. */
+/** Online enquiry form. Saved for the team (admin → Enquiries) and sent to the club's WhatsApp or email. */
 export function Enquiry() {
   const [sent, setSent] = useState<'whatsapp' | 'email' | null>(null)
+  const [ref, setRef] = useState<string | null>(null)
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
@@ -18,8 +20,10 @@ export function Enquiry() {
     let url: string | null = null
     if (via === 'whatsapp' && hasValue(contact.whatsapp)) url = `${contact.whatsapp}?text=${encodeURIComponent(text)}`
     if (via === 'email' && hasValue(contact.email)) url = `mailto:${contact.email}?subject=${encodeURIComponent(`Enquiry: ${v('subject')}`)}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`
-    if (!url) return
-    window.open(url, '_blank', 'noopener')
+    // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
+    const form0 = e.currentTarget
+    void saveLead('enquiry', { ...formData(form0), via }).then(setRef)
+    if (url) window.open(url, '_blank', 'noopener')
     setSent(via)
   }
   return (
@@ -37,6 +41,7 @@ export function Enquiry() {
         </div>
         <Reveal className="card p-6 sm:p-8">
           <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" data-testid="enquiry-form">
+            <input {...honeypot} />
             <label className="label sm:col-span-2">Full name<input className="field" name="name" required maxLength={80} autoComplete="name" /></label>
             <label className="label">Phone number<input className="field" name="phone" type="tel" required inputMode="tel" pattern="[+0-9 ]{10,15}" autoComplete="tel" /></label>
             <label className="label">Email address<input className="field" name="email" type="email" required autoComplete="email" /></label>
@@ -48,7 +53,7 @@ export function Enquiry() {
               <button type="submit" value="whatsapp" className="btn-primary"><MessageCircle size={18} aria-hidden="true" /> Send on WhatsApp</button>
               <button type="submit" value="email" className="btn-ghost"><Mail size={18} aria-hidden="true" /> Send by email</button>
             </div>
-            {sent && <p role="status" className="sm:col-span-2 rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm">{sent === 'whatsapp' ? 'WhatsApp opened with your message. Press send there to deliver it.' : 'Your email app opened with your message. Press send there to deliver it.'}</p>}
+            {sent && <p role="status" className="sm:col-span-2 rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm">{ref ? `Enquiry received (ref ${ref}). We'll get back to you soon. ` : ''}{sent === 'whatsapp' ? 'WhatsApp opened with your message: press send there too for a faster reply.' : 'Your email app opened with your message: press send there too.'}</p>}
           </form>
         </Reveal>
       </div>
