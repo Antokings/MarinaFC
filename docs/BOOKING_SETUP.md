@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql` and `015_leads.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql` and `016_job_applications.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -73,3 +73,8 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - The academy registration form and the contact enquiry form save to `leads` (via `submit_lead`, open to visitors, max 5 per phone number per hour, hidden bot trap), then open WhatsApp / email as before. The visitor sees a reference number.
 - Admin → Enquiries: new / contacted / trial booked / joined / closed, team notes, call / WhatsApp / email buttons, CSV export. "Add as student" turns a registration into a student with the parent's email as their portal login.
 - Only admins can read them.
+
+## Coach job applications (migration 016)
+- Public page **/careers** ("Coach with us", linked from the Coaches page and the footer): name, phone, email, role, licence, years, area, about, and a CV (PDF/Word/JPG/PNG, max 5 MB).
+- CVs go to the **private** `resumes` bucket. Visitors can only add a file under `applications/<random id>/`; they cannot list, open, replace or delete anything. Only admins can open CVs (10-minute links).
+- Applications appear in **Admin → Enquiries** (filter "Coach applications") with Call, WhatsApp, Open CV, Email, notes and statuses New → Contacted → Interview → Hired / Closed.

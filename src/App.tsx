@@ -20,6 +20,7 @@ const Book = lazy(() => import('./pages/Book'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
 const Parents = lazy(() => import('./pages/Parents'))
+const Careers = lazy(() => import('./pages/Careers'))
 const Fallback = () => <div className="grid min-h-[60vh] place-items-center text-mist">Loading…</div>
 
 /**
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="gallery" element={<Gallery />} />
           <Route path="contact" element={<Contact />} />
           <Route path="book" element={<Suspense fallback={<Fallback />}><Book /></Suspense>} />
+          <Route path="careers" element={<Suspense fallback={<Fallback />}><Careers /></Suspense>} />
           <Route path="account" element={<Suspense fallback={<Fallback />}><Account /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>

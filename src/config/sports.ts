@@ -82,6 +82,7 @@ export const offerings: { label: string; href: string; soon?: boolean }[] = [
   { label: 'Pickleball Court', href: '/arena#pickleball' },
   { label: 'Facilities', href: '/facilities' },
   { label: 'Parent portal (academy)', href: '/parents' },
+  { label: 'Coach with us (careers)', href: '/careers' },
   { label: 'Tournaments', href: '/tournaments', soon: true },
   { label: 'Corporate Events', href: '/events', soon: true },
 ]

@@ -52,6 +52,14 @@ export const routes: RouteDef[] = [
     description: 'Meet the Marina FC coaches: founder and technical head Masthan Maharaj (AFC-B), Vijay, Sathish (AIFF D) and goalkeeper coach Mohan (AIFF D).',
   },
   {
+    id: 'careers',
+    path: '/careers',
+    label: 'Coach with us',
+    nav: false,
+    title: 'Careers: Coach with Marina FC | Chennai',
+    description: 'Licensed football coaches: apply to join the Marina FC coaching team in Mugalivakkam, Chennai. Send your details and CV online.',
+  },
+  {
     id: 'reviews',
     path: '/reviews',
     label: 'Reviews',

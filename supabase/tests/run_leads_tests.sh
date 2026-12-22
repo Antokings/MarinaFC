@@ -12,8 +12,8 @@ as() { local u=$1; shift; $P -c "set role authenticated; select set_config('requ
 ADM=11111111-1111-1111-1111-111111111111; CU=88888888-8888-8888-8888-888888888888
 
 echo "== reset"
-psql -d $DB -X -q -f "$(dirname "$0")/../migrations/015_leads.sql" >/dev/null 2>&1
-su_ "truncate leads cascade; delete from rate_limits where key like 'lead:%';
+for f in 015_leads 016_job_applications; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
+su_ "truncate leads cascade; delete from storage.objects where bucket_id='resumes'; delete from rate_limits where key like 'lead:%';
  delete from auth.users where id in ('$ADM','$CU'); delete from admin_users where user_id='$ADM';
  insert into auth.users(id,email) values ('$ADM','owner@x.in'),('$CU','someone@mail.com');
  insert into admin_users(user_id,email,role) values ('$ADM','owner@x.in','owner');" >/dev/null
@@ -45,6 +45,19 @@ ok "parent login added"                     "$($P -c "select g.email from studen
 ok "lead marked joined"                     "$($P -c "select status from leads where id='$L'")" "joined"
 ok "converting twice makes no second child" "$(as $ADM "select admin_convert_lead('$L')"; $P -c "select count(*) from students where name='Arjun K'")" "1"
 su_ "delete from students where name='Arjun K'" >/dev/null
+
+echo "== coach job applications (016)"
+U=3f1c2b9a-1111-4222-8333-944455556666
+ok "anon uploads a CV to its own folder"    "$(anon "insert into storage.objects(bucket_id,name) values ('resumes','applications/$U/ravi-cv.pdf') returning 'up'")" "up"
+ok "anon can't upload elsewhere"            "$(anon "insert into storage.objects(bucket_id,name) values ('resumes','other/x.pdf')")" "row-level security"
+ok "anon can't upload to the photos bucket" "$(anon "insert into storage.objects(bucket_id,name) values ('academy','applications/$U/x.pdf')")" "row-level security"
+ok "anon can't list CVs"                    "$(anon "select count(*) from storage.objects")" "permission denied"
+ok "a customer can't open CVs"              "$(as $CU "select count(*) from storage.objects where bucket_id='resumes'")" "0"
+ok "admin can open CVs"                     "$(as $ADM "select count(*) from storage.objects where bucket_id='resumes'")" "1"
+ok "anon applies with CV"                   "$(anon "select submit_lead('job', '{\"name\":\"Ravi Coach\",\"phone\":\"9840044444\",\"email\":\"ravi@coach.in\",\"role\":\"Head coach\",\"licence\":\"AIFF C\",\"about\":\"8 years with U-14\",\"resume_path\":\"applications/$U/ravi-cv.pdf\"}')")" "L-"
+ok "stored with role, CV and description"   "$($P -c "select role||'/'||resume_path||'/'||message from leads where kind='job'")" "Head coach/applications/$U/ravi-cv.pdf/8 years with U-14"
+ok "CV path outside the folder refused"     "$(anon "select submit_lead('job', '{\"name\":\"Bad Path\",\"phone\":\"9840055555\",\"resume_path\":\"../academy/x.pdf\"}')")" "INVALID_INPUT"
+ok "anon can't read applications"           "$(anon "select count(*) from leads where kind='job'")" "permission denied"
 
 echo "RESULT: $pass passed, $fail failed"
 [ $fail -eq 0 ]

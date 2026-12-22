@@ -158,9 +158,17 @@ export const setAdmin = async (email: string, role: 'owner' | 'staff' | null) =>
 
 // ---------- website registrations & enquiries ----------
 export interface Lead {
-  id: string; ref: string; kind: 'registration' | 'enquiry'; status: 'new' | 'contacted' | 'trial' | 'joined' | 'closed'; name: string; parent_name: string | null
+  id: string; ref: string; kind: 'registration' | 'enquiry' | 'job'; status: 'new' | 'contacted' | 'trial' | 'joined' | 'closed'; name: string; parent_name: string | null
   phone: string; whatsapp: string | null; email: string | null; subject: string | null; program: string | null; plan: Plan | null; dob: string | null; gender: string | null
   wants_trial: boolean; message: string | null; details: Record<string, string>; sent_via: string | null; notes: string | null; student_id: string | null; contacted_at: string | null; created_at: string
+  role: string | null; resume_path: string | null
+}
+/** Coach CVs sit in the private "resumes" bucket; admins get a short-lived link. */
+export async function resumeUrl(path: string) {
+  const c = await db()
+  const { data, error } = await c.storage.from('resumes').createSignedUrl(path, 600)
+  if (error) throw new Error('Could not open the CV. Please try again.')
+  return data.signedUrl
 }
 export const listLeads = async () => wrap<Lead[]>((await db()).from('leads').select('*').order('created_at', { ascending: false }).limit(2000))
 export async function updateLead(id: string, patch: Partial<Lead>) {
