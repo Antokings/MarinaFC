@@ -66,7 +66,12 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
             transition={{ duration: 0.25 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <img src={item.src} alt={item.alt} width={item.width} height={item.height} className="max-h-[78vh] w-full rounded-xl border border-white/10 object-contain" />
+            <div className="relative" data-protect>
+              <img src={item.src} alt={item.alt} width={item.width} height={item.height} draggable={false} className="max-h-[78vh] w-full rounded-xl border border-white/10 object-contain" />
+              {/* clear layer on top: long-press / right-click hits this, not the photo */}
+              <div className="absolute inset-0 rounded-xl" aria-hidden="true" />
+              <span className="pointer-events-none absolute bottom-3 right-4 select-none font-display text-sm font-bold uppercase tracking-[0.3em] text-white/50 drop-shadow" aria-hidden="true">© Marina FC</span>
+            </div>
             <figcaption className="mt-4 flex items-center justify-between gap-4 text-sm">
               <span>
                 <span className="block font-display text-xl font-semibold uppercase tracking-wide">{item.caption}</span>

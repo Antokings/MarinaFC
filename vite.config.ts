@@ -49,7 +49,7 @@ function seoPlugin(): Plugin {
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />
     <meta name="keywords" content="${esc(seo.keywords.join(', '))}" />
-    ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`}
+    ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />\n    <meta name="robots" content="noimageindex" />`}
     <meta name="marina-site-url" content="${siteUrl}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${esc(brand.name)}" />

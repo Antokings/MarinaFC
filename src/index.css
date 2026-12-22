@@ -175,3 +175,6 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
   .print-sheet th { text-align: left; width: 160px; padding: 6px 8px; border-bottom: 1px solid #ccc; }
   .print-sheet td { padding: 6px 8px; border-bottom: 1px solid #ccc; }
 }
+
+/* public website photos: view only (no iPhone/Android long-press "Save image", no drag, no selection) */
+.protect-media img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }

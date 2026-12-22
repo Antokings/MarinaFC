@@ -43,6 +43,17 @@ export function Layout() {
     }
   }, [pathname])
 
+  // Public website photos are for viewing only: no right-click / long-press "Save image", no dragging out.
+  // (The parent portal, where parents may download their own child's photos, is a separate screen.)
+  useEffect(() => {
+    const isImg = (t: EventTarget | null) => t instanceof HTMLImageElement || (t instanceof Element && !!t.closest('[data-protect]'))
+    const block = (e: Event) => { if (isImg(e.target)) e.preventDefault() }
+    document.addEventListener('contextmenu', block)
+    document.addEventListener('dragstart', block)
+    document.documentElement.classList.add('protect-media')
+    return () => { document.removeEventListener('contextmenu', block); document.removeEventListener('dragstart', block); document.documentElement.classList.remove('protect-media') }
+  }, [])
+
   return (
     <>
       <Loader />
