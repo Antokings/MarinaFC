@@ -178,3 +178,10 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
 
 /* public website photos: view only (no iPhone/Android long-press "Save image", no drag, no selection) */
 .protect-media img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+
+/* date / time fields: dark native calendar + a visible calendar icon on the dark theme */
+input[type='date'], input[type='time'], input[type='month'] { color-scheme: dark; cursor: pointer; }
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator,
+input[type='month']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.9; }
+@media print { input[type='date'], input[type='time'], input[type='month'] { color-scheme: light; } }
