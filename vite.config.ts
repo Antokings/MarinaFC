@@ -98,16 +98,33 @@ function seoPlugin(): Plugin {
         ],
       }
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest, null, 2) })
-      // the parents' app: installed from /parents/, opens straight to the parent portal
+      // three separate apps (user, 22 Dec 2026): public "Marina FC", "MFC Parents" (/parents/), "MFC Admin" (/admin/)
+      const icons = (p: string) => [
+        { src: `${base}icons/${p}-icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: `${base}icons/${p}-icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: `${base}icons/${p}-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ]
       const parentsApp = {
         ...manifest, id: `${base}parents/`, name: `${brand.name} Parents`, short_name: 'MFC Parents',
-        description: "Your child's photos, progress reports and academy fees.", start_url: `${base}parents/`, scope: base, categories: ['sports', 'education'],
+        description: "Your child's photos, progress reports and academy fees.", start_url: `${base}parents/`, scope: `${base}parents/`, categories: ['sports', 'education'],
+        icons: icons('parents'), theme_color: '#0b0e0d', background_color: '#0b0e0d',
         shortcuts: [
-          { name: 'Pay fees', short_name: 'Fees', url: `${base}parents/#fees`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
-          { name: 'Photos', short_name: 'Photos', url: `${base}parents/#photos`, icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192' }] },
+          { name: 'Pay fees', short_name: 'Fees', url: `${base}parents/#fees`, icons: [{ src: `${base}icons/parents-icon-192.png`, sizes: '192x192' }] },
+          { name: 'Photos', short_name: 'Photos', url: `${base}parents/#photos`, icons: [{ src: `${base}icons/parents-icon-192.png`, sizes: '192x192' }] },
         ],
       }
       this.emitFile({ type: 'asset', fileName: 'parents.webmanifest', source: JSON.stringify(parentsApp, null, 2) })
+      const adminApp = {
+        ...manifest, id: `${base}admin/`, name: `${brand.name} Admin`, short_name: 'MFC Admin', orientation: 'any',
+        description: 'Marina FC staff: bookings, academy, fees, enquiries.', start_url: `${base}admin/`, scope: `${base}admin/`, categories: ['business', 'sports'],
+        icons: icons('admin'), theme_color: '#0b0e0d', background_color: '#0b0e0d',
+        shortcuts: [
+          { name: 'Today', short_name: 'Today', url: `${base}admin/#today`, icons: [{ src: `${base}icons/admin-icon-192.png`, sizes: '192x192' }] },
+          { name: 'Enquiries', short_name: 'Enquiries', url: `${base}admin/#leads`, icons: [{ src: `${base}icons/admin-icon-192.png`, sizes: '192x192' }] },
+          { name: 'Fees', short_name: 'Fees', url: `${base}admin/#fees`, icons: [{ src: `${base}icons/admin-icon-192.png`, sizes: '192x192' }] },
+        ],
+      }
+      this.emitFile({ type: 'asset', fileName: 'admin.webmanifest', source: JSON.stringify(adminApp, null, 2) })
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(base, repo) })
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n` })
     },
@@ -121,7 +138,12 @@ function seoPlugin(): Plugin {
         const out = join(dir, r.path.slice(1))
         mkdirSync(out, { recursive: true })
         let html = swap(r.title, r.description, pageUrl(r), !!r.noindex)
-        if (r.id === 'parents') html = html.replace(/(<link rel="manifest" href=")[^"]*manifest\.webmanifest"/, `$1${base}parents.webmanifest"`).replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"/, '<meta name="apple-mobile-web-app-title" content="MFC Parents"')
+        // the parent and admin screens install as their own apps (own name, icon and start page)
+        const app = r.id === 'parents' ? ['parents', 'MFC Parents'] : r.id === 'admin' ? ['admin', 'MFC Admin'] : null
+        if (app) html = html
+          .replace(/(<link rel="manifest" href=")[^"]*manifest\.webmanifest"/, `$1${base}${app[0]}.webmanifest"`)
+          .replace(/(<link rel="apple-touch-icon" href=")[^"]*apple-touch-icon\.png"/, `$1${base}icons/${app[0]}-apple-touch-icon.png"`)
+          .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"/, `<meta name="apple-mobile-web-app-title" content="${app[1]}"`)
         writeFileSync(join(out, 'index.html'), html)
       }
       // 404.html: unknown URLs render the in-app "page not found" screen
@@ -144,7 +166,7 @@ const PREFIX = 'mfc-' + ${JSON.stringify(repo)} + '-';
 const SHELL = PREFIX + 'shell-${version}';
 const STATIC = PREFIX + 'static';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, BASE + 'book/', BASE + 'account/', BASE + 'parents/', BASE + 'manifest.webmanifest', BASE + 'parents.webmanifest', BASE + 'icons/icon-192.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, BASE + 'book/', BASE + 'account/', BASE + 'parents/', BASE + 'admin/', BASE + 'manifest.webmanifest', BASE + 'parents.webmanifest', BASE + 'admin.webmanifest', BASE + 'icons/icon-192.png'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX + 'shell-') && k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

@@ -7,6 +7,8 @@ import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
 import { bannerImages } from '../config/gallery'
 import { academyTick, countNewLeads } from '../lib/academy/admin'
+import { useAppManifest } from '../lib/pwa'
+import { InstallAppCard } from '../components/ui/InstallAppCard'
 import { LeadsTab } from '../components/admin/LeadsTab'
 import { TodayTab } from '../components/admin/TodayTab'
 import { BookingsTab } from '../components/admin/BookingsTab'
@@ -45,6 +47,7 @@ export default function AdminPage() {
   const [menu, setMenu] = useState(false)
   const bump = useCallback(() => setKey((k) => k + 1), [])
 
+  useAppManifest('admin')   // installing from here gives the separate "MFC Admin" app
   useEffect(() => { document.title = 'Admin | Marina FC' }, [])
   useEffect(() => {
     if (!backendReady) { setMe(null); return }
@@ -85,7 +88,7 @@ export default function AdminPage() {
       {/* desktop side menu */}
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-white/10 bg-[#0b0e0d] p-4 lg:flex">
         <div className="mb-8 flex items-center gap-3 px-2 pt-2"><LogoMark className="h-12 w-auto" /><div><p className="font-display text-xl font-extrabold uppercase">Marina <span className="text-lime">FC</span></p><p className="text-xs uppercase tracking-[0.25em] text-mist">Admin</p></div></div>
-        <div className="flex-1 overflow-y-auto"><Nav /></div>
+        <div className="flex-1 overflow-y-auto"><Nav /><InstallAppCard className="mt-6 !p-4" title="Install admin app" text="Its own icon, opens straight here." /></div>
         <div className="border-t border-white/10 pt-4 text-xs text-mist">
           <p className="truncate px-2">{me.email}</p><p className="px-2 uppercase tracking-wider">{me.role}</p>
           <button type="button" className="mt-3 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/75 hover:bg-white/5" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button>
@@ -103,6 +106,7 @@ export default function AdminPage() {
           <div className="absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col overflow-y-auto bg-[#0b0e0d] p-4">
             <div className="mb-6 flex items-center justify-between"><p className="text-xs text-mist">{me.email}</p><button type="button" onClick={() => setMenu(false)} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/15"><X size={18} /></button></div>
             <Nav />
+            <InstallAppCard className="mt-6 !p-4" title="Install the MFC Admin app" text="Its own icon on your phone, opens straight here." />
             <button type="button" className="mt-6 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/75 hover:bg-white/5" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button>
           </div>
         </div>
@@ -143,6 +147,7 @@ function Login({ onIn }: { onIn: (m: Me) => void }) {
           <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="a-pass" /></label>
           <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
+        <InstallAppCard title="Get the Marina FC Admin app" text="Adds a “MFC Admin” icon to your phone, separate from the customer and parent apps." />
       </div>
     </div>
   )

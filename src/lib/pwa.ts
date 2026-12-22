@@ -58,3 +58,17 @@ export function useUpdateReady() {
   useEffect(() => { const f = () => force((n) => n + 1); listeners.add(f); return () => { listeners.delete(f) } }, [])
   return updateReady
 }
+
+/** Points the page at the parent or admin app's own manifest + icon, so "Install" gives that app. */
+export function useAppManifest(app: 'parents' | 'admin') {
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL
+    const set = (sel: string, attr: string, v: string) => { const el = document.querySelector(sel); const prev = el?.getAttribute(attr) ?? null; el?.setAttribute(attr, v); return () => { if (el && prev) el.setAttribute(attr, prev) } }
+    const undo = [
+      set('link[rel=manifest]', 'href', `${base}${app}.webmanifest`),
+      set('link[rel=apple-touch-icon]', 'href', `${base}icons/${app}-apple-touch-icon.png`),
+      set('meta[name=apple-mobile-web-app-title]', 'content', app === 'admin' ? 'MFC Admin' : 'MFC Parents'),
+    ]
+    return () => undo.forEach((f) => f())
+  }, [app])
+}

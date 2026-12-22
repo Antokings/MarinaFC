@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, Smartphone, X } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
 import { logOut, updatePassword, useSession } from '../lib/booking/account'
 import { rupees } from '../lib/booking/format'
-import { useInstall } from '../lib/pwa'
+import { useAppManifest } from '../lib/pwa'
+import { InstallAppCard } from '../components/ui/InstallAppCard'
 import {
   academyTick, classTime, fileUrls, getBusiness, planFee, planLabel, listGuardians, listInvoices, listMedia, listMediaTags, listPrograms, listStudents, publicAnnouncements,
   type Business, type FeeInvoice, type Guardian, type Media, type MediaTag, type Program, type Student,
@@ -33,14 +34,8 @@ const niceName = (m: Media, child?: string) => `${[child, m.title].filter(Boolea
 
 export default function ParentsPage() {
   const session = useSession()
-  useEffect(() => {
-    document.title = 'Parent portal | Marina FC'
-    // installing from here gives the parents' app (opens straight to this portal)
-    const link = document.querySelector<HTMLLinkElement>('link[rel=manifest]')
-    const prev = link?.getAttribute('href')
-    link?.setAttribute('href', `${import.meta.env.BASE_URL}parents.webmanifest`)
-    return () => { if (link && prev) link.setAttribute('href', prev) }
-  }, [])
+  useAppManifest('parents')   // installing from here gives the separate "MFC Parents" app
+  useEffect(() => { document.title = 'Parent portal | Marina FC' }, [])
 
   if (!backendReady) return <Shell><p className="text-mist">The parent portal is not connected yet.</p></Shell>
   if (session === undefined) return <div className="grid min-h-screen place-items-center bg-ink text-mist">Loading…</div>
@@ -64,25 +59,9 @@ function Landing() {
       <p className="mb-6 text-mist">Your child's photos, progress reports and monthly fees, in one place.</p>
       <AuthPanel title="Parent login" returnPath="parents/" intro="Use the email address you gave the academy."
         signupNote="First time here? Create your password using the same email you gave Marina FC when your child joined." />
-      <InstallCard />
+      <InstallAppCard title="Get the Marina FC Parents app" text="Adds a “MFC Parents” icon to your home screen that opens straight to this portal." />
       <p className="mt-8 text-center text-sm text-mist"><Link to="/" className="hover:text-lime">← Back to the Marina FC website</Link></p>
     </Shell>
-  )
-}
-
-function InstallCard() {
-  const ins = useInstall()
-  const [steps, setSteps] = useState(false)
-  if (ins.installed || (!ins.canPrompt && !ins.iosSteps)) return null
-  return (
-    <div className="mt-6 rounded-2xl border border-lime/30 bg-lime/5 p-5 text-sm" data-testid="install-parents">
-      <p className="flex items-center gap-2 font-semibold text-white"><Smartphone size={18} className="text-lime" /> Get the Marina FC Parents app</p>
-      <p className="mt-1 text-mist">Adds an icon to your home screen that opens straight to this portal.</p>
-      {ins.canPrompt && <button type="button" className="btn-primary mt-3 !py-2" onClick={() => void ins.prompt()}>Install app</button>}
-      {ins.iosSteps && (steps
-        ? <ol className="mt-3 list-decimal space-y-1 pl-5 text-white/80"><li>Tap the Share button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
-        : <button type="button" className="btn-primary mt-3 !py-2" onClick={() => setSteps(true)}>Show me how (iPhone)</button>)}
-    </div>
   )
 }
 
