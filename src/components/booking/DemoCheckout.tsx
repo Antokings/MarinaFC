@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
@@ -144,7 +145,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
               <button type="button" className="btn-primary mt-6 w-full" disabled={!!busy} onClick={payReal} data-testid="pay">
                 {busy === 'pay' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />} {busy === 'pay' ? 'Opening Razorpay…' : `Pay ${inr(advance)}`}
               </button>
-              <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site.</p>
+              <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site. By paying you agree to our <Link to="/terms" className="text-lime hover:underline">Terms</Link> and <Link to="/refunds" className="text-lime hover:underline">Cancellation & Refund Policy</Link>.</p>
               <button type="button" className="mt-3 w-full text-center text-sm text-mist hover:text-red-300 disabled:opacity-50" disabled={!!busy} onClick={cancel}>
                 {busy === 'cancel' ? 'Cancelling…' : 'Cancel and release this slot'}
               </button>

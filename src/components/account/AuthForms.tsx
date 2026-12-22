@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { logIn, resetPassword, saveProfile, signUp } from '../../lib/booking/account'
@@ -66,6 +67,7 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
             Keep me logged in on this device
           </label>
         )}
+        {mode === 'signup' && <p className="text-xs text-mist">By creating an account you agree to our <Link to="/terms" className="text-lime hover:underline">Terms</Link> and <Link to="/privacy" className="text-lime hover:underline">Privacy Policy</Link>.</p>}
         <button className="btn-primary w-full" disabled={busy} data-testid="c-submit">
           {busy && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
           {mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : 'Send reset link'}

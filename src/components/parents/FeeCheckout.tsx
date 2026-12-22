@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, Smartphone, X } from 'lucide-react'
 import type { FeeInvoice } from '../../lib/academy/admin'
@@ -77,7 +78,7 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
             {charge > 0 && <p className="mt-2 text-xs text-mist">Prefer no charge? Pay by cash or UPI at the academy office instead.</p>}
             {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
             <button type="button" className="btn-primary mt-6 w-full" onClick={payReal} data-testid="fee-pay">Pay {rupees(Number(invoice.total) + charge)}</button>
-            <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site.</p>
+            <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site. By paying you agree to our <Link to="/terms" className="text-lime hover:underline">Terms</Link> and <Link to="/refunds" className="text-lime hover:underline">Refund Policy</Link>.</p>
           </div>
         ) : (
           <>
