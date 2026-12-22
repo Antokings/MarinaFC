@@ -210,7 +210,7 @@ function Portal({ email }: { email: string }) {
             {tab === 'fees' && (
               <section data-testid="p-fees">
                 <h1 className="mb-1 font-display text-3xl font-bold uppercase">Fees</h1>
-                <p className="mb-4 text-sm text-mist">Each month's invoice arrives here on the 1st. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
+                <p className="mb-4 text-sm text-mist">Each month's invoice appears here as soon as the academy raises it. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
                 {invoices.length === 0 ? <p className="text-mist">No fee invoices yet.</p> : (
                   <ul className="space-y-3">
                     {invoices.map((i) => {

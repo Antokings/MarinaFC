@@ -110,7 +110,7 @@ function Detail({ l, onClose, act }: { l: Lead; onClose: () => void; act: (fn: (
             <div className="rounded-xl border border-lime/30 bg-lime/5 p-4 text-sm">
               {l.student_id ? <p className="text-lime">Joined: added under Students & parents{l.email ? `, with ${l.email} as the parent login` : ''}.</p> : (
                 <>
-                  <p className="text-white/85">Joining the academy? Add {l.name} as a student{l.email ? ` with ${l.email} as the parent login` : ''}. The first invoice follows on the 1st.</p>
+                  <p className="text-white/85">Joining the academy? Add {l.name} as a student{l.email ? ` with ${l.email} as the parent login` : ''}. Then create their first invoice in Fees.</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <select className="field !w-auto !py-2" value={plan} onChange={(e) => setPlan(e.target.value as Plan)} aria-label="Batch">{PLANS.map((p) => <option key={p.v} value={p.v}>{p.l} ({p.days})</option>)}</select>
                     <button type="button" className="btn-primary !px-4 !py-2 text-sm" data-testid="convert-lead" onClick={() => act(() => convertLead(l.id, plan), `${l.name} added as a student.`)}><UserPlus size={16} /> Add as student</button>

@@ -12,7 +12,7 @@ export const clubStats: { value: string; label: string; text: string }[] = [
   { value: '2017', label: 'Founded', text: 'Started as an academy in Mugalivakkam and became Marina Football Club in 2019.' },
   { value: '200+', label: 'Students enrolled', text: 'Young players training in structured programmes across age groups.' },
   { value: '3', label: 'Competitive teams', text: 'Age-group teams built for district, state and youth league exposure.' },
-  { value: '6–18', label: 'Ages coached', text: 'From first touches at grassroots level to the selective competitive squad.' },
+  { value: '5–18', label: 'Ages coached', text: 'From first touches at grassroots level to the selective competitive squad.' },
 ]
 
 export interface Program {

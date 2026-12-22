@@ -9,7 +9,7 @@ export const content = {
     facts: [
       { label: 'Curriculum', value: 'AIFF/AFC aligned' },
       { label: 'Coaches', value: 'AFC-B & grassroots' },
-      { label: 'Ages', value: '6 to 19 years' },
+      { label: 'Ages', value: '5 to 18 years' },
       { label: 'Facility', value: 'Floodlit pitches' },
     ],
   },

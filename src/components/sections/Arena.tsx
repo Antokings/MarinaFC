@@ -47,7 +47,6 @@ export function Arena() {
         <div className="grid overflow-hidden rounded-3xl border border-lime/30 bg-gradient-to-br from-pine to-graphite lg:grid-cols-2">
           <Reveal className="relative order-2 min-h-[320px] lg:order-1">
             <img src={sectionImages.pickleball} alt="Top-down illustration of a pickleball court with kitchen zones and net" width={1200} height={800} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-            <span className="absolute left-4 top-4 chip bg-ink/70 backdrop-blur">Placeholder visual</span>
           </Reveal>
           <Reveal className="order-1 p-8 sm:p-12 lg:order-2">
             <p className="eyebrow">{a.pickleball.eyebrow}</p>

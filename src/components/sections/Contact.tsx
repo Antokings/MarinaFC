@@ -12,11 +12,11 @@ function Row({ icon, label, value, href, placeholder }: { icon: ReactNode; label
   return (
     <li className="flex items-start gap-4 border-b border-white/10 py-5 last:border-0">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime">{icon}</span>
-      <div>
+      <div className="min-w-0">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.28em] text-mist">{label}</p>
         {hasValue(value) ? (
           href ? (
-            <a href={href} className="text-lg font-medium hover:text-lime" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+            <a href={href} className="break-words text-lg font-medium hover:text-lime [overflow-wrap:anywhere]" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {value}
             </a>
           ) : (
