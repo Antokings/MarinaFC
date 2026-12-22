@@ -25,6 +25,8 @@ export function LeadsTab({ onChange }: { onChange?: () => void }) {
   const [status, setStatus] = useState('open')
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<Lead | null>(null)
+  const openKey = sel?.id
+  useEffect(() => { if (openKey) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [openKey])
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const load = useCallback(async () => { try { const r = await listLeads(); setRows(r); setSel((s) => (s ? r.find((x) => x.id === s.id) ?? null : null)) } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) } }, [])
   useEffect(() => { void load() }, [load])

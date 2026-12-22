@@ -10,6 +10,8 @@ const blank: Partial<Announcement> = { title: '', body: '', kind: 'tournament', 
 export function NewsTab() {
   const [rows, setRows] = useState<Announcement[]>([])
   const [edit, setEdit] = useState<Partial<Announcement> | null>(null)
+  const openKey = edit ? (edit.id ?? "new") : null
+  useEffect(() => { if (openKey) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [openKey])
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const load = useCallback(async () => { try { setRows(await listAnnouncements()) } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) } }, [])

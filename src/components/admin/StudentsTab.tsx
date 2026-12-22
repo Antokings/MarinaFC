@@ -17,6 +17,8 @@ export function StudentsTab({ owner }: { owner: boolean }) {
   const [prog, setProg] = useState('')
   const [status, setStatus] = useState('active')
   const [edit, setEdit] = useState<Partial<Student> | null>(null)
+  const openKey = edit ? (edit.id ?? "new") : null
+  useEffect(() => { if (openKey) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [openKey])
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const load = useCallback(async () => {
     try { const [a, b, c] = await Promise.all([listStudents(), listGuardians(), listPrograms()]); setSt(a); setGd(b); setPr(c); setBiz(await getBusiness().catch(() => null)) } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) }

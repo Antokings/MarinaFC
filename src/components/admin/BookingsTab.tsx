@@ -93,7 +93,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                     <td className="px-3 py-3">{inr(r.amount)}{r.payment_status === 'advance_paid' && <><br /><span className="text-xs text-mist">{inr(Number(r.amount) - Number(r.amount_paid ?? 0))} due</span></>}</td>
                     <td className="px-3 py-3"><Pill v={r.status} /></td>
                     <td className="px-3 py-3"><Pill v={r.payment_status} /></td>
-                    <td className="px-3 py-3 text-right"><button type="button" className="text-lime underline-offset-4 hover:underline" onClick={() => { setSel(r); setMsg(null) }}>Manage</button></td>
+                    <td className="px-3 py-3 text-right"><button type="button" className="text-lime underline-offset-4 hover:underline" onClick={() => { setSel(r); setMsg(null); setTimeout(() => document.getElementById('booking-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>Manage</button></td>
                   </tr>
                 )
               })}
@@ -105,7 +105,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
       </Card>
 
       {adding && <NewBooking onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setAdding(false); await load(); onChange() } }} />}
-      {sel && <Detail r={sel} c={cust.get(sel.customer_id)} court={courts.get(sel.court_id)} act={act} close={() => setSel(null)} />}
+      {sel && <div id="booking-detail" className="scroll-mt-24"><Detail r={sel} c={cust.get(sel.customer_id)} court={courts.get(sel.court_id)} act={act} close={() => setSel(null)} /></div>}
     </div>
   )
 }
