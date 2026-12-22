@@ -105,3 +105,7 @@ begin
 end $$;
 revoke all on function public.pay_start(text, uuid) from public, anon;
 grant execute on function public.pay_start(text, uuid) to authenticated;
+
+-- user, 22 Dec: automatic invoices on the 1st are OFF for now; admins create them with one click per student
+-- (Admin → Fees). Reminders on the reminder days still go out for unpaid invoices. Turn back on in Settings later.
+update public.business_settings set auto_invoice = false where id = 1;

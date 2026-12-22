@@ -65,11 +65,13 @@ export function FeesTab() {
       </div>
       <Card title="Monthly fees" right={<div className="flex flex-wrap gap-2">
         <input className="field !w-auto !py-2" type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
-        <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={generate} data-testid="gen-invoices"><Wand2 size={16} /> Create invoices for {monthLabel(month || thisMonth())}</button>
+        <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={generate} data-testid="gen-invoices"><Wand2 size={16} /> Create for all students</button>
         <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding('invoice')}><Plus size={16} /> One invoice</button>
         <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding('payment')} data-testid="record-payment"><Plus size={16} /> Record a payment</button>
       </div>}>
-        <p className="text-sm text-mist">Invoices are raised automatically on the 1st for every active student (batch fee, or the student's own fee) and are due by the {biz?.fee_due_day ?? 10}th. Parents see and pay them in the parent portal and get reminders on the {(biz?.reminder_days ?? [5, 7, 10]).join(', ')}. “Create invoices” does the same by hand for any month. Use “Record a payment” when a parent paid before an invoice was made: it makes the invoice and marks it paid.</p>
+        <p className="text-sm text-mist">Pick the month, then press <b>Create invoice</b> next to a student (or create them for everyone at once). The invoice shows straight away in that child's parent portal, due by the {biz?.fee_due_day ?? 10}th, and parents get reminders until it is paid.</p>
+        <StudentInvoices month={month || thisMonth()} students={st} invoices={inv} biz={biz} guardians={gd}
+          onDone={async (t) => { setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />
       </Card>
 
       {adding && biz && <NewInvoice mode={adding} students={st.filter((s) => s.status !== 'left')} programs={pr} biz={biz} month={month || thisMonth()} onClose={() => setAdding(null)}
@@ -161,5 +163,42 @@ function NewInvoice({ mode, students, biz, month, onClose, onDone, onErr }: { mo
         <div><button className="btn-primary !py-2.5">{mode === 'payment' ? 'Save payment' : 'Create invoice'}</button></div>
       </form>
     </Card>
+  )
+}
+
+/** One-click invoice per student for the chosen month (batch fee, due on the fee due day). */
+function StudentInvoices({ month, students, invoices, biz, guardians, onDone, onErr }: {
+  month: string; students: Student[]; invoices: FeeInvoice[]; biz: Business | null; guardians: Guardian[]
+  onDone: (t: string) => void; onErr: (t: string) => void
+}) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const active = students.filter((s) => s.status === 'active').sort((a, b) => a.name.localeCompare(b.name))
+  if (!biz) return null
+  const m = `${month}-01`
+  const due = `${month}-${String(biz.fee_due_day ?? 10).padStart(2, '0')}`
+  async function create(s: Student) {
+    setBusy(s.id)
+    try {
+      const amount = Number(planFee(s.plan, biz))
+      await createInvoice({ student_id: s.id, period_month: m, description: `Academy fee – ${planLabel(s.plan)} – ${monthLabel(m)}`, amount, gst_percent: 0, due_date: due })
+      onDone(`Invoice for ${s.name} (${rupees(amount)}, ${monthLabel(m)}) created. It's now in the parent portal.`)
+    } catch (x) { onErr((x as Error).message) } finally { setBusy(null) }
+  }
+  if (active.length === 0) return <p className="mt-4 text-mist">No active students yet. Add them under Students & parents.</p>
+  return (
+    <ul className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10" data-testid="student-invoices">
+      {active.map((s) => {
+        const iv = invoices.find((i) => i.student_id === s.id && i.period_month.startsWith(month) && i.status !== 'cancelled')
+        const hasParent = guardians.some((g) => g.student_id === s.id)
+        return (
+          <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <span className="min-w-0 flex-1"><b>{s.name}</b><span className="block text-xs text-mist">{planLabel(s.plan)} · {rupees(Number(planFee(s.plan, biz)))}{hasParent ? '' : ' · no parent email yet (they won\'t see it)'}</span></span>
+            {iv
+              ? <span className="text-sm"><span className="font-mono text-lime">{iv.number}</span> · <Pill v={iv.status} label={iv.status === 'unpaid' ? 'due' : undefined} /></span>
+              : <button type="button" className="btn-primary !px-4 !py-2 text-sm" disabled={busy === s.id} onClick={() => create(s)} data-testid="one-click-invoice"><FileText size={16} /> {busy === s.id ? 'Creating…' : 'Create invoice'}</button>}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
