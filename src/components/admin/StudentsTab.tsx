@@ -83,7 +83,7 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!f.dob || f.dob > MAX_DOB) return onMsg({ k: 'err', t: 'The child must be at least 5 years old. Please check the date of birth.' })
-    try { const r = await saveStudent({ ...f, name: (f.name ?? '').trim() } as Student); onMsg({ k: 'ok', t: `${r.name} saved.${f.id ? '' : ' Now add a parent email below.'}` }); onSaved(r) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
+    try { const r = await saveStudent({ ...f, name: (f.name ?? '').trim(), monthly_fee: null } as Student); onMsg({ k: 'ok', t: `${r.name} saved.${f.id ? '' : ' Now add a parent email below.'}` }); onSaved(r) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
   }
   return (
     <Card title={f.id ? `Edit ${s.name}` : 'New student'} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={onClose}>Close</button>}>
@@ -94,7 +94,6 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
         <label><span className="label">Gender</span><select className="field" value={f.gender ?? ''} onChange={(e) => set('gender', e.target.value)}><option value="">—</option><option>Boy</option><option>Girl</option></select></label>
         <label><span className="label">Age group / programme</span><select className="field" value={f.program_id ?? ''} onChange={(e) => set('program_id', e.target.value)}>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ages ? ` (${p.ages})` : ''}</option>)}</select></label>
         <label><span className="label">Batch</span><select className="field" value={f.plan ?? 'weekday'} onChange={(e) => set('plan', e.target.value)} data-testid="plan">{PLANS.map((p) => <option key={p.v} value={p.v}>{p.l} ({p.days}) · ₹{planFee(p.v, biz).toLocaleString('en-IN')}</option>)}</select></label>
-        <label><span className="label">Own monthly fee (empty = batch fee {inr(Number(fee))})</span><input className="field" type="number" min={0} value={f.monthly_fee ?? ''} onChange={(e) => set('monthly_fee', e.target.value === '' ? null : Number(e.target.value))} /></label>
         <label><span className="label">Joined on</span><input className="field" type="date" required value={f.joined_on ?? ''} onChange={(e) => set('joined_on', e.target.value)} /></label>
         <label><span className="label">Status</span><select className="field" value={f.status ?? 'active'} onChange={(e) => set('status', e.target.value)}><option value="active">Active</option><option value="paused">Paused (no fee)</option><option value="left">Left</option></select></label>
         <label className="sm:col-span-2 lg:col-span-3"><span className="label">Notes (the parent can see these too)</span><textarea className="field" rows={2} value={f.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></label>
