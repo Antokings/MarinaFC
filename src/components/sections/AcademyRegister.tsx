@@ -14,6 +14,8 @@ const heardFrom = ['Friend or family', 'Instagram', 'Facebook', 'YouTube', 'Goog
  * Player registration / free-trial request. The form builds a message and sends it to the club's
  * WhatsApp (or email), and a copy is saved for the team (admin → Enquiries).
  */
+const MAX_DOB = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+
 export function AcademyRegister() {
   const [params] = useSearchParams()
   const initialProgram = programs.find((p) => p.id === params.get('program'))?.name ?? ''
@@ -82,7 +84,7 @@ export function AcademyRegister() {
             <input {...honeypot} />
             <p className="sm:col-span-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-lime">Player</p>
             <label className="label sm:col-span-2">Player's full name<input className="field" name="player" required maxLength={80} autoComplete="off" /></label>
-            <label className="label">Date of birth<input className="field" name="dob" type="date" required /></label>
+            <label className="label">Date of birth<input className="field" name="dob" type="date" required max={MAX_DOB} title="The player must be at least 5 years old." /></label>
             <label className="label">Gender
               <select className="field" name="gender" required defaultValue=""><option value="" disabled>Select</option><option>Boy</option><option>Girl</option><option>Prefer not to say</option></select>
             </label>
