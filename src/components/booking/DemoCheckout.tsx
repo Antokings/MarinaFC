@@ -109,7 +109,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-4 text-sm text-sky-100" role="note">
           <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           {real
-            ? <p><b>Test mode.</b> Razorpay is in test mode, so no real money moves. Use UPI ID <b>success@razorpay</b>, or card 4111 1111 1111 1111 with any future expiry and CVV.</p>
+            ? <p><b>Test mode.</b> Razorpay is in test mode, so no real money moves. Use UPI ID <b>success@razorpay</b>, or Indian test card <b>4718 6091 0820 4366</b> (any future expiry, any CVV, OTP 1234).</p>
             : <p><b>Demo payment.</b> No money is charged and no details are saved. Use any UPI ID, or a test card such as 4111 1111 1111 1111 with any future expiry and CVV.</p>}
         </div>
       )}

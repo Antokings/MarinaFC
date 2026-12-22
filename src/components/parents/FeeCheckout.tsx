@@ -67,7 +67,7 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
           <div className="grid min-h-[220px] place-items-center text-center" role="status"><div><Loader2 className="mx-auto animate-spin text-lime" size={40} /><p className="mt-4 font-display text-xl font-bold uppercase">{real ? 'Waiting for Razorpay…' : 'Processing…'}</p><p className="text-sm text-mist">Please don't close this screen.</p></div></div>
         ) : real ? (
           <div className="mt-5" data-testid="razorpay-fee">
-            {info?.test && <div className="mb-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Test mode.</b> No real money moves. Use UPI ID <b>success@razorpay</b> or card 4111 1111 1111 1111.</p></div>}
+            {info?.test && <div className="mb-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Test mode.</b> No real money moves. Use UPI ID <b>success@razorpay</b> or Indian test card <b>4718 6091 0820 4366</b> (any future expiry, any CVV, OTP 1234).</p></div>}
             <p className="text-white/85">Pay securely with <b>Razorpay</b>: UPI (Google Pay, PhonePe, Paytm), card, netbanking or wallet. The invoice is marked paid straight away and your receipt is ready to download.</p>
             <dl className="mt-4 space-y-2 rounded-xl border border-white/10 p-4 text-sm" data-testid="fee-breakdown">
               <div className="flex justify-between"><dt className="text-mist">Academy fee</dt><dd>{rupees(Number(invoice.total))}</dd></div>
