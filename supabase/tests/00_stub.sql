@@ -34,11 +34,17 @@ create table if not exists extensions.http_stub (method text, uri_like text, sta
 create table if not exists extensions.http_log (at timestamptz default clock_timestamp(), method text, uri text, auth text, content text);
 create or replace function extensions.http_header(f varchar, v varchar) returns extensions.http_header language sql as $$ select row(f, v)::extensions.http_header $$;
 create or replace function extensions.http_set_curlopt(a varchar, b varchar) returns boolean language sql as $$ select true $$;
+alter table extensions.http_stub add column if not exists content_like text;
+alter table extensions.http_log add column if not exists hdrs text;
 create or replace function extensions.http(r extensions.http_request) returns extensions.http_response language plpgsql as $$
 declare s extensions.http_stub;
 begin
-  insert into extensions.http_log (method, uri, auth, content) values (r.method, r.uri, (r.headers[1]).value, r.content);
-  select * into s from extensions.http_stub where method = r.method and r.uri like uri_like order by prio desc limit 1;
+  insert into extensions.http_log (method, uri, auth, content, hdrs) values (r.method, r.uri, (r.headers[1]).value, r.content, (select string_agg(h.field || ': ' || h.value, '; ') from unnest(r.headers) h));
+  select * into s from extensions.http_stub where method = r.method and r.uri like uri_like and (content_like is null or r.content like content_like) order by prio desc limit 1;
   if not found then return row(404, 'application/json', null, '{"error":{"description":"stub: no route"}}')::extensions.http_response; end if;
   return row(s.status, 'application/json', null, replace(s.content, '{{rand}}', substr(md5(random()::text), 1, 12)))::extensions.http_response;
 end $$;
+-- Vault write helpers (Zoho tests)
+create or replace view vault.secrets as select id, name, decrypted_secret as secret, created_at from vault.decrypted_secrets;
+create or replace function vault.create_secret(s text, n text) returns uuid language sql as $$ insert into vault.decrypted_secrets(name, decrypted_secret) values (n, s) returning id $$;
+create or replace function vault.update_secret(i uuid, s text) returns void language sql as $$ update vault.decrypted_secrets set decrypted_secret = s where id = i $$;
