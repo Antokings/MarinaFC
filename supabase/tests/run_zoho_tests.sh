@@ -17,7 +17,7 @@ OWNER=11111111-1111-1111-1111-111111111111; C1=44444444-4444-4444-4444-444444444
 CID=1000.ABCDEFGHIJ1234567890; CSEC=abcdef0123456789abcdef0123456789ab; CODE=1000.0123456789abcdef.fedcba9876543210
 
 for f in 00_stub; do psql -d $DB -X -q -f "$(dirname "$0")/$f.sql" >/dev/null 2>&1; done
-for m in 020_zoho_crm 021_zoho_books 022_booking_channels; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/zoho_mig.err || { echo "migration $m failed"; cat /tmp/zoho_mig.err; exit 1; }; done
+for m in 020_zoho_crm 021_zoho_books 022_booking_channels 023_trial_leads; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/zoho_mig.err || { echo "migration $m failed"; cat /tmp/zoho_mig.err; exit 1; }; done
 
 echo "== reset"
 su_ "truncate leads, students, fee_invoices, bookings, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
@@ -73,7 +73,7 @@ R=$($P -c "select zoho_sync(50)")
 ok "sync sent it"                        "$R" '"sent": 1'
 C=$(last "content" '%/Leads')
 ok "Lead name is the parent"             "$C" '"Last_Name": "Meena K"'
-ok "Company says registration"           "$C" '"Company": "Academy registration"'
+ok "trial registration → Free trial request" "$C" '"Company": "Free trial request"'
 ok "player in description"               "$C" "Player: Arjun K"
 ok "ref in description"                  "$C" "Ref: $REF"
 ok "status mapped"                       "$C" '"Lead_Status": "Not Contacted"'
@@ -100,6 +100,13 @@ C=$(last "content" '%/Leads')
 ok "coach application → Company"         "$C" '"Company": "Coach application"'
 ok "role → Designation"                  "$C" '"Designation": "Head coach"'
 ok "licence in description"              "$C" "Licence: AFC C"
+anon "select submit_lead('enquiry','{\"name\":\"Trial Mum\",\"phone\":\"9840000004\",\"subject\":\"Free trial session\",\"message\":\"U-10\"}')" >/dev/null
+$P -c "select zoho_sync(50)" >/dev/null
+ok "enquiry about a free trial → Free trial request" "$(last "content" '%/Leads')" '"Company": "Free trial request"'
+ok "flagged at the top of the description" "$(last "content" '%/Leads')" "FREE TRIAL REQUESTED"
+anon "select submit_lead('registration','{\"player\":\"No Trial\",\"parent\":\"Plain P\",\"phone\":\"9840000005\"}')" >/dev/null
+$P -c "select zoho_sync(50)" >/dev/null
+ok "registration without trial stays Academy registration" "$(last "content" '%/Leads')" '"Company": "Academy registration"'
 
 echo "== students → Accounts, Contacts, Deals"
 stub "'POST','https://www.zohoapis.in/crm/v8/Accounts',201,'{\"data\":[{\"code\":\"SUCCESS\",\"status\":\"success\",\"details\":{\"id\":\"A{{rand}}\"}}]}',0,null"
@@ -187,11 +194,11 @@ stub "'POST','https://accounts.zoho.in/oauth/v2/token',200,'{\"access_token\":\"
 echo "== copy everything"
 su_ "delete from zoho_queue" >/dev/null
 S=$(as $OWNER "select zoho_copy_all()")
-ok "all leads, parents, students queued" "$S" '"waiting": 7'
+ok "all leads, parents, students queued" "$S" '"waiting": 9'
 R=$(as $OWNER "select zoho_sync_now()")
 ok "copied"                              "$R" '"waiting": 0'
 ok "no duplicate deals"                  "$($P -c "select count(*) from zoho_links where entity='deal'")" "2"
-ok "early enquiry now in Zoho too"       "$($P -c "select count(*) from zoho_links where entity='lead'")" "4"
+ok "early enquiry now in Zoho too"       "$($P -c "select count(*) from zoho_links where entity='lead'")" "6"
 ok "parent can't copy"                   "$(as $PAR "select zoho_copy_all()")" "NOT_ALLOWED"
 
 echo "== disconnect"
