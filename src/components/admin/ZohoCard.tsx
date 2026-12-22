@@ -4,7 +4,7 @@ import { Card } from './ui'
 
 type M = (m: { k: 'ok' | 'err'; t: string }) => void
 const when = (ts: string | null) => (ts ? new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'never')
-const what: Record<string, string> = { lead: 'Lead', contact: 'Parent', deal: 'Student', invoice: 'Books invoice' }
+const what: Record<string, string> = { lead: 'Lead', contact: 'Parent', deal: 'Student', invoice: 'Books invoice', booking: 'Booking' }
 export const ZOHO_SCOPE = 'ZohoCRM.modules.ALL,ZohoCRM.org.READ,ZohoBooks.contacts.ALL,ZohoBooks.invoices.ALL,ZohoBooks.customerpayments.ALL,ZohoBooks.settings.ALL'
 
 /** Admin → Settings → Zoho CRM: connect the Marina FC CRM and see the sync. */
@@ -40,14 +40,14 @@ export function ZohoCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
       <div data-testid="zoho-card">
         <p className="text-sm text-mist">
           Website enquiries, registrations and coach applications go to <b className="text-white">Leads</b>, each family to <b className="text-white">Accounts</b>,
-          parents to <b className="text-white">Contacts</b> and each student to <b className="text-white">Deals</b>. Changes reach Zoho within a minute.
+          parents and turf customers to <b className="text-white">Contacts</b>, and each student and turf booking to <b className="text-white">Deals</b>. Changes reach Zoho within a minute.
           Only the Marina FC CRM (org {s.org_id}) is used.
         </p>
 
         {s.connected && !re ? (
           <>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              {[['Leads', l.leads], ['Families', l.accounts], ['Parents', l.contacts], ['Students', l.deals], ...(s.books_org_id ? [['Books invoices', l.invoices ?? 0], ['Books payments', l.payments ?? 0]] : [])].map(([k, v]) => (
+              {[['Leads', l.leads], ['Families', l.accounts], ['Parents', l.contacts], ['Students', l.deals], ['Turf bookings', l.bookings ?? 0], ...(s.books_org_id ? [['Books invoices', l.invoices ?? 0], ['Books payments', l.payments ?? 0]] : [])].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-white/5 p-3"><dt className="text-xs uppercase tracking-wider text-mist">{k} in Zoho</dt><dd className="mt-1 text-xl font-bold">{v}</dd></div>
               ))}
             </dl>

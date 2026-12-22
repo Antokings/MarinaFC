@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql` and `021_zoho_books.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql`, `021_zoho_books.sql` and `022_booking_channels.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -110,3 +110,9 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - Each fee invoice → Books invoice for the first parent (customer matched by email, else created), item "Academy monthly fee", no tax, reference = MFC number, marked Sent; the Books number is written back to the invoice's Zoho number. Edits before payment update it; paid → customer payment (cash / creditcard / banktransfer for UPI and online, Razorpay id as reference); cancelled → void.
 - Invoices that already had a Zoho number typed in by hand are skipped. "Copy all existing records" also sends earlier invoices.
 - Test: `supabase/tests/run_books_tests.sh`.
+
+## Bookings from other apps + bookings in Zoho (migration 022)
+- Playo, District and TurfTown don't give venues an open API (checked 22 Dec 2026). Until a partner API or a channel manager (e.g. Kredam) is set up, staff enter those bookings in Admin → Bookings → New booking → "Booked via", with the app's booking ID and amount. The slot is blocked on the website at once; block it in the other apps by hand.
+- bookings.source: website / walk-in / playo / district / turftown / hudle / other; bookings.external_ref = the app's booking ID (duplicate IDs refused).
+- Every confirmed booking (and a later cancellation) goes to Zoho CRM: customer → Contacts, booking → Deals (Closed Won / Closed Lost, amount, date, source). Unpaid holds are not sent.
+- Test: `supabase/tests/run_channels_tests.sh`.

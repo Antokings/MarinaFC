@@ -7,7 +7,7 @@
 --   ZohoCRM.modules.ALL,ZohoCRM.org.READ,ZohoBooks.contacts.ALL,ZohoBooks.invoices.ALL,ZohoBooks.customerpayments.ALL,ZohoBooks.settings.ALL
 -- Books starts only after the owner saves the Books Organization ID in Admin -> Settings -> Zoho.
 -- An invoice that already had a Zoho invoice number typed in by hand is left alone (it is already in Books).
--- Run after 020. Safe to run again.
+-- Run after 020. Safe to run again (if you re-run it, re-run 022 after it).
 
 alter table public.zoho_config add column if not exists books_org_id   text;
 alter table public.zoho_config add column if not exists books_org_name text;
@@ -15,9 +15,9 @@ alter table public.zoho_config add column if not exists books_item_id  text;
 
 alter table public.zoho_links drop constraint if exists zoho_links_entity_check;
 alter table public.zoho_links add constraint zoho_links_entity_check
-  check (entity in ('lead', 'account', 'contact', 'deal', 'books_contact', 'books_invoice', 'books_payment', 'books_void'));
+  check (entity in ('lead', 'account', 'contact', 'deal', 'customer', 'booking', 'books_contact', 'books_invoice', 'books_payment', 'books_void'));
 alter table public.zoho_queue drop constraint if exists zoho_queue_entity_check;
-alter table public.zoho_queue add constraint zoho_queue_entity_check check (entity in ('lead', 'contact', 'deal', 'invoice'));
+alter table public.zoho_queue add constraint zoho_queue_entity_check check (entity in ('lead', 'contact', 'deal', 'invoice', 'booking'));
 
 -- one Books API call. Raises ZOHO_BOOKS on any failure; returns the JSON body.
 create or replace function public._books_call(p_method text, p_path text, p_body jsonb default null) returns jsonb

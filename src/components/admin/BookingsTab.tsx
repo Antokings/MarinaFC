@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
-import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, type BookingRow, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
+import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, markRefunded, rescheduleBooking, SOURCES, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
@@ -54,7 +54,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const lines = view.map((r) => {
       const c = cust.get(r.customer_id)
-      return [r.ref, r.status, r.payment_status, gameName(r.game), courts.get(r.court_id)?.name, r.start_ts.slice(0, 10), hhmm(r.start_ts), hhmm(r.end_ts), r.duration_minutes / 60, c?.name, c?.phone, c?.email, r.players, r.amount, r.amount_paid ?? 0, Number(r.amount) - Number(r.amount_paid ?? 0), r.promo_code, r.special_requests, r.created_by === 'admin' ? 'Admin' : 'Customer account', r.created_at].map(esc).join(',')
+      return [r.ref, r.status, r.payment_status, gameName(r.game), courts.get(r.court_id)?.name, r.start_ts.slice(0, 10), hhmm(r.start_ts), hhmm(r.end_ts), r.duration_minutes / 60, c?.name, c?.phone, c?.email, r.players, r.amount, r.amount_paid ?? 0, Number(r.amount) - Number(r.amount_paid ?? 0), r.promo_code, r.special_requests, r.source && r.source !== 'website' ? sourceLabel(r.source) + (r.external_ref ? ' ' + r.external_ref : '') : r.created_by === 'admin' ? 'Admin' : 'Customer account', r.created_at].map(esc).join(',')
     })
     const blob = new Blob(['\ufeff' + [head.map(esc).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `marina-fc-bookings-${today}.csv`; a.click(); URL.revokeObjectURL(a.href)
@@ -89,7 +89,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                     <td className="px-3 py-3 font-mono text-lime">{r.ref}{(r.reschedule_count ?? 0) > 0 && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase ${r.advance_forfeit ? 'bg-orange-500/20 text-orange-200' : 'bg-white/10 text-mist'}`} title={r.advance_forfeit ? 'Final reschedule used: advance not refunded on no-show' : 'Rescheduled by the customer'}>Moved {r.reschedule_count}×{r.advance_forfeit ? ' · final' : ''}</span>}{r.no_show && <span className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase text-red-200">No-show</span>}</td>
                     <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
                     <td className="px-3 py-3">{gameName(r.game)}{r.size ? ` · ${r.size}` : ''}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
-                    <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
+                    <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.source && r.source !== 'website' ? ` · ${sourceLabel(r.source)}` : r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
                     <td className="px-3 py-3">{inr(r.amount)}{r.payment_status === 'advance_paid' && <><br /><span className="text-xs text-mist">{inr(Number(r.amount) - Number(r.amount_paid ?? 0))} due</span></>}</td>
                     <td className="px-3 py-3"><Pill v={r.status} /></td>
                     <td className="px-3 py-3"><Pill v={r.payment_status} /></td>
@@ -121,7 +121,7 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
         <dl className="space-y-2 text-sm">
           {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
             ['Players', String(r.players)], ['Requests', r.special_requests || '—'], ['Rate / hour', inr(r.rate_per_hour)], ['Discount', r.promo_code ? `${r.promo_code} (− ${inr(r.discount_amount)})` : '—'],
-            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
+            ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.source && r.source !== 'website' ? sourceLabel(r.source) + (r.external_ref ? ` · ${r.external_ref}` : '') : r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [['Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-2"><dt className="text-mist">{k}</dt><dd className="text-right">{v}</dd></div>
           ))}
           <div className="flex gap-2 pt-1"><Pill v={r.status} /><Pill v={r.payment_status} /></div>
@@ -179,13 +179,16 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
 }
 
 function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void }) {
-  const [f, setF] = useState({ sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
+  const [f, setF] = useState({ source: 'walk-in' as BookingSource, externalRef: '', appAmount: '', sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
   return (
-    <Card title="New manual booking (walk-in / phone)">
+    <Card title="New booking (walk-in, phone or another app)">
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
         e.preventDefault()
         try { const b = await createManualBooking({ ...f, size: f.sport === 'football' ? f.size : null }); onDone({ k: 'ok', t: `Booking ${b.ref} created.` }) } catch (err) { onDone({ k: 'err', t: (err as Error).message }) }
       }}>
+        <select className="field !mt-0" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as BookingSource })} aria-label="Booked via" data-testid="nb-source">{SOURCES.map((s) => <option key={s.v} value={s.v}>Booked via: {s.l}</option>)}</select>
+        {f.source !== 'walk-in' && <input className="field !mt-0" placeholder={`${sourceLabel(f.source)} booking ID`} value={f.externalRef} onChange={(e) => setF({ ...f, externalRef: e.target.value })} />}
+        {f.source !== 'walk-in' && <input className="field !mt-0" type="number" min={0} step="1" placeholder="Amount on the app (₹)" value={f.appAmount} onChange={(e) => setF({ ...f, appAmount: e.target.value })} aria-label="Amount on the app" />}
         <select className="field !mt-0" value={f.game} onChange={(e) => { const g = GAMES.find((x) => x.v === e.target.value)!; setF({ ...f, game: g.v, sport: g.s, slots: g.s === 'pickleball' ? 1 : 2 }) }} aria-label="Sport">{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
         {f.sport === 'football' && <select className="field !mt-0" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value as TurfSize })} aria-label="Turf size"><option value="7v7">Full turf (7v7)</option><option value="5v5">Half turf (5v5)</option></select>}
         <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
@@ -196,10 +199,10 @@ function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) =>
         <input className="field !mt-0" type="email" placeholder="Email (optional)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <input className="field !mt-0" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} aria-label="Players" />
         <input className="field !mt-0 sm:col-span-2" placeholder="Notes" value={f.requests} onChange={(e) => setF({ ...f, requests: e.target.value })} />
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} /> Payment received offline</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} /> {f.source === 'walk-in' ? 'Payment received offline' : 'Paid on the app'}</label>
         <button className="btn-primary !py-3">Create booking</button>
       </form>
-      <p className="mt-3 text-xs text-mist">The same rules apply as online: no overlaps, no coaching hours, no blocked or tournament times.</p>
+      <p className="mt-3 text-xs text-mist">The same rules apply as online: no overlaps, no coaching hours, no blocked or tournament times. A booking from Playo, District or TurfTown blocks the slot on the website straight away; block it in the other apps too. Every booking also goes to Zoho CRM.</p>
     </Card>
   )
 }

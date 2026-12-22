@@ -17,10 +17,10 @@ OWNER=11111111-1111-1111-1111-111111111111; C1=44444444-4444-4444-4444-444444444
 CID=1000.ABCDEFGHIJ1234567890; CSEC=abcdef0123456789abcdef0123456789ab; CODE=1000.0123456789abcdef.fedcba9876543210
 
 for f in 00_stub; do psql -d $DB -X -q -f "$(dirname "$0")/$f.sql" >/dev/null 2>&1; done
-for m in 020_zoho_crm 021_zoho_books; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/zoho_mig.err || { echo "migration $m failed"; cat /tmp/zoho_mig.err; exit 1; }; done
+for m in 020_zoho_crm 021_zoho_books 022_booking_channels; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/zoho_mig.err || { echo "migration $m failed"; cat /tmp/zoho_mig.err; exit 1; }; done
 
 echo "== reset"
-su_ "truncate leads, students, fee_invoices, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
+su_ "truncate leads, students, fee_invoices, bookings, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
  delete from vault.decrypted_secrets; delete from extensions.http_stub; delete from extensions.http_log;
  update zoho_config set enabled=false, books_org_id=null, books_org_name=null, books_item_id=null, org_name=null, access_token=null, token_expires=null, last_error=null, last_sync_at=null, api_url='https://www.zohoapis.in';
  insert into auth.users(id,email) values ('$OWNER','owner@x.in'),('$C1','asha@x.in'),('$PAR','priya@mail.com');

@@ -11,7 +11,7 @@
 -- Admin -> Settings -> Zoho CRM; the browser never gets them back.
 -- Every call carries the Marina FC org id, and the connection is refused unless Zoho says it is
 -- that org, so nothing can land in another Zoho org the same login can open.
--- Run after 019. Safe to run again.
+-- Run after 019. Safe to run again, but if you re-run it, re-run 021 and 022 after it (they extend these functions).
 
 do $$ begin create extension if not exists http with schema extensions; exception when others then raise notice 'http extension: %', sqlerrm; end $$;
 

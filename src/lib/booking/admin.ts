@@ -15,6 +15,7 @@ export interface BookingRow {
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired'; payment_status: string; hold_expires_at: string | null; paid_at: string | null
   cancelled_at: string | null; cancel_reason: string | null; refund_amount: number; created_by: string; created_at: string
   advance_amount?: number; amount_paid?: number; balance_paid_at?: string | null
+  source?: BookingSource | null; external_ref?: string | null
   reschedule_count?: number; advance_forfeit?: boolean; original_start_ts?: string | null; no_show?: boolean
 }
 export interface CustomerRow { id: string; name: string; phone: string; email: string | null; user_id: string | null }
@@ -108,8 +109,13 @@ export async function addCoaching(w: { sport: Sport; weekday: number; start_time
   if (error) throw friendly(error.message)
 }
 export async function deleteCoaching(id: string) { const c = await getClient(); const { error } = await c.from('coaching_windows').delete().eq('id', id); if (error) throw friendly(error.message) }
-export const createManualBooking = (b: { sport: Sport; game: Game; size?: TurfSize | null; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
-  rpcB('admin_create_booking_game', { p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid, ...(b.size ? { p_size: b.size } : {}) })
+export type BookingSource = 'website' | 'walk-in' | 'playo' | 'district' | 'turftown' | 'hudle' | 'other'
+export const SOURCES: { v: BookingSource; l: string }[] = [
+  { v: 'walk-in', l: 'Walk-in / phone' }, { v: 'playo', l: 'Playo' }, { v: 'district', l: 'District' }, { v: 'turftown', l: 'TurfTown' }, { v: 'hudle', l: 'Hudle' }, { v: 'other', l: 'Other app' },
+]
+export const sourceLabel = (s?: string | null) => s === 'website' || !s ? 'Website' : SOURCES.find((x) => x.v === s)?.l ?? s
+export const createManualBooking = (b: { source: BookingSource; externalRef: string; appAmount: string; sport: Sport; game: Game; size?: TurfSize | null; date: string; start: string; slots: number; name: string; phone: string; email: string; players: number; requests: string; paid: boolean }) =>
+  rpcB('admin_create_booking_ext', { p_source: b.source, p_external_ref: b.externalRef.trim() || null, p_amount: b.appAmount.trim() === '' ? null : Number(b.appAmount), p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_players: b.players, p_requests: b.requests || null, p_mark_paid: b.paid, p_size: b.size ?? null })
 
 // ---------- price table and offers (owner edits, staff can view) ----------
 export interface PriceRuleRow { id: string; sport: Sport; size: TurfSize | null; day_type: 'weekday' | 'weekend'; from_time: string; to_time: string; price_60: number; price_30: number; sort_order: number }

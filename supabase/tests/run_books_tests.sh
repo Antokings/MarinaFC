@@ -17,10 +17,10 @@ B=https://www.zohoapis.in/books/v3
 OWNER=11111111-1111-1111-1111-111111111111; STAFF=22222222-2222-2222-2222-222222222222; PAR=66666666-6666-6666-6666-666666666666
 
 psql -d $DB -X -q -f "$(dirname "$0")/00_stub.sql" >/dev/null 2>&1
-for m in 020_zoho_crm 021_zoho_books; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/books_mig.err || { echo "migration $m failed"; cat /tmp/books_mig.err; exit 1; }; done
+for m in 020_zoho_crm 021_zoho_books 022_booking_channels; do psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/books_mig.err || { echo "migration $m failed"; cat /tmp/books_mig.err; exit 1; }; done
 
 echo "== reset (CRM already connected)"
-su_ "truncate leads, students, fee_invoices, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
+su_ "truncate leads, students, fee_invoices, bookings, rate_limits, admin_users, zoho_queue, zoho_links cascade; delete from auth.users;
  delete from vault.decrypted_secrets; delete from extensions.http_stub; delete from extensions.http_log;
  insert into vault.decrypted_secrets(name, decrypted_secret) values ('zoho_client_id','1000.X'),('zoho_client_secret','s'),('zoho_refresh_token','1000.r');
  update zoho_config set enabled=true, org_name='MARINA FOOTBALL CLUB', access_token='1000.tok', token_expires=now()+interval '1 hour', api_url='https://www.zohoapis.in',

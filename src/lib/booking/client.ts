@@ -70,6 +70,7 @@ export function friendly(message: string): ApiError {
     [/ZOHO_AUTH: ?(.*)/, 'ZOHO_AUTH', 'Zoho refused the connection ($1). Make a new code and try again.'],
     [/ZOHO_BOOKS_SCOPE/, 'ZOHO_BOOKS_SCOPE', 'The Zoho connection has no Books access yet. Make a new code with the Books scopes (shown in the card), press Disconnect, connect again with it, then save the Books ID.'],
     [/ZOHO_BOOKS_ORG: ?(.*)/, 'ZOHO_BOOKS_ORG', 'That Books Organization ID is not one this Zoho login can open. It can open: $1.'],
+    [/DUPLICATE_EXTERNAL/, 'DUPLICATE_EXTERNAL', 'That app booking ID is already entered.'],
     [/ZOHO_NOT_CONNECTED/, 'ZOHO_NOT_CONNECTED', 'Connect Zoho CRM first.'],
     [/INVALID_NAME/, 'INVALID_NAME', 'Enter your full name.'],
     [/MISSING_FIELDS/, 'MISSING_FIELDS', 'Please fill in every required field: name, phone, email, role, licence, years of coaching and area.'],

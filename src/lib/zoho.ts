@@ -7,7 +7,7 @@ export interface ZohoStatus {
   last_sync_at: string | null; last_error: string | null; http_ready: boolean
   waiting: number; failed: number; sent?: number
   failures: { entity: string; error: string | null }[]
-  linked: { leads: number; accounts: number; contacts: number; deals: number; invoices?: number; payments?: number }
+  linked: { leads: number; accounts: number; contacts: number; deals: number; invoices?: number; payments?: number; bookings?: number }
 }
 
 async function call(fn: string, args?: Record<string, unknown>): Promise<ZohoStatus> {
