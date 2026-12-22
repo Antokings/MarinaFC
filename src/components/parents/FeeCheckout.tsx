@@ -3,6 +3,7 @@ import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, 
 import type { FeeInvoice } from '../../lib/academy/admin'
 import { payFeeDemo, type FeeMethod } from '../../lib/academy/parent'
 import { rupees } from '../../lib/booking/format'
+import { payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
 
 /**
  * DEMO fee checkout. Nothing is charged; card / UPI details never leave this screen.
@@ -29,6 +30,13 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
   const valid = useMemo(() => method === 'upi' ? !!app || /^[\w.-]{2,}@[a-z]{2,}$/i.test(vpa.trim())
     : method === 'card' ? luhn(digits(card.number)) && card.name.trim().length > 1 && expiryOk(card.expiry) && /^\d{3,4}$/.test(card.cvv) : !!bank, [method, app, vpa, card, bank])
 
+  const info = usePaymentInfo()
+  const real = info?.mode === 'razorpay'
+  async function payReal() {
+    setErr(''); setStage('processing')
+    try { const f = await payOnline<FeeInvoice>('invoice', invoice.id); setPaid(f); setStage('done'); onPaid(f) }
+    catch (e) { setErr(e instanceof PaymentCancelled ? e.message : (e as Error).message); setStage('form') }
+  }
   async function pay() {
     if (!valid) return
     setErr(''); setStage('processing'); setCard({ number: '', name: '', expiry: '', cvv: '' }); setVpa('')
@@ -55,7 +63,15 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
             </div>
           </div>
         ) : stage === 'processing' ? (
-          <div className="grid min-h-[220px] place-items-center text-center" role="status"><div><Loader2 className="mx-auto animate-spin text-lime" size={40} /><p className="mt-4 font-display text-xl font-bold uppercase">Processing…</p><p className="text-sm text-mist">Please don't close this screen.</p></div></div>
+          <div className="grid min-h-[220px] place-items-center text-center" role="status"><div><Loader2 className="mx-auto animate-spin text-lime" size={40} /><p className="mt-4 font-display text-xl font-bold uppercase">{real ? 'Waiting for Razorpay…' : 'Processing…'}</p><p className="text-sm text-mist">Please don't close this screen.</p></div></div>
+        ) : real ? (
+          <div className="mt-5" data-testid="razorpay-fee">
+            {info?.test && <div className="mb-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Test mode.</b> No real money moves. Use UPI ID <b>success@razorpay</b> or card 4111 1111 1111 1111.</p></div>}
+            <p className="text-white/85">Pay securely with <b>Razorpay</b>: UPI (Google Pay, PhonePe, Paytm), card, netbanking or wallet. The invoice is marked paid straight away and your receipt is ready to download.</p>
+            {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+            <button type="button" className="btn-primary mt-6 w-full" onClick={payReal} data-testid="fee-pay">Pay {rupees(Number(invoice.total))}</button>
+            <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site.</p>
+          </div>
         ) : (
           <>
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Demo payment.</b> No money is charged. Online payment goes live once the payment gateway is connected.</p></div>

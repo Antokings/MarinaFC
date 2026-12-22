@@ -16,6 +16,7 @@ import { dismissReminders, downloadFile, parentReminders, parentStatus, type Par
 import { invoiceHtml, openInvoice } from '../lib/academy/invoice'
 import { AuthPanel } from '../components/account/AuthForms'
 import { FeeCheckout } from '../components/parents/FeeCheckout'
+import { reconcilePayments } from '../lib/payments/razorpay'
 import { PostCard, type Post } from '../components/sections/Announcements'
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
@@ -81,7 +82,7 @@ function Portal({ email }: { email: string }) {
     try {
       const s = await parentStatus(); setSt(s)
       if (!s.children) return
-      await academyTick()   // this month's invoice and today's reminders, if not done yet
+      await Promise.all([academyTick(), reconcilePayments()])   // this month's invoice + reminders; payments whose window closed early
       setReminders(await parentReminders())
       const [students, programs, guardians, media, tags, invoices, biz, posts] = await Promise.all([
         listStudents(), listPrograms(), listGuardians(), listMedia(), listMediaTags(), listInvoices(), getBusiness().catch(() => null), publicAnnouncements('parents').catch(() => []),

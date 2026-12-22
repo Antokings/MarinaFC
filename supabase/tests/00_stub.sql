@@ -20,3 +20,25 @@ grant select, insert, update, delete on storage.objects to authenticated;
 alter table storage.buckets add column if not exists file_size_limit bigint;
 alter table storage.buckets add column if not exists allowed_mime_types text[];
 grant insert on storage.objects to anon;
+-- stand-ins for Supabase Vault and the "http" extension (Razorpay tests)
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets (id uuid primary key default gen_random_uuid(), name text, decrypted_secret text, created_at timestamptz default now());
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+do $$ begin
+  create type extensions.http_header as (field varchar, value varchar);
+  create type extensions.http_request as (method text, uri varchar, headers extensions.http_header[], content_type varchar, content varchar);
+  create type extensions.http_response as (status integer, content_type varchar, headers extensions.http_header[], content varchar);
+exception when duplicate_object then null; end $$;
+create table if not exists extensions.http_stub (method text, uri_like text, status int, content text, prio int default 0);
+create table if not exists extensions.http_log (at timestamptz default clock_timestamp(), method text, uri text, auth text, content text);
+create or replace function extensions.http_header(f varchar, v varchar) returns extensions.http_header language sql as $$ select row(f, v)::extensions.http_header $$;
+create or replace function extensions.http_set_curlopt(a varchar, b varchar) returns boolean language sql as $$ select true $$;
+create or replace function extensions.http(r extensions.http_request) returns extensions.http_response language plpgsql as $$
+declare s extensions.http_stub;
+begin
+  insert into extensions.http_log (method, uri, auth, content) values (r.method, r.uri, (r.headers[1]).value, r.content);
+  select * into s from extensions.http_stub where method = r.method and r.uri like uri_like order by prio desc limit 1;
+  if not found then return row(404, 'application/json', null, '{"error":{"description":"stub: no route"}}')::extensions.http_response; end if;
+  return row(s.status, 'application/json', null, replace(s.content, '{{rand}}', substr(md5(random()::text), 1, 12)))::extensions.http_response;
+end $$;

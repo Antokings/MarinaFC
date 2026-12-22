@@ -7,6 +7,7 @@ import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
 import { bannerImages } from '../config/gallery'
 import { academyTick, countNewLeads } from '../lib/academy/admin'
+import { reconcilePayments } from '../lib/payments/razorpay'
 import { useAppManifest } from '../lib/pwa'
 import { InstallAppCard } from '../components/ui/InstallAppCard'
 import { LeadsTab } from '../components/admin/LeadsTab'
@@ -54,7 +55,7 @@ export default function AdminPage() {
     currentAdmin().then(setMe).catch(() => setMe(null))
   }, [])
   // monthly invoices on the 1st + fee reminders (also runs from the database scheduler when enabled)
-  useEffect(() => { if (me) void academyTick() }, [me])
+  useEffect(() => { if (me) { void academyTick(); void reconcilePayments() } }, [me])
   const [newLeads, setNewLeads] = useState(0)
   useEffect(() => { if (me) countNewLeads().then(setNewLeads).catch(() => {}) }, [me, key, tab])
   const go = (id: string) => { setTab(id); setMenu(false); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }

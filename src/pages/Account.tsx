@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
+import { reconcilePayments } from '../lib/payments/razorpay'
 import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
@@ -28,7 +29,7 @@ export default function AccountPage() {
 
   const load = useCallback(async () => {
     setErr('')
-    try { const [p, b] = await Promise.all([getProfile(), myBookings()]); setProfile(p); setList(b) } catch (e) { setErr((e as Error).message) }
+    try { await reconcilePayments(); const [p, b] = await Promise.all([getProfile(), myBookings()]); setProfile(p); setList(b) } catch (e) { setErr((e as Error).message) }
   }, [])
   useEffect(() => { if (session) void load(); else if (session === null) { setProfile(null); setList(null) } }, [session, load])
 

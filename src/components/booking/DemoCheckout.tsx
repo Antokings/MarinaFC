@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
 import type { Booking } from '../../lib/booking/types'
+import { payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
 import { duration, gameName, inr, longDate, sizeName, t12 } from '../../lib/booking/format'
 
 /**
@@ -59,12 +60,14 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
   const [stage, setStage] = useState<'form' | 'processing'>('form')
   const [err, setErr] = useState('')
   const [left, setLeft] = useState<number>(b.seconds_left ?? 600)
+  const info = usePaymentInfo()
+  const real = info?.mode === 'razorpay'
 
   useEffect(() => {
     const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
   }, [])
-  useEffect(() => { if (left === 0 && stage === 'form') onExpired() }, [left, stage, onExpired])
+  useEffect(() => { if (left === 0 && stage === 'form' && busy !== 'pay') onExpired() }, [left, stage, onExpired, busy])
 
   const cardNo = digits(card.number)
   const valid = useMemo(() => {
@@ -73,7 +76,16 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
     return !!bank
   }, [method, upiApp, vpa, cardNo, card, bank])
 
+  async function payReal() {
+    if (busy) return
+    setBusy('pay'); setErr('')
+    try { onPaid(await payOnline<Booking>('booking', b.id)) }
+    catch (e) { setErr(e instanceof PaymentCancelled ? e.message : (e as Error).message) }
+    finally { setBusy(null) }
+  }
+
   async function pay() {
+    if (real) return payReal()
     if (!valid || busy) return
     setBusy('pay'); setErr(''); setStage('processing')
     // the details are not sent anywhere: clear them before talking to the server
@@ -93,10 +105,14 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
 
   return (
     <div className="mx-auto max-w-3xl" data-testid="checkout">
-      <div className="mb-5 flex items-start gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-4 text-sm text-sky-100" role="note">
-        <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <p><b>Demo payment.</b> No money is charged and no details are saved. Use any UPI ID, or a test card such as 4111 1111 1111 1111 with any future expiry and CVV.</p>
-      </div>
+      {info && (!real || info.test) && (
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-4 text-sm text-sky-100" role="note">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {real
+            ? <p><b>Test mode.</b> Razorpay is in test mode, so no real money moves. Use UPI ID <b>success@razorpay</b>, or card 4111 1111 1111 1111 with any future expiry and CVV.</p>
+            : <p><b>Demo payment.</b> No money is charged and no details are saved. Use any UPI ID, or a test card such as 4111 1111 1111 1111 with any future expiry and CVV.</p>}
+        </div>
+      )}
 
       <div className="grid gap-5 md:grid-cols-[1fr_300px]">
         {/* ---------- pay ---------- */}
@@ -115,6 +131,23 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
                 <p className="mt-4 font-display text-xl font-bold uppercase">Processing {inr(advance)}</p>
                 <p className="mt-1 text-sm text-mist">Please don't close this page.</p>
               </div>
+            </div>
+          ) : real ? (
+            <div className="mt-5" data-testid="razorpay-pay">
+              <p className="text-white/85">Pay the {pct}% advance securely with <b>Razorpay</b>: UPI (Google Pay, PhonePe, Paytm), debit or credit card, netbanking or wallet. Your slot is confirmed the moment the payment goes through.</p>
+              <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-mist">
+                <li className="rounded-xl border border-white/10 p-3"><Smartphone className="mx-auto mb-1 text-lime" size={20} aria-hidden="true" />UPI</li>
+                <li className="rounded-xl border border-white/10 p-3"><CreditCard className="mx-auto mb-1 text-lime" size={20} aria-hidden="true" />Cards</li>
+                <li className="rounded-xl border border-white/10 p-3"><Building2 className="mx-auto mb-1 text-lime" size={20} aria-hidden="true" />Netbanking</li>
+              </ul>
+              {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+              <button type="button" className="btn-primary mt-6 w-full" disabled={!!busy} onClick={payReal} data-testid="pay">
+                {busy === 'pay' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />} {busy === 'pay' ? 'Opening Razorpay…' : `Pay ${inr(advance)}`}
+              </button>
+              <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site.</p>
+              <button type="button" className="mt-3 w-full text-center text-sm text-mist hover:text-red-300 disabled:opacity-50" disabled={!!busy} onClick={cancel}>
+                {busy === 'cancel' ? 'Cancelling…' : 'Cancel and release this slot'}
+              </button>
             </div>
           ) : (
             <>
