@@ -5,6 +5,7 @@ import { invoiceHtml, openInvoice } from '../../lib/academy/invoice'
 import { asset } from '../../lib/asset'
 import { rupees } from '../../lib/booking/format'
 import { Card, Msg, Pill } from './ui'
+import { zohoStatus, type ZohoStatus } from '../../lib/zoho'
 import { downloadCsv } from './csv'
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
@@ -24,6 +25,9 @@ export function FeesTab() {
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const [paying, setPaying] = useState<FeeInvoice | null>(null)
   const [adding, setAdding] = useState<'invoice' | 'payment' | null>(null)
+  const [zoho, setZoho] = useState<ZohoStatus | null>(null)
+  useEffect(() => { zohoStatus().then(setZoho).catch(() => setZoho(null)) }, [inv])
+  const books = !!(zoho?.connected && zoho.books_org_id)
 
   const load = useCallback(async () => {
     try {
@@ -96,12 +100,16 @@ export function FeesTab() {
                     <td className="px-3 py-2 text-mist">{monthLabel(i.period_month)}</td>
                     <td className="px-3 py-2 font-semibold">{rupees(Number(i.total))}</td>
                     <td className="px-3 py-2"><Pill v={i.status} label={i.status === 'unpaid' ? (i.due_date && i.due_date < new Date().toISOString().slice(0, 10) ? 'overdue' : 'due') : undefined} />{i.status === 'paid' && <span className="ml-2 text-xs text-mist">{i.paid_via}</span>}{i.status === 'unpaid' && rem.some((x) => x.invoice_id === i.id) && <span className="ml-2 text-xs text-orange-200" title={`Reminders sent: ${rem.filter((x) => x.invoice_id === i.id).map((x) => x.remind_on.slice(8)).join(', ')}`}>🔔 {rem.filter((x) => x.invoice_id === i.id).length}</span>}</td>
-                    <td className="px-3 py-2"><input className="field !w-28 !px-2 !py-1 text-xs" defaultValue={i.zoho_invoice_no ?? ''} placeholder="—" aria-label="Zoho invoice number"
-                      onBlur={async (e) => { const v = e.target.value.trim() || null; if (v === i.zoho_invoice_no) return; try { await updateInvoice(i.id, { zoho_invoice_no: v }); setMsg({ k: 'ok', t: `Zoho number saved for ${i.number}.` }) } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } }} /></td>
+                    <td className="px-3 py-2">{books ? (
+                      i.zoho_invoice_no ? <span className="font-mono text-xs" title="Zoho Books invoice number (filled in automatically)">{i.zoho_invoice_no}</span>
+                        : i.status === 'cancelled' ? <span className="text-xs text-mist">—</span>
+                        : <span className="text-xs text-mist" title="Sent to Zoho Books automatically within a minute">Sending…</span>
+                    ) : (<input className="field !w-28 !px-2 !py-1 text-xs" defaultValue={i.zoho_invoice_no ?? ''} placeholder="—" aria-label="Zoho invoice number"
+                      onBlur={async (e) => { const v = e.target.value.trim() || null; if (v === i.zoho_invoice_no) return; try { await updateInvoice(i.id, { zoho_invoice_no: v }); setMsg({ k: 'ok', t: `Zoho number saved for ${i.number}.` }) } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } }} />)}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-xs">
                       {i.status === 'unpaid' && <button type="button" className="mr-3 font-semibold text-lime hover:underline" onClick={() => setPaying(i)}>Mark paid</button>}
                       <button type="button" className="mr-3 hover:text-lime" onClick={() => print(i)} title="Open the invoice, then Save as PDF"><FileText size={14} className="inline" /> PDF</button>
-                      <button type="button" className="mr-3 hover:text-lime" onClick={() => copyForZoho(i)} title="Copy the details to paste in Zoho Books"><Copy size={14} className="inline" /> Zoho</button>
+                      {!books && <button type="button" className="mr-3 hover:text-lime" onClick={() => copyForZoho(i)} title="Copy the details to paste in Zoho Books"><Copy size={14} className="inline" /> Zoho</button>}
                       {i.status === 'unpaid' && <button type="button" className="text-red-300 hover:underline" onClick={async () => { if (!confirm(`Cancel ${i.number}?`)) return; try { await updateInvoice(i.id, { status: 'cancelled' }); await load() } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } }}>Cancel</button>}
                     </td>
                   </tr>
