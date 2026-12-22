@@ -5,7 +5,7 @@ import { friendly, getClient } from '../booking/client'
 export interface Program { id: string; name: string; ages: string | null; monthly_fee: number; sort_order: number; is_active: boolean }
 export interface Student {
   id: string; name: string; dob: string | null; gender: string | null; program_id: string | null; batch: string | null; time_slot: string | null
-  monthly_fee: number | null; joined_on: string; status: 'active' | 'paused' | 'left'; medical: string | null; notes: string | null; created_at: string
+  monthly_fee: number | null; joined_on: string; status: 'active' | 'paused' | 'left'; plan: Plan; medical: string | null; notes: string | null; created_at: string
 }
 export interface Guardian { id: string; student_id: string; name: string | null; email: string; phone: string | null; relation: string | null }
 export interface Media { id: string; kind: 'photo' | 'document'; title: string; description: string | null; period: string | null; taken_on: string | null; file_path: string; mime: string | null; size_bytes: number | null; created_at: string }
@@ -14,7 +14,26 @@ export interface FeeInvoice {
   id: string; number: string; student_id: string; period_month: string; description: string; amount: number; gst_percent: number; gst_amount: number; total: number
   due_date: string | null; status: 'unpaid' | 'paid' | 'cancelled'; paid_at: string | null; paid_via: string | null; payment_ref: string | null; zoho_invoice_no: string | null; notes: string | null; created_at: string
 }
-export interface Business { id: 1; legal_name: string; address: string; phone: string | null; email: string | null; gstin: string | null; gst_percent: number; fee_due_day: number; invoice_footer: string | null }
+export interface Business {
+  id: 1; legal_name: string; address: string; phone: string | null; email: string | null; gstin: string | null; gst_percent: number; fee_due_day: number; invoice_footer: string | null
+  weekday_fee: number; weekend_fee: number; reminder_days: number[]; auto_invoice: boolean
+}
+export type Plan = 'weekday' | 'weekend' | 'both'
+export const PLANS: { v: Plan; l: string; days: string }[] = [
+  { v: 'weekday', l: 'Weekday batch', days: 'Mon–Fri' }, { v: 'weekend', l: 'Weekend batch', days: 'Sat–Sun' }, { v: 'both', l: 'Weekday + weekend', days: 'Mon–Sun' },
+]
+export const planLabel = (p: Plan | string | null | undefined) => PLANS.find((x) => x.v === p)?.l ?? 'Weekday batch'
+/** Class time from the batch and age group (user, 22 Dec 2026). */
+export function classTime(plan: Plan, programId: string | null) {
+  const wk = programId === 'foundation' || programId === 'developmental' ? '4:30–5:30 PM' : '5:30–6:30 PM'
+  return plan === 'weekend' ? 'Sat–Sun 5–6 PM' : plan === 'both' ? `Mon–Fri ${wk} + Sat–Sun 5–6 PM` : `Mon–Fri ${wk}`
+}
+export const planFee = (plan: Plan, b: Pick<Business, 'weekday_fee' | 'weekend_fee'> | null) =>
+  !b ? 0 : plan === 'weekend' ? Number(b.weekend_fee) : plan === 'both' ? Number(b.weekday_fee) + Number(b.weekend_fee) : Number(b.weekday_fee)
+/** Daily academy job: raises the month's invoices on/after the 1st and the 5th/7th/10th reminders. Safe to call any time. */
+export const academyTick = async () => { try { await (await db()).rpc('academy_tick') } catch { /* not set up yet */ } }
+export interface Reminder { invoice_id: string; remind_on: string; channel: string; read_at: string | null }
+export const listReminders = async () => wrap<Reminder[]>((await db()).from('fee_reminders').select('invoice_id,remind_on,channel,read_at').limit(5000))
 export interface Announcement {
   id: string; title: string; body: string | null; kind: 'tournament' | 'corporate' | 'offer' | 'event' | 'news'; audience: 'website' | 'parents' | 'both'
   image_url: string | null; link_url: string | null; starts_on: string | null; ends_on: string | null; is_published: boolean; pinned: boolean; created_at: string

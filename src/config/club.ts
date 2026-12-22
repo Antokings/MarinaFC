@@ -33,7 +33,7 @@ export const programs: Program[] = [
     ages: 'U-5 to U-8',
     text: 'Built around loving the ball, basic motor skills and joyful early football through playful drills, movement games and small-sided play.',
     focus: ['Ball love & basic motor skills', 'Coordination, balance & footwork', 'Fun technical games & movement literacy', 'Positive teamwork & confidence building'],
-    schedule: '3 sessions / week · Mon, Wed, Fri · 4:30 PM to 6:30 PM',
+    schedule: 'Weekdays Mon–Fri · 4:30 PM to 5:30 PM, or weekends Sat–Sun · 5 PM to 6 PM',
   },
   {
     id: 'developmental',
@@ -42,7 +42,7 @@ export const programs: Program[] = [
     ages: 'U-9 to U-10',
     text: 'Introduces tactical systems, positional awareness and structured competitive play for players moving into serious development.',
     focus: ['Tactical awareness & positional understanding', 'Passing, receiving & game intelligence', '1v1 / 2v2 / 3v3 small-sided play', 'Physical conditioning & discipline'],
-    schedule: '4 sessions / week · Tue, Thu, Sat, Sun · 6:30 PM to 7:30 PM',
+    schedule: 'Weekdays Mon–Fri · 4:30 PM to 5:30 PM, or weekends Sat–Sun · 5 PM to 6 PM',
   },
   {
     id: 'advanced',
@@ -51,7 +51,7 @@ export const programs: Program[] = [
     ages: 'U-11 to U-14',
     text: 'Prepares players for district, state and youth league trials with stronger match exposure, decision-making and all-weather training environments.',
     focus: ['Match model & team systems', 'Beach, hill & aqua conditioning', 'Video analysis & tactical literacy', 'Leadership, resilience & performance habits'],
-    schedule: '5 sessions / week · 6:30 PM to 7:30 PM + weekend club fixtures',
+    schedule: 'Weekdays Mon–Fri · 5:30 PM to 6:30 PM, or weekends Sat–Sun · 5 PM to 6 PM',
   },
   {
     id: 'competitive',
@@ -60,13 +60,13 @@ export const programs: Program[] = [
     ages: '15 to 18 years',
     text: 'A high-performance route for standout players seeking competitive trials, inter-institutional competition and a clear step into the wider Indian football ecosystem.',
     focus: ['Professional-style technical refinement', 'Recovery, nutrition & mental performance', 'Scout exposure through showcase matches', 'Support for district / state / youth league trials'],
-    schedule: '6 sessions / week · 6:30 PM to 7:30 PM + tournament exposure',
+    schedule: 'Weekdays Mon–Fri · 5:30 PM to 6:30 PM, or weekends Sat–Sun · 5 PM to 6 PM',
   },
 ]
 
 /** Batches offered on the registration form. */
-export const batches = ['Batch 1 · Mon, Wed, Fri', 'Batch 2 · Tue, Thu, Fri', 'Batch 3 · Sat, Sun']
-export const batchSlots = ['U-8 · 4:30 PM to 5:30 PM', 'U-10 · 5:30 PM to 6:30 PM', 'U-12 to U-16 · 6:30 PM to 7:30 PM']
+export const batches = ['Weekday batch · Mon to Fri · ₹3,500 / month', 'Weekend batch · Sat & Sun · ₹2,500 / month']
+export const batchSlots = ['Weekdays · U-8 & U-10 · 4:30 PM to 5:30 PM', 'Weekdays · U-12 & U-14 · 5:30 PM to 6:30 PM', 'Weekends · all ages · 5 PM to 6 PM']
 
 export interface Coach {
   id: string

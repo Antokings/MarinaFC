@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getBusiness, listAdmins, listPrograms, saveBusiness, savePrograms, setAdmin, type AdminUser, type Business, type Program } from '../../lib/academy/admin'
+import { getBusiness, listAdmins, saveBusiness, setAdmin, type AdminUser, type Business } from '../../lib/academy/admin'
 import { Card } from './ui'
 
 type M = (m: { k: 'ok' | 'err'; t: string }) => void
@@ -11,14 +11,13 @@ export function BusinessCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
   const set = (k: keyof Business, v: unknown) => setB({ ...b, [k]: v })
   return (
     <Card title="Invoice details">
-      <form className="grid gap-4 sm:grid-cols-2" data-testid="business-form" onSubmit={async (e) => { e.preventDefault(); try { await saveBusiness({ ...b, gstin: b.gstin || null }); onMsg({ k: 'ok', t: 'Invoice details saved.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) } }}>
+      <form className="grid gap-4 sm:grid-cols-2" data-testid="business-form" onSubmit={async (e) => { e.preventDefault(); try { await saveBusiness({ legal_name: b.legal_name, address: b.address, phone: b.phone, email: b.email, gstin: b.gstin || null, gst_percent: b.gst_percent, invoice_footer: b.invoice_footer }); onMsg({ k: 'ok', t: 'Invoice details saved.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) } }}>
         <label><span className="label">Name on invoices</span><input className="field" disabled={!owner} value={b.legal_name} onChange={(e) => set('legal_name', e.target.value)} /></label>
         <label><span className="label">GSTIN (leave empty if not registered)</span><input className="field" disabled={!owner} value={b.gstin ?? ''} onChange={(e) => set('gstin', e.target.value.toUpperCase())} /></label>
         <label className="sm:col-span-2"><span className="label">Address</span><input className="field" disabled={!owner} value={b.address} onChange={(e) => set('address', e.target.value)} /></label>
         <label><span className="label">Phone</span><input className="field" disabled={!owner} value={b.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></label>
         <label><span className="label">Email</span><input className="field" disabled={!owner} value={b.email ?? ''} onChange={(e) => set('email', e.target.value)} /></label>
         <label><span className="label">GST % on coaching fees</span><input className="field" type="number" min={0} max={28} step="0.01" disabled={!owner} value={b.gst_percent} onChange={(e) => set('gst_percent', Number(e.target.value))} /></label>
-        <label><span className="label">Fee due by (day of month)</span><input className="field" type="number" min={1} max={28} disabled={!owner} value={b.fee_due_day} onChange={(e) => set('fee_due_day', Number(e.target.value))} /></label>
         <label className="sm:col-span-2"><span className="label">Footer note</span><input className="field" disabled={!owner} value={b.invoice_footer ?? ''} onChange={(e) => set('invoice_footer', e.target.value)} /></label>
         {owner && <div><button className="btn-primary !py-2.5">Save invoice details</button></div>}
       </form>
@@ -27,19 +26,25 @@ export function BusinessCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
 }
 
 export function ProgramFeesCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
-  const [rows, setRows] = useState<Program[]>([])
-  useEffect(() => { listPrograms().then(setRows).catch((e: Error) => onMsg({ k: 'err', t: e.message })) }, [onMsg])
+  const [b, setB] = useState<Business | null>(null)
+  const [days, setDays] = useState('')
+  useEffect(() => { getBusiness().then((x) => { setB(x); setDays((x.reminder_days ?? []).join(', ')) }).catch((e: Error) => onMsg({ k: 'err', t: e.message })) }, [onMsg])
+  if (!b) return null
+  const set = (k: keyof Business, v: unknown) => setB({ ...b, [k]: v })
   return (
-    <Card title="Academy monthly fees">
-      <form data-testid="fees-form" onSubmit={async (e) => { e.preventDefault(); try { await savePrograms(rows); onMsg({ k: 'ok', t: 'Monthly fees saved. New invoices use these amounts.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) } }}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {rows.map((p, i) => (
-            <label key={p.id}><span className="label">{p.name}{p.ages ? ` (${p.ages})` : ''} · ₹ / month</span>
-              <input className="field" type="number" min={0} disabled={!owner} value={p.monthly_fee} onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, monthly_fee: Number(e.target.value) } : r)))} /></label>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-mist">A student can have their own fee (sibling discount, scholarship) on their page under Students & parents.</p>
-        {owner && <button className="btn-primary mt-4 !py-2.5">Save fees</button>}
+    <Card title="Academy batches, fees & reminders">
+      <form data-testid="fees-form" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={async (e) => {
+        e.preventDefault()
+        const rd = [...new Set(days.split(/[^0-9]+/).filter(Boolean).map(Number).filter((n) => n >= 1 && n <= 28))].sort((x, y) => x - y)
+        try { await saveBusiness({ weekday_fee: b.weekday_fee, weekend_fee: b.weekend_fee, fee_due_day: b.fee_due_day, reminder_days: rd, auto_invoice: b.auto_invoice }); setDays(rd.join(', ')); onMsg({ k: 'ok', t: 'Batch fees and reminders saved. New invoices use these.' }) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
+      }}>
+        <label><span className="label">Weekday batch (Mon–Fri) · ₹ / month</span><input className="field" type="number" min={0} disabled={!owner} value={b.weekday_fee} onChange={(e) => set('weekday_fee', Number(e.target.value))} /></label>
+        <label><span className="label">Weekend batch (Sat–Sun) · ₹ / month</span><input className="field" type="number" min={0} disabled={!owner} value={b.weekend_fee} onChange={(e) => set('weekend_fee', Number(e.target.value))} /></label>
+        <label><span className="label">Pay by (day of month)</span><input className="field" type="number" min={1} max={28} disabled={!owner} value={b.fee_due_day} onChange={(e) => set('fee_due_day', Number(e.target.value))} /></label>
+        <label><span className="label">Reminder days</span><input className="field" disabled={!owner} value={days} onChange={(e) => setDays(e.target.value)} placeholder="5, 7, 10" /></label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-lime" disabled={!owner} checked={b.auto_invoice} onChange={(e) => set('auto_invoice', e.target.checked)} /> Raise every active student's invoice automatically on the 1st</label>
+        <p className="text-xs text-mist sm:col-span-2 lg:col-span-3">Class times: weekdays U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM; weekends 5–6 PM. A student in both batches pays both fees. A student can have their own fee (sibling discount, scholarship) on their page. Reminders go to the parent app now; email and WhatsApp once those are connected.</p>
+        {owner && <div><button className="btn-primary !py-2.5">Save</button></div>}
       </form>
     </Card>
   )

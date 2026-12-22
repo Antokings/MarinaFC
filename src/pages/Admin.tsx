@@ -6,6 +6,7 @@ import { Msg } from '../components/admin/ui'
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
 import { bannerImages } from '../config/gallery'
+import { academyTick } from '../lib/academy/admin'
 import { TodayTab } from '../components/admin/TodayTab'
 import { BookingsTab } from '../components/admin/BookingsTab'
 import { AvailabilityTab } from '../components/admin/AvailabilityTab'
@@ -47,6 +48,8 @@ export default function AdminPage() {
     if (!backendReady) { setMe(null); return }
     currentAdmin().then(setMe).catch(() => setMe(null))
   }, [])
+  // monthly invoices on the 1st + fee reminders (also runs from the database scheduler when enabled)
+  useEffect(() => { if (me) void academyTick() }, [me])
   const go = (id: string) => { setTab(id); setMenu(false); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
 
   if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>

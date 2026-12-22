@@ -11,8 +11,8 @@ export const previewConfig: PublicConfig = {
     open_time: '00:00', close_time: '24:00', slot_minutes: 30, min_slots: 2, max_slots: 8, advance_days: 30, hold_minutes: 10,
     cancel_cutoff_hours: 24, refund_percent: 100, coaching: null, terms: '', court_name: 'Turf (Football / Cricket)', courts: 1,
     base_rate: 0, weekend_rate: null,
-    coaching_windows: [1, 3, 5].map((d) => ({ weekday: d, start: '16:30', end: '19:30', label: 'Academy coaching' }))
-      .concat([0, 2, 4, 6].map((d) => ({ weekday: d, start: '18:30', end: '19:30', label: 'Academy coaching' }))),
+    coaching_windows: [1, 2, 3, 4, 5].map((d) => ({ weekday: d, start: '16:30', end: '18:30', label: 'Academy coaching' }))
+      .concat([0, 6].map((d) => ({ weekday: d, start: '17:00', end: '18:00', label: 'Academy coaching' }))),
   },
   pickleball: {
     open_time: '00:00', close_time: '24:00', slot_minutes: 30, min_slots: 1, max_slots: 6, advance_days: 30, hold_minutes: 10,

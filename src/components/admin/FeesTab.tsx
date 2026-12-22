@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, Download, FileText, Plus, Wand2 } from 'lucide-react'
-import { createInvoice, generateInvoices, getBusiness, listGuardians, listInvoices, listPrograms, listStudents, markInvoicePaid, updateInvoice, type Business, type FeeInvoice, type Guardian, type Program, type Student } from '../../lib/academy/admin'
+import { academyTick, createInvoice, generateInvoices, listReminders, planFee, planLabel, type Reminder, getBusiness, listGuardians, listInvoices, listPrograms, listStudents, markInvoicePaid, updateInvoice, type Business, type FeeInvoice, type Guardian, type Program, type Student } from '../../lib/academy/admin'
 import { invoiceHtml, openInvoice } from '../../lib/academy/invoice'
 import { asset } from '../../lib/asset'
 import { rupees } from '../../lib/booking/format'
@@ -18,6 +18,7 @@ export function FeesTab() {
   const [gd, setGd] = useState<Guardian[]>([])
   const [pr, setPr] = useState<Program[]>([])
   const [biz, setBiz] = useState<Business | null>(null)
+  const [rem, setRem] = useState<Reminder[]>([])
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
@@ -26,8 +27,9 @@ export function FeesTab() {
 
   const load = useCallback(async () => {
     try {
-      const [i, s, g, p, b] = await Promise.all([listInvoices(), listStudents(), listGuardians(), listPrograms(), getBusiness()])
-      setInv(i); setSt(s); setGd(g); setPr(p); setBiz(b)
+      await academyTick()
+      const [i, s, g, p, b, r] = await Promise.all([listInvoices(), listStudents(), listGuardians(), listPrograms(), getBusiness(), listReminders().catch(() => [])])
+      setInv(i); setSt(s); setGd(g); setPr(p); setBiz(b); setRem(r)
     } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) }
   }, [])
   useEffect(() => { void load() }, [load])
@@ -37,7 +39,6 @@ export function FeesTab() {
     return inv.filter((i) => (!month || i.period_month.startsWith(month)) && (!status || i.status === status) && (!s || i.number.toLowerCase().includes(s) || (stu(i.student_id)?.name ?? '').toLowerCase().includes(s)))
   }, [inv, month, status, q, st]) // eslint-disable-line react-hooks/exhaustive-deps
   const sum = (f: (i: FeeInvoice) => boolean) => view.filter(f).reduce((a, i) => a + Number(i.total), 0)
-  const unpricedPrograms = pr.filter((p) => p.is_active && Number(p.monthly_fee) <= 0)
 
   function print(i: FeeInvoice) {
     if (!biz) return
@@ -57,7 +58,6 @@ export function FeesTab() {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
-      {unpricedPrograms.length > 0 && <Msg kind="err">Set the monthly fee for {unpricedPrograms.map((p) => p.name).join(', ')} in Settings, otherwise those students get no invoice.</Msg>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile k="Billed" v={rupees(sum((i) => i.status !== 'cancelled'))} />
         <Tile k="Collected" v={rupees(sum((i) => i.status === 'paid'))} />
@@ -69,7 +69,7 @@ export function FeesTab() {
         <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding('invoice')}><Plus size={16} /> One invoice</button>
         <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding('payment')} data-testid="record-payment"><Plus size={16} /> Record a payment</button>
       </div>}>
-        <p className="text-sm text-mist">“Create invoices” bills every active student once for the month (programme fee, or the student's own fee). Parents see and pay them in the parent portal. Use “Record a payment” when a parent paid before an invoice was made: it makes the invoice and marks it paid.</p>
+        <p className="text-sm text-mist">Invoices are raised automatically on the 1st for every active student (batch fee, or the student's own fee) and are due by the {biz?.fee_due_day ?? 10}th. Parents see and pay them in the parent portal and get reminders on the {(biz?.reminder_days ?? [5, 7, 10]).join(', ')}. “Create invoices” does the same by hand for any month. Use “Record a payment” when a parent paid before an invoice was made: it makes the invoice and marks it paid.</p>
       </Card>
 
       {adding && biz && <NewInvoice mode={adding} students={st.filter((s) => s.status !== 'left')} programs={pr} biz={biz} month={month || thisMonth()} onClose={() => setAdding(null)}
@@ -93,7 +93,7 @@ export function FeesTab() {
                     <td className="px-3 py-2">{stu(i.student_id)?.name}</td>
                     <td className="px-3 py-2 text-mist">{monthLabel(i.period_month)}</td>
                     <td className="px-3 py-2 font-semibold">{rupees(Number(i.total))}</td>
-                    <td className="px-3 py-2"><Pill v={i.status} label={i.status === 'unpaid' ? (i.due_date && i.due_date < new Date().toISOString().slice(0, 10) ? 'overdue' : 'due') : undefined} />{i.status === 'paid' && <span className="ml-2 text-xs text-mist">{i.paid_via}</span>}</td>
+                    <td className="px-3 py-2"><Pill v={i.status} label={i.status === 'unpaid' ? (i.due_date && i.due_date < new Date().toISOString().slice(0, 10) ? 'overdue' : 'due') : undefined} />{i.status === 'paid' && <span className="ml-2 text-xs text-mist">{i.paid_via}</span>}{i.status === 'unpaid' && rem.some((x) => x.invoice_id === i.id) && <span className="ml-2 text-xs text-orange-200" title={`Reminders sent: ${rem.filter((x) => x.invoice_id === i.id).map((x) => x.remind_on.slice(8)).join(', ')}`}>🔔 {rem.filter((x) => x.invoice_id === i.id).length}</span>}</td>
                     <td className="px-3 py-2"><input className="field !w-28 !px-2 !py-1 text-xs" defaultValue={i.zoho_invoice_no ?? ''} placeholder="—" aria-label="Zoho invoice number"
                       onBlur={async (e) => { const v = e.target.value.trim() || null; if (v === i.zoho_invoice_no) return; try { await updateInvoice(i.id, { zoho_invoice_no: v }); setMsg({ k: 'ok', t: `Zoho number saved for ${i.number}.` }) } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } }} /></td>
                     <td className="whitespace-nowrap px-3 py-2 text-xs">
@@ -128,10 +128,10 @@ function PayForm({ i, name, onClose, onDone, onErr }: { i: FeeInvoice; name: str
   )
 }
 
-function NewInvoice({ mode, students, programs, biz, month, onClose, onDone, onErr }: { mode: 'invoice' | 'payment'; students: Student[]; programs: Program[]; biz: Business; month: string; onClose: () => void; onDone: (t: string) => void; onErr: (t: string) => void }) {
+function NewInvoice({ mode, students, biz, month, onClose, onDone, onErr }: { mode: 'invoice' | 'payment'; students: Student[]; programs?: Program[]; biz: Business; month: string; onClose: () => void; onDone: (t: string) => void; onErr: (t: string) => void }) {
   const [f, setF] = useState({ student_id: '', month, description: '', amount: '', via: 'cash', ref: '' })
   const s = students.find((x) => x.id === f.student_id)
-  const def = s ? Number(s.monthly_fee ?? programs.find((p) => p.id === s.program_id)?.monthly_fee ?? 0) : 0
+  const def = s ? Number(s.monthly_fee ?? planFee(s.plan, biz)) : 0
   const amount = f.amount === '' ? def : Number(f.amount)
   const gst = Math.round(amount * Number(biz.gst_percent)) / 100
   async function save(e: React.FormEvent) {
@@ -141,7 +141,7 @@ function NewInvoice({ mode, students, programs, biz, month, onClose, onDone, onE
     try {
       const m = `${f.month}-01`
       const due = new Date(Date.parse(m + 'T00:00:00Z') + (biz.fee_due_day - 1) * 864e5).toISOString().slice(0, 10)
-      const id = await createInvoice({ student_id: s.id, period_month: m, description: f.description || `${programs.find((p) => p.id === s.program_id)?.name ?? 'Academy'} coaching fee – ${monthLabel(m)}`, amount, gst_percent: Number(biz.gst_percent), due_date: due })
+      const id = await createInvoice({ student_id: s.id, period_month: m, description: f.description || `Academy fee – ${planLabel(s.plan)} – ${monthLabel(m)}`, amount, gst_percent: Number(biz.gst_percent), due_date: due })
       if (mode === 'payment') await markInvoicePaid(id, f.via, f.ref)
       onDone(mode === 'payment' ? `Payment of ${rupees(amount + gst)} from ${s.name} recorded, with its invoice.` : `Invoice created for ${s.name}.`)
     } catch (x) { onErr((x as Error).message) }

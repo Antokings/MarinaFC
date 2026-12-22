@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, Trash2, UserPlus } from 'lucide-react'
-import { addGuardian, deleteStudent, listGuardians, listPrograms, listStudents, removeGuardian, saveStudent, type Guardian, type Program, type Student } from '../../lib/academy/admin'
+import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, listPrograms, listStudents, planFee, planLabel, PLANS, removeGuardian, saveStudent, type Business, type Guardian, type Plan, type Program, type Student } from '../../lib/academy/admin'
 import { inr } from '../../lib/booking/format'
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
 
-const blank: Partial<Student> = { name: '', status: 'active', program_id: 'foundation', joined_on: new Date().toISOString().slice(0, 10) }
+const blank: Partial<Student> = { name: '', status: 'active', program_id: 'foundation', plan: 'weekday', joined_on: new Date().toISOString().slice(0, 10) }
 const age = (dob: string | null) => (dob ? Math.floor((Date.now() - Date.parse(dob)) / 3.15576e10) : null)
 
 export function StudentsTab({ owner }: { owner: boolean }) {
   const [st, setSt] = useState<Student[]>([])
   const [gd, setGd] = useState<Guardian[]>([])
   const [pr, setPr] = useState<Program[]>([])
+  const [biz, setBiz] = useState<Business | null>(null)
   const [q, setQ] = useState('')
   const [prog, setProg] = useState('')
   const [status, setStatus] = useState('active')
   const [edit, setEdit] = useState<Partial<Student> | null>(null)
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
   const load = useCallback(async () => {
-    try { const [a, b, c] = await Promise.all([listStudents(), listGuardians(), listPrograms()]); setSt(a); setGd(b); setPr(c) } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) }
+    try { const [a, b, c] = await Promise.all([listStudents(), listGuardians(), listPrograms()]); setSt(a); setGd(b); setPr(c); setBiz(await getBusiness().catch(() => null)) } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) }
   }, [])
   useEffect(() => { void load() }, [load])
   const pName = (id: string | null) => pr.find((p) => p.id === id)?.name ?? '—'
@@ -32,13 +33,13 @@ export function StudentsTab({ owner }: { owner: boolean }) {
     <div className="space-y-5">
       {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
       <Msg kind="ok">A parent signs in to the <a className="underline" href={`${import.meta.env.BASE_URL}parents/`} target="_blank" rel="noreferrer">parent portal</a> with the email you add here (first time: "Create account" with that email). They only ever see their own child's photos, documents and fees.</Msg>
-      {edit && <StudentForm s={edit} programs={pr} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
+      {edit && <StudentForm s={edit} programs={pr} biz={biz} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
         onClose={() => setEdit(null)} onMsg={setMsg} onSaved={async (s) => { await load(); setEdit(s) }} onDeleted={async () => { setEdit(null); await load() }} />}
       <Card title={`Students (${view.length})`} right={<div className="flex flex-wrap gap-2">
         <input className="field !w-52 !py-2" placeholder="Search child or parent" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto !py-2" value={prog} onChange={(e) => setProg(e.target.value)}><option value="">All programmes</option>{pr.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <select className="field !w-auto !py-2" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option><option value="active">Active</option><option value="paused">Paused</option><option value="left">Left</option></select>
-        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('students.csv', [['Name', 'DOB', 'Programme', 'Batch', 'Time', 'Fee', 'Status', 'Joined', 'Parents'], ...view.map((x) => [x.name, x.dob, pName(x.program_id), x.batch, x.time_slot, x.monthly_fee ?? pr.find((p) => p.id === x.program_id)?.monthly_fee, x.status, x.joined_on, gd.filter((g) => g.student_id === x.id).map((g) => `${g.name ?? ''} <${g.email}> ${g.phone ?? ''}`).join('; ')])])}><Download size={16} /> CSV</button>
+        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('students.csv', [['Name', 'DOB', 'Age group', 'Batch', 'Time', 'Fee', 'Status', 'Joined', 'Parents'], ...view.map((x) => [x.name, x.dob, pName(x.program_id), planLabel(x.plan), x.time_slot || classTime(x.plan, x.program_id), x.monthly_fee ?? planFee(x.plan, biz), x.status, x.joined_on, gd.filter((g) => g.student_id === x.id).map((g) => `${g.name ?? ''} <${g.email}> ${g.phone ?? ''}`).join('; ')])])}><Download size={16} /> CSV</button>
         <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={() => setEdit({ ...blank })} data-testid="add-student"><Plus size={16} /> Add student</button>
       </div>}>
         {view.length === 0 ? <p className="text-mist">No students yet. Add your first student, then add the parent's email.</p> : (
@@ -49,7 +50,7 @@ export function StudentsTab({ owner }: { owner: boolean }) {
                 <li key={x.id}>
                   <button type="button" onClick={() => setEdit(x)} className="w-full rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left transition hover:border-lime/50">
                     <p className="font-display text-lg font-bold">{x.name} {age(x.dob) !== null && <span className="text-sm font-normal text-mist">· {age(x.dob)} yrs</span>}</p>
-                    <p className="text-sm text-mist">{pName(x.program_id)}{x.batch ? ` · ${x.batch}` : ''}{x.time_slot ? ` · ${x.time_slot}` : ''}</p>
+                    <p className="text-sm text-mist">{pName(x.program_id)} · {planLabel(x.plan)}</p><p className="text-xs text-mist">{x.time_slot || classTime(x.plan, x.program_id)}</p>
                     <p className={`mt-2 text-xs ${parents.length ? 'text-white/70' : 'text-orange-300'}`}>{parents.length ? parents.map((g) => g.name || g.email).join(', ') : 'No parent login yet'}</p>
                     {x.status !== 'active' && <p className="mt-1 text-xs uppercase text-orange-300">{x.status}</p>}
                   </button>
@@ -63,15 +64,15 @@ export function StudentsTab({ owner }: { owner: boolean }) {
   )
 }
 
-function StudentForm({ s, programs, guardians, owner, onClose, onSaved, onDeleted, onMsg }: {
-  s: Partial<Student>; programs: Program[]; guardians: Guardian[]; owner: boolean
+function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onDeleted, onMsg }: {
+  s: Partial<Student>; programs: Program[]; biz: Business | null; guardians: Guardian[]; owner: boolean
   onClose: () => void; onSaved: (s: Student) => void; onDeleted: () => void; onMsg: (m: { k: 'ok' | 'err'; t: string }) => void
 }) {
   const [f, setF] = useState<Partial<Student>>(s)
   const [g, setG] = useState({ name: '', email: '', phone: '', relation: 'Parent' })
   useEffect(() => setF(s), [s])
   const set = (k: keyof Student, v: unknown) => setF((x) => ({ ...x, [k]: v === '' ? null : v }))
-  const fee = programs.find((p) => p.id === f.program_id)?.monthly_fee ?? 0
+  const fee = planFee((f.plan ?? 'weekday') as Plan, biz)
   async function save(e: React.FormEvent) {
     e.preventDefault()
     try { const r = await saveStudent({ ...f, name: (f.name ?? '').trim() } as Student); onMsg({ k: 'ok', t: `${r.name} saved.${f.id ? '' : ' Now add a parent email below.'}` }); onSaved(r) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
@@ -82,10 +83,10 @@ function StudentForm({ s, programs, guardians, owner, onClose, onSaved, onDelete
         <label><span className="label">Child's name</span><input className="field" required value={f.name ?? ''} onChange={(e) => set('name', e.target.value)} /></label>
         <label><span className="label">Date of birth</span><input className="field" type="date" value={f.dob ?? ''} onChange={(e) => set('dob', e.target.value)} /></label>
         <label><span className="label">Gender</span><select className="field" value={f.gender ?? ''} onChange={(e) => set('gender', e.target.value)}><option value="">—</option><option>Boy</option><option>Girl</option></select></label>
-        <label><span className="label">Programme</span><select className="field" value={f.program_id ?? ''} onChange={(e) => set('program_id', e.target.value)}>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ages ? ` (${p.ages})` : ''}</option>)}</select></label>
-        <label><span className="label">Batch</span><input className="field" placeholder="e.g. Mon/Wed/Fri" value={f.batch ?? ''} onChange={(e) => set('batch', e.target.value)} /></label>
-        <label><span className="label">Time</span><input className="field" placeholder="e.g. 4:30–6 PM" value={f.time_slot ?? ''} onChange={(e) => set('time_slot', e.target.value)} /></label>
-        <label><span className="label">Monthly fee (leave empty for {inr(Number(fee))})</span><input className="field" type="number" min={0} value={f.monthly_fee ?? ''} onChange={(e) => set('monthly_fee', e.target.value === '' ? null : Number(e.target.value))} /></label>
+        <label><span className="label">Age group / programme</span><select className="field" value={f.program_id ?? ''} onChange={(e) => set('program_id', e.target.value)}>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ages ? ` (${p.ages})` : ''}</option>)}</select></label>
+        <label><span className="label">Batch</span><select className="field" value={f.plan ?? 'weekday'} onChange={(e) => set('plan', e.target.value)} data-testid="plan">{PLANS.map((p) => <option key={p.v} value={p.v}>{p.l} ({p.days}) · ₹{planFee(p.v, biz).toLocaleString('en-IN')}</option>)}</select></label>
+        <label><span className="label">Class time (automatic, change only if different)</span><input className="field" placeholder={classTime((f.plan ?? 'weekday') as Plan, f.program_id ?? null)} value={f.time_slot ?? ''} onChange={(e) => set('time_slot', e.target.value)} /></label>
+        <label><span className="label">Own monthly fee (empty = batch fee {inr(Number(fee))})</span><input className="field" type="number" min={0} value={f.monthly_fee ?? ''} onChange={(e) => set('monthly_fee', e.target.value === '' ? null : Number(e.target.value))} /></label>
         <label><span className="label">Joined on</span><input className="field" type="date" required value={f.joined_on ?? ''} onChange={(e) => set('joined_on', e.target.value)} /></label>
         <label><span className="label">Status</span><select className="field" value={f.status ?? 'active'} onChange={(e) => set('status', e.target.value)}><option value="active">Active</option><option value="paused">Paused (no fee)</option><option value="left">Left</option></select></label>
         <label className="sm:col-span-2 lg:col-span-3"><span className="label">Medical / allergies</span><input className="field" value={f.medical ?? ''} onChange={(e) => set('medical', e.target.value)} /></label>

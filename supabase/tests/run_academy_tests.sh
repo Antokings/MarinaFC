@@ -13,13 +13,13 @@ as() { local u=$1; shift; $P -c "set role authenticated; select set_config('requ
 ADM=11111111-1111-1111-1111-111111111111; PA=66666666-6666-6666-6666-666666666666; PB=77777777-7777-7777-7777-777777777777; CU=88888888-8888-8888-8888-888888888888
 
 echo "== reset"
-psql -d $DB -X -q -f "$(dirname "$0")/../migrations/013_parent_portal.sql" >/dev/null 2>&1
-su_ "truncate fee_invoices, media_students, media, student_guardians, students, announcements, admin_users, audit_log cascade; delete from storage.objects;
+for f in 013_parent_portal 014_batches_fees_reminders; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
+su_ "truncate fee_reminders, academy_month_runs, fee_invoices, media_students, media, student_guardians, students, announcements, admin_users, audit_log cascade; delete from storage.objects;
  delete from auth.users where id in ('$ADM','$PA','$PB','$CU');
  insert into auth.users(id,email) values ('$ADM','owner@x.in'),('$PA','Priya@Mail.com'),('$PB','ravi@mail.com'),('$CU','someone@mail.com');
  insert into admin_users(user_id,email,role) values ('$ADM','owner@x.in','owner');
  update academy_programs set monthly_fee = case id when 'foundation' then 2000 when 'developmental' then 2500 else 3000 end;
- update business_settings set gst_percent = 18, fee_due_day = 5;" >/dev/null
+ update business_settings set gst_percent = 18, fee_due_day = 5, weekday_fee = 3500, weekend_fee = 2500, reminder_days = '{5,7,10}', auto_invoice = true;" >/dev/null
 
 echo "== admin manages students"
 S1=$(as $ADM "insert into students(name, program_id, batch) values ('Arjun', 'foundation', 'Batch 1') returning 'id:'||id" | sed -n 's/^id://p')
@@ -53,7 +53,7 @@ echo "== monthly fee invoices"
 ok "only admins generate"                   "$(as $PA "select admin_generate_fee_invoices('2027-01-01')")" "FORBIDDEN"
 ok "generate January: 2 active students"    "$(as $ADM "select admin_generate_fee_invoices('2027-01-15')")" "2"
 ok "running again adds none"                "$(as $ADM "select admin_generate_fee_invoices('2027-01-01')")" "0"
-ok "programme fee + 18% GST"                "$($P -c "select amount||'/'||gst_amount||'/'||total||'/'||due_date from fee_invoices where student_id='$S1'")" "2000.00/360.00/2360.00/2027-01-05"
+ok "weekday batch fee + 18% GST"            "$($P -c "select amount||'/'||gst_amount||'/'||total||'/'||due_date from fee_invoices where student_id='$S1'")" "3500.00/630.00/4130.00/2027-01-05"
 ok "per-child fee overrides programme"      "$($P -c "select amount from fee_invoices where student_id='$S2'")" "3500.00"
 ok "numbered MFC-YYYY-00001…"               "$($P -c "select count(*) from fee_invoices where number ~ '^MFC-[0-9]{4}-[0-9]{5}$'")" "2"
 ok "Ravi sees only Meera's invoice"         "$(as $PB "select count(*) from fee_invoices")" "1"
@@ -91,6 +91,32 @@ ok "Ravi pays Meera's fee online (demo)"    "$(as $PB "select parent_demo_pay_in
 ok "recorded as online with a DEMO ref"     "$($P -c "select paid_via||'/'||left(payment_ref,9) from fee_invoices where id='$I2'")" "online/DEMO-UPI-"
 ok "paying twice is harmless"               "$(as $PA "select parent_demo_pay_invoice('$I2','card')->>'payment_ref'")" "DEMO-UPI-"
 ok "anon can't pay"                         "$(anon "select parent_demo_pay_invoice('$I2','upi')")" "permission denied"
+
+echo "== batches, automatic invoices, reminders (014)"
+su_ "update business_settings set gst_percent = 0, fee_due_day = 10; update students set status='left'" >/dev/null
+W1=$(as $ADM "insert into students(name, plan, joined_on) values ('Weekday Kid','weekday','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
+W2=$(as $ADM "insert into students(name, plan, joined_on) values ('Weekend Kid','weekend','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
+W3=$(as $ADM "insert into students(name, plan, joined_on) values ('Both Kid','both','2027-01-01') returning 'id:'||id" | sed -n 's/^id://p')
+as $ADM "insert into student_guardians(student_id,email,name) values ('$W2','ravi@mail.com','Ravi')" >/dev/null
+ok "a parent can't run the job for another day" "$(as $PB "select academy_tick('2027-02-01')")" "FORBIDDEN"
+ok "1 Feb: job raises 3 invoices"           "$(as $ADM "select academy_tick('2027-02-01')->>'invoices_created'")" "3"
+ok "fees: weekday 3500, weekend 2500, both 6000" "$($P -c "select string_agg(amount::int::text, ',' order by amount) from fee_invoices where period_month='2027-02-01'")" "2500,3500,6000"
+ok "due on the 10th"                        "$($P -c "select distinct due_date from fee_invoices where period_month='2027-02-01'")" "2027-02-10"
+ok "description names the batch"            "$($P -c "select description from fee_invoices where student_id='$W2' and period_month='2027-02-01'")" "Weekend batch (Sat–Sun)"
+su_ "update fee_invoices set status='cancelled' where student_id='$W3' and period_month='2027-02-01'" >/dev/null
+ok "job runs once a month (cancelled stays cancelled)" "$(as $ADM "select academy_tick('2027-02-03')->>'invoices_created'")" "0"
+ok "no reminder before the 5th"             "$($P -c "select count(*) from fee_reminders")" "0"
+ok "5th: reminders for 2 unpaid"            "$(as $ADM "select academy_tick('2027-02-05')->>'reminders_added'")" "2"
+ok "5th again: no duplicates"               "$(as $ADM "select academy_tick('2027-02-05')->>'reminders_added'")" "0"
+ok "Ravi sees his reminder"                 "$(as $PB "select jsonb_array_length(parent_reminders())")" "1"
+ok "Priya sees none (not her child)"        "$(as $PA "select jsonb_array_length(parent_reminders())")" "0"
+as $PB "select parent_dismiss_reminders()" >/dev/null
+ok "dismissed"                              "$(as $PB "select jsonb_array_length(parent_reminders())")" "0"
+WI=$($P -c "select id from fee_invoices where student_id='$W2' and period_month='2027-02-01'")
+as $PB "select parent_demo_pay_invoice('$WI','upi')" >/dev/null
+ok "7th: only the still-unpaid one"         "$(as $ADM "select academy_tick('2027-02-07')->>'reminders_added'")" "1"
+ok "10th (skipped 7th check): one more"     "$(as $ADM "select academy_tick('2027-02-12')->>'reminders_added'")" "1"
+ok "turf coaching Mon–Fri 4:30–6:30, weekend 5–6" "$($P -c "select string_agg(weekday||':'||to_char(start_time,'HH24:MI')||'-'||to_char(end_time,'HH24:MI'), ' ' order by weekday) from coaching_windows where sport='football'")" "0:17:00-18:00 1:16:30-18:30 2:16:30-18:30 3:16:30-18:30 4:16:30-18:30 5:16:30-18:30 6:17:00-18:00"
 
 echo "RESULT: $pass passed, $fail failed"
 [ $fail -eq 0 ]

@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql` and `013_parent_portal.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql` and `014_batches_fees_reminders.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -59,3 +59,11 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - Tabs: Home (children, fee due, latest photos, news for parents), Photos (view, download one or all), Reports (progress documents), Fees (pay online, invoice / receipt PDF).
 - Fee payment is a DEMO checkout while `payment_config.mode = 'demo'` (nothing charged); it marks the invoice paid "online" with a DEMO reference. Razorpay replaces it later.
 - Installing from `/parents/` gives the "MFC Parents" app (its own manifest `parents.webmanifest`), which opens straight to the portal.
+
+## Batches, fees and reminders (migration 014)
+
+- Weekday batch (Mon–Fri): U-8 & U-10 4:30–5:30 PM, U-12 & U-14 5:30–6:30 PM, ₹3,500 / month. Weekend batch (Sat–Sun) 5–6 PM, ₹2,500 / month. A student can be in both (both fees). No GST.
+- Each student has a batch (`students.plan`); fees, due day (10th) and reminder days (5, 7, 10) are in Admin → Settings.
+- `academy_tick()` raises every active student's invoice once on/after the 1st and adds a reminder for each unpaid invoice on each reminder day. It runs whenever the admin or a parent opens their portal, and daily at 00:05 IST via pg_cron if that extension is enabled (Database → Extensions → pg_cron, then run 014 again).
+- Reminders show in the parent app now (`fee_reminders`, channel `app`). Email and WhatsApp channels are added when those services are connected.
+- Turf coaching blocks: Mon–Fri 4:30–6:30 PM, Sat–Sun 5–6 PM.

@@ -8,10 +8,10 @@ import { logOut, updatePassword, useSession } from '../lib/booking/account'
 import { rupees } from '../lib/booking/format'
 import { useInstall } from '../lib/pwa'
 import {
-  fileUrls, getBusiness, listGuardians, listInvoices, listMedia, listMediaTags, listPrograms, listStudents, publicAnnouncements,
+  academyTick, classTime, fileUrls, getBusiness, planFee, planLabel, listGuardians, listInvoices, listMedia, listMediaTags, listPrograms, listStudents, publicAnnouncements,
   type Business, type FeeInvoice, type Guardian, type Media, type MediaTag, type Program, type Student,
 } from '../lib/academy/admin'
-import { downloadFile, parentStatus, type ParentStatus } from '../lib/academy/parent'
+import { dismissReminders, downloadFile, parentReminders, parentStatus, type ParentReminder, type ParentStatus } from '../lib/academy/parent'
 import { invoiceHtml, openInvoice } from '../lib/academy/invoice'
 import { AuthPanel } from '../components/account/AuthForms'
 import { FeeCheckout } from '../components/parents/FeeCheckout'
@@ -96,11 +96,14 @@ function Portal({ email }: { email: string }) {
   const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.id === window.location.hash.slice(1)) ? (window.location.hash.slice(1) as Tab) : 'home'))
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [paying, setPaying] = useState<FeeInvoice | null>(null)
+  const [reminders, setReminders] = useState<ParentReminder[]>([])
 
   const load = useCallback(async () => {
     try {
       const s = await parentStatus(); setSt(s)
       if (!s.children) return
+      await academyTick()   // this month's invoice and today's reminders, if not done yet
+      setReminders(await parentReminders())
       const [students, programs, guardians, media, tags, invoices, biz, posts] = await Promise.all([
         listStudents(), listPrograms(), listGuardians(), listMedia(), listMediaTags(), listInvoices(), getBusiness().catch(() => null), publicAnnouncements('parents').catch(() => []),
       ])
@@ -165,6 +168,12 @@ function Portal({ email }: { email: string }) {
 
             {tab === 'home' && (
               <div className="space-y-6" data-testid="p-home">
+                {reminders.length > 0 && (
+                  <div className="flex items-start justify-between gap-3 rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm" role="alert" data-testid="fee-reminder">
+                    <p><b>Reminder:</b> please pay {reminders.length === 1 ? `${reminders[0].student}'s ${monthLabel(reminders[0].period_month)} fee` : 'the academy fees below'} by {reminders[0].due_date ? new Date(reminders[0].due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) : 'the due date'}.</p>
+                    <button type="button" className="shrink-0 text-white/70 hover:text-white" aria-label="Dismiss reminder" onClick={() => { void dismissReminders(); setReminders([]) }}><X size={18} /></button>
+                  </div>
+                )}
                 {due.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/40 bg-orange-500/10 p-5">
                     <div><p className="font-display text-xl font-bold uppercase">Fee due: {rupees(due.reduce((s, i) => s + Number(i.total), 0))}</p><p className="text-sm text-white/75">{due.map((i) => `${nameOf(i.student_id)} · ${monthLabel(i.period_month)}`).join(', ')}</p></div>
@@ -176,12 +185,12 @@ function Portal({ email }: { email: string }) {
                     const p = d.programs.find((x) => x.id === k.program_id)
                     return (
                       <div key={k.id} className="rounded-2xl border border-white/10 bg-graphite p-5">
-                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime">{p?.name ?? 'Academy'}</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime">{planLabel(k.plan)} · {p?.ages ?? p?.name ?? 'Academy'}</p>
                         <h2 className="mt-1 font-display text-3xl font-bold uppercase">{k.name}</h2>
                         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                          {k.batch && <><dt className="text-mist">Days</dt><dd>{k.batch}</dd></>}
-                          {k.time_slot && <><dt className="text-mist">Time</dt><dd>{k.time_slot}</dd></>}
-                          <dt className="text-mist">Monthly fee</dt><dd>{rupees(Number(k.monthly_fee ?? p?.monthly_fee ?? 0))}</dd>
+                          <dt className="text-mist">Classes</dt><dd>{k.time_slot || classTime(k.plan, k.program_id)}</dd>
+                          <dt className="text-mist">Monthly fee</dt><dd>{rupees(Number(k.monthly_fee ?? planFee(k.plan, d.biz)))}</dd>
+                          <dt className="text-mist">Pay by</dt><dd>{d.biz?.fee_due_day ?? 10}th of the month</dd>
                           <dt className="text-mist">With us since</dt><dd>{new Date(k.joined_on).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</dd>
                         </dl>
                       </div>
@@ -219,7 +228,8 @@ function Portal({ email }: { email: string }) {
 
             {tab === 'fees' && (
               <section data-testid="p-fees">
-                <h1 className="mb-4 font-display text-3xl font-bold uppercase">Fees</h1>
+                <h1 className="mb-1 font-display text-3xl font-bold uppercase">Fees</h1>
+                <p className="mb-4 text-sm text-mist">Each month's invoice arrives here on the 1st. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
                 {invoices.length === 0 ? <p className="text-mist">No fee invoices yet.</p> : (
                   <ul className="space-y-3">
                     {invoices.map((i) => {

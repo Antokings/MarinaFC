@@ -24,3 +24,12 @@ export async function downloadFile(path: string, name: string) {
   const a = document.createElement('a'); a.href = data.signedUrl; a.rel = 'noopener'; a.download = name
   document.body.appendChild(a); a.click(); a.remove()
 }
+
+export interface ParentReminder { id: string; remind_on: string; invoice_id: string; number: string; total: number; due_date: string | null; student: string; period_month: string }
+export async function parentReminders() {
+  const c = await getClient()
+  const { data, error } = await c.rpc('parent_reminders')
+  if (error) return [] as ParentReminder[]
+  return (data ?? []) as ParentReminder[]
+}
+export async function dismissReminders() { const c = await getClient(); await c.rpc('parent_dismiss_reminders') }
