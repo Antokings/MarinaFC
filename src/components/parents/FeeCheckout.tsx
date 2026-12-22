@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, Smartphone, X } from 'lucide-react'
 import type { FeeInvoice } from '../../lib/academy/admin'
 import { payFeeDemo, type FeeMethod } from '../../lib/academy/parent'
@@ -46,7 +47,7 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
     try { const f = await payFeeDemo(invoice.id, method); setPaid(f); setStage('done'); onPaid(f) } catch (e) { setErr((e as Error).message); setStage('form') }
   }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Pay fee" data-testid="fee-checkout">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-5 sm:rounded-3xl sm:p-7">
         <div className="flex items-start justify-between gap-3">
@@ -105,5 +106,5 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
         )}
       </div>
     </div>
-  )
+  , document.body)
 }

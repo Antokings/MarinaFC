@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { GalleryItem } from '../../config/gallery'
@@ -35,7 +36,7 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
     }
   }, [open, index, items.length, onClose, onChange])
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {item && (
         <motion.div
@@ -86,5 +87,5 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  , document.body)
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, ArrowRight, CalendarClock, Loader2, X } from 'lucide-react'
 import { rescheduleMyBooking, rescheduleQuote, type RescheduleQuote } from '../../lib/booking/account'
 import { getDaySlots } from '../../lib/booking/api'
@@ -66,8 +67,10 @@ export function RescheduleDialog({ booking: b, onDone, onClose }: { booking: Boo
     try { onDone(await rescheduleMyBooking(b.id, day, start, final && accept)) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
 
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o } }, [])
   const diff = quote ? Number(quote.difference) : 0
-  return (
+  // Rendered on <body> so the page footer (and any animated parent) can never cover it
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="rs-title" data-testid="reschedule-dialog">
       <div className="max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-8">
         <div className="flex items-start justify-between gap-4">
@@ -153,5 +156,5 @@ export function RescheduleDialog({ booking: b, onDone, onClose }: { booking: Boo
         </div>
       </div>
     </div>
-  )
+  , document.body)
 }
