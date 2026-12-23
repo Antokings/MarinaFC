@@ -91,7 +91,7 @@ ok "offer booking amount 1600"    "$O" '"amount": 1600'
 ok "offer booking advance 640"    "$O" '"advance_amount": 640'
 ok "offer stored on booking"      "$O" '"offer_label": "Inaugural offer 20%"'
 ok "offer applies to pickleball"  "$(price pickleball null $WD 10:00 2)" "400"
-OUT=$($P -c "select ist_now()::date + 31")
+OUT=$($P -c "select d::date from generate_series(ist_now()::date + 31, ist_now()::date + 40, '1 day') d where extract(dow from d) between 1 and 5 limit 1")
 ok "no offer after it ends"       "$(anon "select get_price('football','7v7','$OUT','07:00',2)->>'total'")" "2000"
 ok "config shows the offer"       "$(anon "select get_public_config()->'football'->'offer'->>'percent_off'")" "20"
 ok "config lists both sizes"      "$(anon "select get_public_config()->'football'->'sizes'")" '"5v5"'

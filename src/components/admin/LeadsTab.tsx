@@ -62,10 +62,10 @@ export function LeadsTab({ onChange }: { onChange?: () => void }) {
                 <li key={r.id}>
                   <button type="button" onClick={() => setSel(r)} className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-2 py-3 text-left hover:bg-white/[0.03] ${sel?.id === r.id ? 'bg-white/[0.04]' : ''}`}>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${st.tone}`}>{statusLabel(r.kind, st.v, st.l)}</span>
-                    <span className="min-w-0 flex-1"><b>{r.name}</b>{r.parent_name && <span className="text-mist"> · parent {r.parent_name}</span>}
+                    <span className="min-w-[12rem] flex-1"><b>{r.name}</b>{r.parent_name && <span className="text-mist"> · parent {r.parent_name}</span>}
                       <span className="block text-sm text-mist">{r.kind === 'registration' ? `Registration · ${r.program ?? 'programme not chosen'}${r.plan ? ` · ${r.plan}` : ''}${r.wants_trial ? ' · free trial' : ''}` : r.kind === 'job' ? `Coach application · ${r.role ?? ''}${r.details.licence ? ` · ${r.details.licence}` : ''}${r.resume_path ? ' · CV' : ''}` : `Enquiry · ${r.subject ?? ''}`}</span></span>
                     <span className="text-sm">{r.phone}</span>
-                    <span className="w-28 text-right text-xs text-mist">{when(r.created_at)}</span>
+                    <span className="text-xs text-mist sm:w-28 sm:text-right">{when(r.created_at)}</span>
                   </button>
                 </li>
               )

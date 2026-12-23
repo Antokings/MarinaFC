@@ -34,7 +34,7 @@ export function Navbar() {
   return (
     <>
       <header className={`site-header keep-dark fixed inset-x-0 top-0 z-50 transition duration-300 ${scrolled || open ? 'border-b border-white/10 bg-ink/90 backdrop-blur-md' : 'bg-transparent'}`}>
-        <div className="container-x flex h-[72px] items-center justify-between">
+        <div className="container-x flex h-[72px] items-center justify-between max-[359px]:!px-4">
           <Link to="/" aria-label="Marina FC – home">
             <Logo />
           </Link>
@@ -61,12 +61,12 @@ export function Navbar() {
             <Link to="/account" className="hidden h-11 w-11 place-items-center rounded-md border sm:grid border-white/15 text-white transition hover:border-lime hover:text-lime" aria-label="My account and bookings" title="Log in / My bookings">
               <UserRound size={20} />
             </Link>
-            <Link to="/book" className="btn-primary whitespace-nowrap !px-5 !py-2.5 text-sm max-sm:!px-4 max-sm:!py-2 max-sm:text-xs">
+            <Link to="/book" className="btn-primary whitespace-nowrap !px-5 !py-2.5 text-sm max-sm:!px-4 max-sm:!py-2 max-sm:text-xs max-[359px]:!px-2.5 max-[359px]:text-[0.68rem] max-[359px]:tracking-[0.08em]">
               Book Your Slot
             </Link>
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-md border border-white/15 text-white xl:hidden"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-white/15 text-white max-[359px]:h-10 max-[359px]:w-10 xl:hidden"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="mobile-menu"

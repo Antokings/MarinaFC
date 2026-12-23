@@ -28,6 +28,7 @@ function rows(b: Booking): [string, string][] {
     r.push(['Advance paid', `${inr(paid)}${b.payment_method ? ` · ${METHOD[b.payment_method] ?? b.payment_method}` : ''}${b.payment_provider === 'demo' ? ' (demo)' : ''}`])
     r.push(['Balance at venue', `${inr(balanceOf(b))} (pay before play)`])
   }
+  if (Number(b.service_charge ?? 0) > 0) r.push(['Online service charge', `${inr(Number(b.service_charge))} (paid with the advance)`])
   r.push(['Status', statusText(b)])
   return r
 }

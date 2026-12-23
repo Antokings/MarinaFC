@@ -20,7 +20,7 @@ OWNER=11111111-1111-1111-1111-111111111111; STAFF=22222222-2222-2222-2222-222222
 PAR=66666666-6666-6666-6666-666666666666
 
 psql -d $DB -X -q -f "$(dirname "$0")/00_stub.sql" >/dev/null 2>&1
-for m in 017_razorpay 018_no_gst_online_fee 020_zoho_crm 021_zoho_books 022_booking_channels 023_trial_leads 024_books_due_date 025_refunds; do
+for m in 017_razorpay 018_no_gst_online_fee 020_zoho_crm 021_zoho_books 022_booking_channels 023_trial_leads 024_books_due_date 025_refunds 026_service_charge_channels; do
   psql -d $DB -X -q -v ON_ERROR_STOP=1 -f "$(dirname "$0")/../migrations/$m.sql" >/dev/null 2>/tmp/ref_mig.err || { echo "migration $m failed"; cat /tmp/ref_mig.err; exit 1; }; done
 
 echo "== reset"
@@ -174,5 +174,20 @@ $P -c "select zoho_sync(50)" >/dev/null
 ok "no duplicate Books refund"            "$(cnt POST "$B/customerpayments/PAY1/refunds%")" "1"
 ok "nothing failed"                       "$($P -c "select count(*) from zoho_queue where attempts > 0")" "0"
 ok "refunding again refused"              "$(as $OWNER "select admin_refund('invoice','$F1',1,'cash',null)")" "REFUND_TOO_MUCH"
+
+echo "== 2% service charge on a turf advance"
+su_ "update business_settings set online_fee_percent = 2 where id = 1" >/dev/null
+BS=$(paid_booking football football $D 12:00)
+SC=$($P -c "select service_charge from bookings where id='$BS'")
+AD=$($P -c "select amount_paid from bookings where id='$BS'")
+ok "charge is 2% of the advance"          "$($P -c "select $SC = round($AD*0.02,2) and $SC > 0")" "t"
+QS=$(as $OWNER "select admin_refund_quote('booking','$BS')")
+ok "quote: money left includes the charge" "$($P -c "select ($(echo "$QS" | grep -o '"left": [0-9.]*' | cut -d' ' -f2)) = $AD + $SC")" "t"
+ok "quote: suggestion is the advance only" "$QS" "\"suggested\": $AD"
+ok "more than advance + charge refused"   "$(as $OWNER "select admin_refund('booking','$BS',$AD + $SC + 1,'original',null)")" "REFUND_TOO_MUCH"
+XS=$(as $OWNER "select admin_refund('booking','$BS',$AD + $SC,'original','We cancelled')")
+ok "owner can give the charge back too"   "$XS" '"status": "processed"'
+ok "Razorpay refunded advance + charge"   "$($P -c "select (content::jsonb->>'amount')::numeric = ($AD + $SC)*100 from extensions.http_log where uri like '%/refund' order by at desc limit 1")" "t"
+su_ "update business_settings set online_fee_percent = 0 where id = 1" >/dev/null
 
 echo; echo "passed $pass, failed $fail"; [ $fail -eq 0 ]

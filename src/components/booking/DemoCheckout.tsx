@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
 import type { Booking } from '../../lib/booking/types'
-import { payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
+import { onlineCharge, payOnline, PaymentCancelled, usePaymentInfo } from '../../lib/payments/razorpay'
 import { duration, gameName, inr, longDate, sizeName, t12 } from '../../lib/booking/format'
 
 /**
@@ -63,6 +63,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
   const [left, setLeft] = useState<number>(b.seconds_left ?? 600)
   const info = usePaymentInfo()
   const real = info?.mode === 'razorpay'
+  const svc = real ? onlineCharge(advance, Number(info?.online_fee_percent ?? 0)) : 0
 
   useEffect(() => {
     const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000)
@@ -143,7 +144,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
               </ul>
               {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
               <button type="button" className="btn-primary mt-6 w-full" disabled={!!busy} onClick={payReal} data-testid="pay">
-                {busy === 'pay' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />} {busy === 'pay' ? 'Opening Razorpay…' : `Pay ${inr(advance)}`}
+                {busy === 'pay' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />} {busy === 'pay' ? 'Opening Razorpay…' : `Pay ${inr(advance + svc)}`}
               </button>
               <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site. By paying you agree to our <Link to="/terms" className="text-lime hover:underline">Terms</Link> and <Link to="/refunds" className="text-lime hover:underline">Cancellation & Refund Policy</Link>.</p>
               <button type="button" className="mt-3 w-full text-center text-sm text-mist hover:text-red-300 disabled:opacity-50" disabled={!!busy} onClick={cancel}>
@@ -227,6 +228,8 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
             {b.offer_label && Number(b.discount) > 0 && <div className="flex justify-between text-mist"><dt>{b.offer_label}</dt><dd>− {inr(Number(b.discount))}</dd></div>}
             <div className="flex justify-between"><dt className="text-mist">Total</dt><dd className="font-semibold">{inr(b.amount)}</dd></div>
             <div className="flex justify-between text-lime"><dt>Advance now ({pct}%)</dt><dd className="font-bold">{inr(advance)}</dd></div>
+            {svc > 0 && <div className="flex justify-between text-mist" data-testid="service-charge"><dt>Online service charge ({Number(info?.online_fee_percent)}%)</dt><dd>{inr(svc)}</dd></div>}
+            {svc > 0 && <div className="flex justify-between text-lime"><dt>You pay now</dt><dd className="font-bold">{inr(advance + svc)}</dd></div>}
             <div className="flex justify-between border-t border-white/10 pt-2.5"><dt className="text-mist">At the venue ({100 - pct}%)</dt><dd className="font-semibold">{inr(balance)}</dd></div>
           </dl>
           <p className="mt-4 flex items-start gap-2 text-xs text-mist"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" /> Pay the balance at the venue before you start playing.</p>

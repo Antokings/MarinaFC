@@ -208,7 +208,7 @@ function StudentInvoices({ month, students, invoices, biz, guardians, onDone, on
         const hasParent = guardians.some((g) => g.student_id === s.id)
         return (
           <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-            <span className="min-w-0 flex-1"><b>{s.name}</b><span className="block text-xs text-mist">{planLabel(s.plan)} · {rupees(Number(planFee(s.plan, biz)))}{hasParent ? '' : ' · no parent email yet (they won\'t see it)'}</span></span>
+            <span className="min-w-[10rem] flex-1"><b>{s.name}</b><span className="block text-xs text-mist">{planLabel(s.plan)} · {rupees(Number(planFee(s.plan, biz)))}{hasParent ? '' : ' · no parent email yet (they won\'t see it)'}</span></span>
             {iv
               ? <span className="text-sm"><span className="font-mono text-lime">{iv.number}</span> · <Pill v={iv.status} label={iv.status === 'unpaid' ? 'due' : undefined} /></span>
               : <button type="button" className="btn-primary !px-4 !py-2 text-sm" disabled={busy === s.id} onClick={() => create(s)} data-testid="one-click-invoice"><FileText size={16} /> {busy === s.id ? 'Creating…' : 'Create invoice'}</button>}

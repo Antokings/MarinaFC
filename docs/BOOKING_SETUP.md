@@ -4,7 +4,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 
 ## 1. Supabase
 1. Create a project at supabase.com (region: Mumbai).
-2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql`, `021_zoho_books.sql`, `022_booking_channels.sql`, `023_trial_leads.sql`, `024_books_due_date.sql` and `025_refunds.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
+2. SQL editor: run `supabase/migrations/001_schema.sql`, `002_logic.sql`, `003_security.sql`, `004_seed.sql`, `006_customer_accounts.sql`, `007_advance_payment.sql`, `008_price_slab.sql`, `009_half_turf_blocks.sql`, `010_academy_coaching_hours.sql`, `011_customer_reschedule.sql`, `012_academy_admin.sql`, `013_parent_portal.sql`, `014_batches_fees_reminders.sql`, `015_leads.sql`, `016_job_applications.sql`, `017_razorpay.sql`, `018_no_gst_online_fee.sql`, `019_terms_coaching_hours.sql`, `020_zoho_crm.sql`, `021_zoho_books.sql`, `022_booking_channels.sql`, `023_trial_leads.sql`, `024_books_due_date.sql`, `025_refunds.sql`, `026_service_charge_channels.sql` and `027_kredam_manual_mode.sql` in order (or paste `supabase/setup_all.sql` once). Optional: `005_cron_optional.sql` (needs pg_cron; holds also release lazily without it).
 3. 006 sets the phase-1 rules: open 24 hours on a 30-minute grid, turf (football + cricket) minimum 1 hour, pickleball minimum 30 minutes, turf coaching Mon–Sat 4:30–6 PM and Sunday 5–6 PM, bookings confirmed instantly and paid at the venue. Prices are still placeholders (Admin → Pricing).
 4. Project Settings → API: copy the URL and the **anon** key into `src/config/backend.ts` (or VITE_ env vars). Never use the service-role key in the frontend.
 5. Authentication → URL configuration: Site URL `https://antokings.github.io/MarinaFC/`; add both `https://antokings.github.io/MarinaFC/**` and `https://poojanila957.github.io/Marina-FC/**` as Redirect URLs.
@@ -19,7 +19,7 @@ Until these steps are done the /book page shows "Online booking is being set up"
 ### Price slab (008)
 - The turf is one court group with three bookable courts: **Full turf (7v7)** covering both halves, and **Half turf A / B (5v5)**. Two 5v5 games can run side by side; a 7v7 booking needs both halves free. The database's exclusion constraint (group + overlapping units + time) makes double booking impossible.
 - Prices live in `price_rules` (Admin → Pricing → Price table): per sport/size, weekday or weekend (Sat + Sun), a time band, a price per hour and per 30 minutes. Whole hours are priced at the band they start in; a remaining half hour uses the 30-minute price.
-- `offers` (Admin → Pricing → Offers) give an automatic % off by play date. The inaugural 20% runs 21 Dec 2026 – 19 Jan 2027. With a promo code too, the bigger discount wins.
+- `offers` (Admin → Pricing → Offers) give an automatic % off by play date. The inaugural 20% runs 21 Dec 2026 – 30 Dec 2026 (migration 026). With a promo code too, the bigger discount wins.
 - A block on one half blocks 7v7 at that time but leaves the other half bookable.
 
 ## 2. Admin login
@@ -125,3 +125,26 @@ Razorpay dashboard: get API keys (test first); enable UPI, cards, netbanking; **
 - "Razorpay (same card / UPI)" calls Razorpay's refund API, so the money goes back to the original payment method (5–7 working days). Cash / UPI / bank / app are only recorded.
 - Refunding a booking cancels it and frees the slot. Fee refunds are posted to Zoho Books as a refund of the Books payment.
 - Run `bash supabase/tests/run_refund_tests.sh` (56 checks).
+
+## 2% online service charge, venue name, offer date (migration 026)
+- A plain **2%** is added to anything paid online: the turf advance (40% of the price) and academy fee invoices. `business_settings.online_fee_percent` (Admin → Settings → Invoice details, owner only; 0 turns it off). Paying at the venue has no charge.
+- Turf: the checkout, the Razorpay window, the receipt and "My bookings" show advance + charge. `bookings.service_charge` keeps it; `amount_paid` and the balance due at the venue count the advance only. The charge is not refunded on a normal cancellation, but the owner can include it in a refund (limit = advance + charge), and it is refunded in full when the payment arrived after the hold ran out.
+- Academy: unpaid invoices show "Service charge (2%), only if paid online" and "Payable online"; paid ones show the amount charged.
+- Invoice / policy name is **Marina FC - Marina Arena Mugalivakkam**. The inaugural 20% offer now ends **30 Dec 2026** (Admin → Pricing → Offers to change).
+
+## Slots in step with Playo, District, TurfTown (migration 026)
+None of those apps gives venues an API, so this works through a channel manager (Kredam or similar) or a small automation (Zapier / Make / n8n) that you connect once.
+- **Out**: every slot taken or freed on this site (hold, confirmed booking, cancel, expiry, reschedule, admin block) is queued in `channel_events` and POSTed within a minute (pg_cron) to the webhook URL, as JSON signed with header `X-MFC-Signature` (HMAC-SHA256 of the body, key = shared secret). Failed sends are retried (5 tries) in order; Admin → Settings → Other apps shows the queue and "Send now / retry failed".
+- **In**: the other apps call `POST <supabase url>/rest/v1/rpc/channel_ingest` (header `apikey` = the public anon key) with `{"p_secret": "...", "p_event": {"action": "taken"|"released", "source": "playo", "external_ref": "<their booking id>", "sport": "football", "court": "football-half-a", "start": "2026-12-29T18:00:00+05:30", "end": "..."}}`. A taken slot becomes a block here (same ref again = update, "released" = remove). If it clashes with one of our bookings nothing is blocked and a red **DOUBLE BOOKING** line appears in Admin → Settings → Other apps.
+- Set it up: Admin → Settings → Other apps (owner), or put `CHANNEL_WEBHOOK_URL` and `CHANNEL_SECRET` in `.env` and run `npm run setup:env`.
+- Not verified against Kredam's real API (no public documentation was found); the message format above is ours, so Kredam or the automation has to be mapped to it.
+- Test: `bash supabase/tests/run_sync_tests.sh` (55 checks, webhook stubbed).
+
+## Secrets from .env (Razorpay, other apps)
+`cp .env.example .env`, fill `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (and optionally `CHANNEL_*`), then `npm run setup:env` and paste `supabase/.generated/backend_setup.sql` into the Supabase SQL Editor (or `npm run setup:env -- --apply` with `SUPABASE_DB_URL` set and `psql` installed). The Key ID goes to `payment_config`, the Key Secret to Supabase Vault, and the site switches from demo to Razorpay (`select public.payment_mode();` → `razorpay`). Re-run it to rotate keys. Delete the generated file afterwards.
+
+## Kredam manual mode (migration 027)
+- Checked 23 Dec 2026: kredam.in publishes no API, webhook, iCal or Zapier. Kredam links Playo, Hudle, District, KheloMore and TurfTown through venue logins and its dashboard ("blocking a slot closes it everywhere at once"). Whether it can take a feed from your own website is **not stated**; ask Kredam (WhatsApp +91 79887 07297, hello@kredam.in).
+- Until Kredam offers a link: Admin → Settings → Other apps → **Turn on Kredam to-do** (owner). Every slot taken or freed on this site or at the counter (booking, cancel, reschedule, admin block) appears as BLOCK / FREE. Staff do it in the Kredam dashboard, then press **Done in Kredam**. A hold that expired, or a booking made and cancelled before anyone acted, cancels out and never shows.
+- Bookings from Playo / District / TurfTown / Hudle are still entered here by staff (Bookings → New booking → Booked via); Kredam already blocks the other apps for those.
+- If Kredam later gives a webhook, use the webhook address and shared secret in the same card (026); manual mode switches off when a webhook address is saved.

@@ -17,8 +17,8 @@ OWNER=11111111-1111-1111-1111-111111111111; C1=44444444-4444-4444-4444-444444444
 PAR=66666666-6666-6666-6666-666666666666
 
 for f in 00_stub; do psql -d $DB -X -q -f "$(dirname "$0")/$f.sql" >/dev/null 2>&1; done
-for f in 017_razorpay 018_no_gst_online_fee; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
-su_ "update business_settings set online_fee_percent = 2.36 where id = 1" >/dev/null
+for f in 017_razorpay 018_no_gst_online_fee 026_service_charge_channels; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
+su_ "update business_settings set online_fee_percent = 2 where id = 1" >/dev/null
 
 echo "== reset"
 su_ "truncate bookings, payment_transactions, customers, blocked_slots, tournament_events, rate_limits, audit_log, admin_users, coaching_windows, students, fee_invoices cascade; delete from auth.users;
@@ -49,7 +49,12 @@ S=$(as $C1 "select pay_start('booking','$B0')")
 ok "order created with the key id"        "$S" '"key_id": "rzp_test_UEznXi8Y1Yz1oB"'
 ok "order id returned"                    "$S" '"order_id": "order_TEST000001"'
 ADV=$($P -c "select round(advance_amount*100)::bigint from bookings where id='$B0'")
-ok "amount = advance in paise"            "$S" "\"amount\": $ADV"
+TOT=$($P -c "select round((advance_amount + online_fee_for(advance_amount))*100)::bigint from bookings where id='$B0'")
+CHG=$($P -c "select online_fee_for(advance_amount) from bookings where id='$B0'")
+ok "amount = advance + 2% service charge" "$S" "\"amount\": $TOT"
+ok "service charge is 2% of the advance"  "$($P -c "select $CHG = round(advance_amount*0.02,2) and $CHG > 0 from bookings where id='$B0'")" "t"
+ok "order carries the charge separately"  "$S" "\"online_charge\": $CHG"
+ok "transaction remembers the charge"     "$($P -c "select service_charge from payment_transactions where booking_id='$B0' and status='created'")" "$CHG"
 ok "prefill has customer's phone"         "$S" '"contact": "9840011111"'
 ok "Razorpay called with Basic auth"      "$($P -c "select auth like 'Basic %' and uri like '%/v1/orders' from extensions.http_log order by at desc limit 1")" "t"
 ok "secret never returned to the browser" "$(echo "$S" | grep -c "$SECRET")" "0"
@@ -67,7 +72,10 @@ ok "correct signature: booking confirmed" "$V" '"status": "confirmed"'
 ok "advance_paid"                         "$V" '"payment_status": "advance_paid"'
 ok "transaction paid, method upi"         "$($P -c "select status||'/'||method||'/'||provider_payment_id from payment_transactions where provider_order_id='order_TEST000001'")" "paid/upi/pay_TEST000001"
 ok "verifying twice is harmless"          "$(as $C1 "select pay_verify('order_TEST000001','pay_TEST000001','$G')->'booking'->>'status'")" "confirmed"
-ok "amount paid counted once"             "$($P -c "select amount_paid*100 = $ADV from bookings where id='$B0'")" "t"
+ok "amount paid counted once (advance only)" "$($P -c "select amount_paid*100 = $ADV from bookings where id='$B0'")" "t"
+ok "service charge kept on the booking"   "$($P -c "select service_charge from bookings where id='$B0'")" "$CHG"
+ok "booking JSON shows the charge"        "$V" "\"service_charge\": $CHG"
+ok "balance at venue unaffected by charge" "$($P -c "select balance_due = amount - advance_amount from (select amount, advance_amount, amount - amount_paid as balance_due from bookings where id='$B0') x")" "t"
 ok "paying again refused"                 "$(as $C1 "select pay_start('booking','$B0')")" "ALREADY_PAID"
 
 echo "== hold ran out before the money arrived"
@@ -77,6 +85,7 @@ as $C2 "select pay_start('booking','$B1')" >/dev/null
 su_ "update bookings set status='expired' where id='$B1'" >/dev/null
 as $C2 "select pay_verify('order_TEST000002','pay_TEST000002','$(sig order_TEST000002 pay_TEST000002)')" >/dev/null
 ok "money recorded as refund due"         "$($P -c "select status||'/'||payment_status from bookings where id='$B1'")" "expired/refund_due"
+ok "late payment: everything incl. charge refundable" "$($P -c "select round(amount_paid*100) = (select amount_paise from payment_transactions where booking_id='$B1') and service_charge = 0 from bookings where id='$B1'")" "t"
 
 echo "== academy fees"
 ST=$($P -c "insert into students(name, program_id, plan) values ('Arjun Test', 'foundation', 'weekday') returning id" | head -1)
@@ -85,17 +94,17 @@ INV=$($P -c "insert into fee_invoices(student_id, period_month, description, amo
 su_ "update extensions.http_stub set content='{\"id\":\"order_TEST000003\"}' where method='POST'" >/dev/null
 ok "a stranger can't pay the invoice"     "$(as $C1 "select pay_start('invoice','$INV')")" "NOT_FOUND"
 FS=$(as $PAR "select pay_start('invoice','$INV')")
-ok "parent pays ₹3,500 + ₹85 online charge" "$FS" '"amount": 358500'
-ok "online charge shown separately"      "$FS" '"online_charge": 85'
+ok "parent pays ₹3,500 + ₹70 service charge" "$FS" '"amount": 357000'
+ok "online charge shown separately"      "$FS" '"online_charge": 70'
 ok "prefill has the parent's email"       "$FS" '"email": "priya@mail.com"'
 ok "receipt is the invoice number"        "$($P -c "select content::jsonb->>'receipt' = (select number from fee_invoices where id='$INV') from extensions.http_log where method='POST' order by at desc limit 1")" "t"
 FV=$(as $PAR "select pay_verify('order_TEST000003','pay_TEST000003','$(sig order_TEST000003 pay_TEST000003)')")
 ok "invoice paid online"                  "$FV" '"status": "paid"'
-ok "online charge stored on the invoice"  "$($P -c "select online_fee from fee_invoices where id='$INV'")" "85.00"
+ok "service charge stored on the invoice" "$($P -c "select online_fee from fee_invoices where id='$INV'")" "70.00"
 ok "payment id kept as the reference"     "$($P -c "select paid_via||'/'||payment_ref from fee_invoices where id='$INV'")" "online/pay_TEST000003"
 
 echo "== charge setting"
-ok "₹2,500 fee → ₹61 charge"              "$($P -c "select online_fee_for(2500)")" "61"
+ok "₹2,500 fee → ₹50 charge (2%)"          "$($P -c "select online_fee_for(2500)")" "50"
 su_ "update business_settings set online_fee_percent = 0 where id = 1" >/dev/null
 ok "0% → no charge"                       "$($P -c "select online_fee_for(3500)")" "0"
 ok "GST switched off"                     "$($P -c "select gst_percent from business_settings where id=1")" "0"

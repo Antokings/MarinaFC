@@ -64,6 +64,14 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
     @apply bg-ink font-sans text-white antialiased;
     overflow-x: hidden;
   }
+  /* form fields never force their grid/flex cell wider than the screen (needed down to 320px) */
+  code { overflow-wrap: anywhere; }
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
   section[id],
   div[id] {
     scroll-margin-top: 76px;

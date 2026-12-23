@@ -32,7 +32,7 @@ export function PageBanner({ title, kicker, image, imageAlt = '', scene = 'free'
           <ChevronRight size={14} aria-hidden="true" />
           <span className="text-lime" aria-current="page">{title}</span>
         </nav>
-        <KickText as="h1" mode="mount" delay={0.15} stagger={0.04} className="display text-6xl sm:text-8xl lg:text-9xl" text={title} />
+        <KickText as="h1" mode="mount" delay={0.15} stagger={0.04} className="display text-[2.75rem] min-[360px]:text-6xl sm:text-8xl lg:text-9xl" text={title} />
         <p className="mt-4 max-w-xl text-lg text-white/80 sm:mt-5 sm:text-xl">{kicker}</p>
       </div>
     </header>

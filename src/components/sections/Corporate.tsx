@@ -31,15 +31,15 @@ export function Corporate() {
           </Reveal>
         </div>
 
-        <ul className="space-y-3">
+        <ul className="min-w-0 space-y-3">
           {corporateIdeas.map(({ title, icon: Icon }, i) => (
             <Reveal as="li" key={title} delay={0.07 * i} className="group list-none">
-              <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-ink/60 p-5 transition duration-300 group-hover:translate-x-2 group-hover:border-lime/50">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-lime/10 text-lime">
+              <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-ink/60 p-4 sm:gap-5 sm:p-5 transition duration-300 group-hover:translate-x-2 group-hover:border-lime/50">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime">
                   <Icon size={24} aria-hidden="true" />
                 </span>
-                <span className="font-display text-2xl font-bold uppercase tracking-wide">{title}</span>
-                <span className="ml-auto font-display text-xs font-semibold uppercase tracking-[0.2em] text-white/35">Future</span>
+                <span className="min-w-0 font-display text-xl font-bold uppercase tracking-wide sm:text-2xl">{title}</span>
+                <span className="ml-auto shrink-0 font-display text-xs font-semibold uppercase tracking-[0.1em] text-white/35 sm:tracking-[0.2em]">Future</span>
               </div>
             </Reveal>
           ))}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
-import { reconcilePayments } from '../lib/payments/razorpay'
+import { onlineCharge, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
 import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
@@ -122,6 +122,8 @@ function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?
     ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.payment_status === 'advance_paid' ? `Confirmed · advance paid · ${inr(balance)} at venue` : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed')
     : b.status === 'pending' ? 'Waiting for advance payment' : 'Expired'
   const paidSomething = Number(b.amount_paid ?? 0) > 0 || b.payment_status === 'paid'
+  const payInfo = usePaymentInfo()
+  const advDue = Number(b.advance_amount ?? 0) + (payInfo?.mode === 'razorpay' ? onlineCharge(Number(b.advance_amount ?? 0), Number(payInfo.online_fee_percent ?? 0)) : 0)
   return (
     <li className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-graphite p-5" data-testid="my-booking">
       <div className="flex items-start gap-4">
@@ -140,7 +142,7 @@ function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?
       </div>
       <div className="flex flex-wrap gap-2">
       {onPay && b.status === 'pending' && (
-        <button type="button" onClick={onPay} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-advance">Pay {inr(Number(b.advance_amount ?? 0))} advance</button>
+        <button type="button" onClick={onPay} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-advance">Pay {inr(advDue)} advance{advDue > Number(b.advance_amount ?? 0) ? ' (incl. service charge)' : ''}</button>
       )}
       {onReschedule && b.can_reschedule && (
         <button type="button" onClick={onReschedule} className="btn-ghost !px-4 !py-2 text-sm" data-testid="reschedule">

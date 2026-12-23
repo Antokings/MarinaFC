@@ -16,8 +16,8 @@ export function BusinessCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
         <label className="sm:col-span-2"><span className="label">Address</span><input className="field" disabled={!owner} value={b.address} onChange={(e) => set('address', e.target.value)} /></label>
         <label><span className="label">Phone</span><input className="field" disabled={!owner} value={b.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></label>
         <label><span className="label">Email</span><input className="field" disabled={!owner} value={b.email ?? ''} onChange={(e) => set('email', e.target.value)} /></label>
-        <label><span className="label">Online payment charge % (Razorpay, added to fees paid online)</span><input className="field" type="number" min={0} max={9.99} step="0.01" disabled={!owner} value={b.online_fee_percent ?? 0} onChange={(e) => set('online_fee_percent', Number(e.target.value))} data-testid="online-fee-pct" />
-          <span className="mt-1 block text-xs text-mist">Keep at 0: Razorpay's own Convenience Fee (switched on by Razorpay) handles this where allowed. UPI charges can't be passed to parents. No GST is added to fees.</span></label>
+        <label><span className="label">Online service charge % (added to anything paid online: turf advance and academy fees)</span><input className="field" type="number" min={0} max={9.99} step="0.01" disabled={!owner} value={b.online_fee_percent ?? 0} onChange={(e) => set('online_fee_percent', Number(e.target.value))} data-testid="online-fee-pct" />
+          <span className="mt-1 block text-xs text-mist">Currently 2%. It is a plain % of the amount paid online (₹70 on ₹3,500), shown to the customer before they pay and printed on the invoice or receipt. Set 0 to turn it off. No GST is added to fees.</span></label>
         <label className="sm:col-span-2"><span className="label">Footer note</span><input className="field" disabled={!owner} value={b.invoice_footer ?? ''} onChange={(e) => set('invoice_footer', e.target.value)} /></label>
         {owner && <div><button className="btn-primary !py-2.5">Save invoice details</button></div>}
       </form>

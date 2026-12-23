@@ -60,9 +60,9 @@ export function Reviews({ limit, full = false }: { limit?: number; full?: boolea
           </ul>
         ) : (
           <>
-            <ul ref={strip} className="-mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+            <ul ref={strip} className="-mx-5 mt-5 flex snap-x snap-mandatory scroll-px-5 gap-4 lg:scroll-px-0 overflow-x-auto scroll-smooth px-5 pb-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
               {list.map((r) => (
-                <li key={r.name} className="card w-[82%] shrink-0 snap-start list-none p-6 sm:w-[46%] lg:w-[31.5%]">
+                <li key={r.name} className="card w-[88%] shrink-0 snap-start list-none p-6 sm:w-[46%] lg:w-[31.5%]">
                   <Stars />
                   <p className="mt-3 leading-relaxed text-white/90">{r.text}</p>
                   <p className="mt-4 font-display text-base font-bold uppercase tracking-wide">{r.name}</p>

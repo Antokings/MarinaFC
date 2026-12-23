@@ -10,6 +10,7 @@ import { addDays, addMinutes, dayType, duration, gameName, inr, istToday, longDa
 import { AuthPanel, ProfileForm } from '../account/AuthForms'
 import { Confirmation } from './Confirmation'
 import { DemoCheckout } from './DemoCheckout'
+import { onlineCharge, usePaymentInfo } from '../../lib/payments/razorpay'
 
 const GAMES: { id: Game; sport: Sport; label: string; sub: string; icon: string }[] = [
   { id: 'football', sport: 'football', label: 'Football', sub: 'Turf · min 1 hr', icon: '⚽' },
@@ -164,7 +165,10 @@ export function BookingFlow() {
 
   const pct = cfg?.advance_percent ?? 0
   const advance = total > 0 ? Math.min(total, Math.ceil((total * pct) / 100)) : 0
-  const payNote = total <= 0 ? '' : advance > 0 ? `Pay ${inr(advance)} (${pct}%) online now, ${inr(total - advance)} at the venue.` : 'Pay at the venue.'
+  const payInfo = usePaymentInfo()
+  const svcPct = payInfo?.mode === 'razorpay' ? Number(payInfo.online_fee_percent ?? 0) : 0
+  const svc = advance > 0 ? onlineCharge(advance, svcPct) : 0
+  const payNote = total <= 0 ? '' : advance > 0 ? `Pay ${inr(advance)} (${pct}%)${svc > 0 ? ` + ${inr(svc)} service charge` : ''} online now, ${inr(total - advance)} at the venue.` : 'Pay at the venue.'
 
   if (cfgErr) return <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-8" role="alert">We could not reach the booking system: {cfgErr}</div>
   if (!cfgAll || !cfg) return <div className="grid min-h-[300px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>
@@ -224,7 +228,7 @@ export function BookingFlow() {
               </div>
               <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5 accent-lime" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} data-testid="accept" /> I accept the booking rules.</label>
               <button type="button" className="btn-primary w-full" disabled={!accepted || !playersOk || busy} onClick={confirm} data-testid="submit">
-                {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />} {advance > 0 ? `Continue to pay ${inr(advance)}` : 'Confirm booking'}
+                {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />} {advance > 0 ? `Continue to pay ${inr(advance + svc)}` : 'Confirm booking'}
               </button>
               {!playersOk && players !== '' && <p className="err">Enter 1 to 60 players.</p>}
               {payNote && <p className="text-center text-xs text-mist">{payNote}</p>}
@@ -261,9 +265,9 @@ export function BookingFlow() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label="Sport">
               {GAMES.filter((g) => cfgAll[g.sport]).map((g) => (
                 <button key={g.id} type="button" role="radio" aria-checked={game === g.id} onClick={() => setGame(g.id)} data-testid={`sport-${g.id}`}
-                  className={`group relative overflow-hidden rounded-2xl border p-3 text-center transition sm:p-5 ${game === g.id ? 'border-lime bg-gradient-to-b from-lime/20 to-lime/5 shadow-[0_0_30px_-10px_rgba(183,242,58,0.6)]' : 'border-white/10 bg-ink/40 hover:-translate-y-0.5 hover:border-white/30'}`}>
+                  className={`group relative overflow-hidden rounded-2xl border p-2 text-center transition min-[360px]:p-3 sm:p-5 ${game === g.id ? 'border-lime bg-gradient-to-b from-lime/20 to-lime/5 shadow-[0_0_30px_-10px_rgba(183,242,58,0.6)]' : 'border-white/10 bg-ink/40 hover:-translate-y-0.5 hover:border-white/30'}`}>
                   <span className="block text-3xl transition group-hover:scale-110 sm:text-4xl" aria-hidden="true">{g.icon}</span>
-                  <span className={`mt-2 block font-display text-base font-bold uppercase leading-tight sm:text-2xl ${game === g.id ? 'text-lime' : ''}`}>{g.label}</span>
+                  <span className={`mt-2 block font-display text-[0.8rem] font-bold uppercase leading-tight min-[360px]:text-base sm:text-2xl ${game === g.id ? 'text-lime' : ''}`}>{g.label}</span>
                   <span className="mt-0.5 hidden text-xs text-mist sm:block">{g.sub}</span>
                 </button>
               ))}
@@ -275,12 +279,12 @@ export function BookingFlow() {
                   const rate = hourly(cfg, z.id, date)
                   return (
                     <button key={z.id} type="button" role="radio" aria-checked={on} onClick={() => setSize(z.id)} data-testid={`size-${z.id}`}
-                      className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition ${on ? 'border-lime bg-lime/10' : 'border-white/10 bg-ink/40 hover:border-white/30'}`}>
+                      className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition max-[419px]:flex-col max-[419px]:items-start max-[419px]:gap-1 ${on ? 'border-lime bg-lime/10' : 'border-white/10 bg-ink/40 hover:border-white/30'}`}>
                       <span>
                         <span className={`block font-display text-lg font-bold uppercase leading-tight ${on ? 'text-lime' : ''}`}>{z.label}</span>
                         <span className="block text-xs text-mist">{z.sub}</span>
                       </span>
-                      {rate != null && <span className="text-right"><span className="block font-display text-lg font-bold">{inr(rate)}</span><span className="block text-[11px] text-mist">per hour · {dayType(date)}</span></span>}
+                      {rate != null && <span className="text-right max-[419px]:text-left"><span className="block font-display text-lg font-bold">{inr(rate)}</span><span className="block text-[11px] text-mist">per hour · {dayType(date)}</span></span>}
                     </button>
                   )
                 })}
@@ -383,6 +387,7 @@ export function BookingFlow() {
               {offerText && subtotal > total && <Row k={offerText} v={`− ${inr(subtotal - total)}`} />}
               {total > 0 && <Row k={offerText ? 'You pay' : 'Price'} v={inr(total)} />}
               {advance > 0 && <Row k={`Advance (${pct}%)`} v={inr(advance)} />}
+              {svc > 0 && <Row k={`Online service charge (${svcPct}%)`} v={inr(svc)} />}
             </dl>
             <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview} onClick={() => go('details')} data-testid="continue">
               {preview ? 'Preview only' : sel ? 'Continue' : 'Select a time'}

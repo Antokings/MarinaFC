@@ -96,7 +96,7 @@ function RuleRow({ r, owner, timeBands, onSave, onDelete }: { r: PriceRuleRow; o
   useEffect(() => setF({ day_type: r.day_type, from_time: hm(r.from_time), to_time: hm(r.to_time), price_60: String(r.price_60), price_30: String(r.price_30) }), [r])
   if (!owner) return <p className="text-sm">{r.day_type === 'weekend' ? 'Weekend' : 'Weekday'} · {band(r)} · {inr(r.price_60)} / hr · {inr(r.price_30)} / 30 min</p>
   return (
-    <form className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[130px_1fr_1fr_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, price_60: Number(f.price_60), price_30: Number(f.price_30) }) }} data-testid="price-row">
+    <form className="grid grid-cols-1 items-end gap-2 min-[440px]:grid-cols-2 sm:grid-cols-[130px_1fr_1fr_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, price_60: Number(f.price_60), price_30: Number(f.price_30) }) }} data-testid="price-row">
       <label className="block"><span className="label">Days</span>
         <select className="field" value={f.day_type} onChange={(e) => setF({ ...f, day_type: e.target.value as 'weekday' | 'weekend' })}><option value="weekday">Weekday</option><option value="weekend">Weekend</option></select></label>
       <label className="block"><span className="label">From</span>
@@ -120,15 +120,15 @@ function OfferEdit({ o, owner, onSave, onDelete }: { o: OfferRow; owner: boolean
   useEffect(() => setF({ label: o.label, percent_off: String(o.percent_off), starts_on: o.starts_on, ends_on: o.ends_on, sport: o.sport ?? '', is_active: o.is_active }), [o])
   if (!owner) return <p className="text-sm">{o.label}: {o.percent_off}% off, {o.starts_on} → {o.ends_on}{o.sport ? ` (${o.sport})` : ''}{o.is_active ? '' : ' · off'}</p>
   return (
-    <form className="grid grid-cols-2 items-end gap-2 rounded-xl border border-white/10 p-3 lg:grid-cols-[1.4fr_80px_1fr_1fr_1fr_auto]" data-testid="offer-row"
+    <form className="grid grid-cols-1 items-end gap-2 rounded-xl border border-white/10 p-3 min-[440px]:grid-cols-2 lg:grid-cols-[1.4fr_80px_1fr_1fr_1fr_auto]" data-testid="offer-row"
       onSubmit={(e) => { e.preventDefault(); onSave({ label: f.label.trim(), percent_off: Number(f.percent_off), starts_on: f.starts_on, ends_on: f.ends_on, sport: (f.sport || null) as Sport | null, is_active: f.is_active }) }}>
-      <label className="col-span-2 block lg:col-span-1"><span className="label">Name</span><input className="field" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></label>
+      <label className="block min-[440px]:col-span-2 lg:col-span-1"><span className="label">Name</span><input className="field" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></label>
       <label className="block"><span className="label">% off</span><input className="field" type="number" min={1} max={100} required value={f.percent_off} onChange={(e) => setF({ ...f, percent_off: e.target.value })} /></label>
       <label className="block"><span className="label">From</span><input className="field" type="date" required value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} /></label>
       <label className="block"><span className="label">Until</span><input className="field" type="date" required value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} /></label>
       <label className="block"><span className="label">For</span>
         <select className="field" value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value })}><option value="">All sports</option>{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select></label>
-      <span className="col-span-2 flex flex-wrap items-center gap-3 pb-1 lg:col-span-1">
+      <span className="flex flex-wrap items-center gap-3 pb-1 min-[440px]:col-span-2 lg:col-span-1">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /> On</label>
         <button className="btn-ghost !px-3 !py-2 text-sm">Save</button>
         <button type="button" className="text-sm text-red-300 hover:underline" onClick={onDelete}>Delete</button>

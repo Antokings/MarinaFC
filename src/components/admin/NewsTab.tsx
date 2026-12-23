@@ -32,7 +32,7 @@ export function NewsTab() {
             <div className="space-y-4">
               <label className="block"><span className="label">Title</span><input className="field" required value={edit.title ?? ''} onChange={(e) => set('title', e.target.value)} placeholder="e.g. U-12 Winter Cup – entries open" /></label>
               <label className="block"><span className="label">Details</span><textarea className="field" rows={5} value={edit.body ?? ''} onChange={(e) => set('body', e.target.value)} placeholder="Dates, fee, who can join, how to register…" /></label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
                 <label><span className="label">Type</span><select className="field" value={edit.kind} onChange={(e) => set('kind', e.target.value)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
                 <label><span className="label">Show on</span><select className="field" value={edit.audience} onChange={(e) => set('audience', e.target.value)}>{AUD.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
                 <label><span className="label">Show from</span><input className="field" type="date" value={edit.starts_on ?? ''} onChange={(e) => set('starts_on', e.target.value)} /></label>
