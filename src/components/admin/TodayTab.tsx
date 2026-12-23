@@ -33,7 +33,7 @@ export function TodayTab({ refreshKey, onChange }: { refreshKey: number; onChang
 
   return (
     <div className="space-y-6">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile k="Games today" v={String(rows.length)} />
         <Tile k="To collect at the venue" v={rupees(toCollect)} />

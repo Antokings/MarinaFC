@@ -63,7 +63,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <Card title="Bookings" right={
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding((a) => !a)}><Plus size={16} /> New booking</button>

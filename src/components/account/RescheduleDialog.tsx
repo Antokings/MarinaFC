@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Toasted } from '../ui/Toast'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, ArrowRight, CalendarClock, Loader2, X } from 'lucide-react'
 import { rescheduleMyBooking, rescheduleQuote, type RescheduleQuote } from '../../lib/booking/account'
@@ -146,7 +147,7 @@ export function RescheduleDialog({ booking: b, onDone, onClose }: { booking: Boo
           </div>
         )}
 
-        {err && <p className="mt-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{err}</p>}
+        <Toasted kind="err" text={err} />
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button type="button" className="btn-ghost" onClick={onClose}>Keep current time</button>

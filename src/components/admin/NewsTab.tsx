@@ -25,7 +25,7 @@ export function NewsTab() {
   }
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       {edit ? (
         <Card title={edit.id ? 'Edit post' : 'New post'} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setEdit(null)}>Close</button>}>
           <form onSubmit={save} className="grid gap-4 lg:grid-cols-2" data-testid="news-form">

@@ -1,4 +1,4 @@
-export const inr = (n: number) => (n === 0 ? 'FREE' : `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
+export const inr = (n: number) => (n === 0 ? 'FREE' : `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })}`)
 
 /** '16:00' -> '4:00 PM' */
 export function t12(hhmm: string): string {

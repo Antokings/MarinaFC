@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Toasted } from '../ui/Toast'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Eye, Loader2, ShieldCheck, UserRound } from 'lucide-react'
 import { backendReady } from '../../config/backend'
@@ -388,6 +389,8 @@ export function BookingFlow() {
               {total > 0 && <Row k={offerText ? 'You pay' : 'Price'} v={inr(total)} />}
               {advance > 0 && <Row k={`Advance (${pct}%)`} v={inr(advance)} />}
               {svc > 0 && <Row k={`Online service charge (${svcPct}%)`} v={inr(svc)} />}
+              {advance > 0 && <Row k="Pay online now" v={inr(advance + svc)} />}
+              {advance > 0 && total > advance && <Row k="Balance at venue" v={inr(total - advance)} />}
             </dl>
             <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview} onClick={() => go('details')} data-testid="continue">
               {preview ? 'Preview only' : sel ? 'Continue' : 'Select a time'}
@@ -435,6 +438,8 @@ function Row({ k, v, dim }: { k: string; v: string; dim?: boolean }) {
 }
 
 function ErrorBox({ children }: { children: React.ReactNode }) {
+  const text = typeof children === 'string' ? children : null
+  if (text) return <Toasted kind="err" text={text} />
   return (
     <div className="mb-4 mt-2 flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert" data-testid="error">
       <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{children}</span>

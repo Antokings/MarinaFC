@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Toasted } from '../components/ui/Toast'
 import { CheckCircle2, FileUp, Loader2 } from 'lucide-react'
 import { PageBanner } from '../components/ui/PageBanner'
 import { Reveal } from '../components/ui/Reveal'
@@ -74,7 +75,7 @@ export default function CareersPage() {
                 <label className="sm:col-span-2 flex items-start gap-3 text-sm text-white/85">
                   <input type="checkbox" required className="mt-1 h-4 w-4 accent-lime" /> I agree to Marina FC keeping my application and contacting me about coaching roles.
                 </label>
-                {err && <p className="sm:col-span-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+                <Toasted kind="err" text={err} />
                 <div className="sm:col-span-2"><button className="btn-primary" disabled={busy} data-testid="apply-submit">{busy && <Loader2 size={18} className="animate-spin" />} {busy ? 'Sending…' : 'Submit application'}</button></div>
               </form>
             )}

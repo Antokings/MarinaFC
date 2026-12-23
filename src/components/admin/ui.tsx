@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { notify } from '../ui/Toast'
 
-export function Msg({ kind, children }: { kind: 'ok' | 'err'; children: ReactNode }) {
+/** Pass `toast={msg}` (the message object) to also pop a floating toast each time a new message arrives. */
+export function Msg({ kind, children, toast }: { kind: 'ok' | 'err'; children: ReactNode; toast?: object }) {
+  useEffect(() => { if (toast && typeof children === 'string') notify(kind, children) }, [toast]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (toast && typeof children === 'string') return null // the toast is the confirmation; no banner on the page
   return (
     <div role={kind === 'err' ? 'alert' : 'status'} className={`mb-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${kind === 'err' ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-lime/40 bg-lime/10 text-lime'}`}>
       {kind === 'err' ? <AlertTriangle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" />}<span>{children}</span>

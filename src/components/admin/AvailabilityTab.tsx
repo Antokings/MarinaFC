@@ -45,7 +45,7 @@ export function AvailabilityTab({ onChange }: { onChange: () => void }) {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <Card title="Calendar" right={
         <div className="flex flex-wrap items-center gap-2">
           {(['day', 'week', 'month'] as View[]).map((v) => <button key={v} type="button" onClick={() => setView(v)} className={`rounded-full px-4 py-1.5 text-sm font-semibold uppercase tracking-wider ${view === v ? 'bg-lime text-ink' : 'border border-white/15 text-mist'}`}>{v}</button>)}

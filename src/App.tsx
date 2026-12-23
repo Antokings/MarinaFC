@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { ToastHost } from './components/ui/Toast'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { UpdateBar } from './components/ui/UpdateBar'
 import { Layout } from './components/layout/Layout'
@@ -32,6 +33,7 @@ const Fallback = () => <div className="grid min-h-[60vh] place-items-center text
 export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <ToastHost />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />

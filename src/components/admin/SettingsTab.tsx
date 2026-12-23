@@ -17,7 +17,7 @@ export function SettingsTab({ owner }: { owner: boolean }) {
   useEffect(() => { void load() }, [load])
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       {!owner && <Msg kind="err">Only the owner account can change business settings.</Msg>}
       <ProgramFeesCard owner={owner} onMsg={setMsg} />
       <BusinessCard owner={owner} onMsg={setMsg} />

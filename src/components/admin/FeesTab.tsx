@@ -63,7 +63,7 @@ export function FeesTab() {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile k="Billed" v={rupees(sum((i) => i.status !== 'cancelled'))} />
         <Tile k="Collected" v={rupees(sum((i) => i.status === 'paid'))} />

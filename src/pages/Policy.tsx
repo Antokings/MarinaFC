@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
-import { policies, policyById, POLICY_UPDATED, type Policy } from '../config/policies'
+import { policies, policyById, POLICY_UPDATED, fillPolicy, type Policy } from '../config/policies'
+import { usePaymentInfo } from '../lib/payments/razorpay'
 
 /** Renders one policy (plain text with "## " headings and "- " bullets). */
 function Body({ text }: { text: string }) {
@@ -32,6 +33,7 @@ function Body({ text }: { text: string }) {
 
 export default function PolicyPage({ id }: { id: Policy['id'] }) {
   const p = policyById(id)
+  const info = usePaymentInfo()
   return (
     <section className="section-pad pt-28 sm:pt-36" aria-labelledby="policy-title">
       <div className="container-x grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -47,7 +49,7 @@ export default function PolicyPage({ id }: { id: Policy['id'] }) {
         <article className="max-w-3xl" data-testid={`policy-${id}`}>
           <h1 id="policy-title" className="font-display text-4xl font-bold uppercase sm:text-5xl">{p.title}</h1>
           <p className="mt-2 text-sm text-mist">Last updated {POLICY_UPDATED}</p>
-          <Body text={p.body} />
+          <Body text={fillPolicy(p.body, info?.online_fee_percent)} />
         </article>
       </div>
     </section>

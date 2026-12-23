@@ -51,7 +51,7 @@ export function MediaTab({ kind }: { kind: 'photo' | 'document' }) {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <Card title={isPhoto ? 'Upload photos' : 'Share a progress document'}>
         <form onSubmit={upload} className="grid gap-4 lg:grid-cols-2" data-testid={`upload-${kind}`}>
           <div className="space-y-4">

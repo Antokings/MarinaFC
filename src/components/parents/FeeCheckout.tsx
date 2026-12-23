@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Toasted } from '../ui/Toast'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, Smartphone, X } from 'lucide-react'
@@ -77,14 +78,14 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
               <div className="flex justify-between border-t border-white/10 pt-2 font-semibold"><dt>To pay</dt><dd className="text-lime">{rupees(Number(invoice.total) + charge)}</dd></div>
             </dl>
             {charge > 0 && <p className="mt-2 text-xs text-mist">Prefer no charge? Pay by cash or UPI at the academy office instead.</p>}
-            {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+            <Toasted kind="err" text={err} />
             <button type="button" className="btn-primary mt-6 w-full" onClick={payReal} data-testid="fee-pay">Pay {rupees(Number(invoice.total) + charge)}</button>
             <p className="mt-2 text-center text-xs text-mist">Card and UPI details are entered in Razorpay's secure window, never on this site. By paying you agree to our <Link to="/terms" className="text-lime hover:underline">Terms</Link> and <Link to="/refunds" className="text-lime hover:underline">Refund Policy</Link>.</p>
           </div>
         ) : (
           <>
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3 text-xs text-sky-100" role="note"><AlertTriangle size={16} className="shrink-0" /><p><b>Demo payment.</b> No money is charged. Online payment goes live once the payment gateway is connected.</p></div>
-            {err && <p className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+            <Toasted kind="err" text={err} />
             <div className="mt-5 grid grid-cols-3 gap-2" role="tablist" aria-label="Payment method">
               {METHODS.map(({ id, label, Icon }) => <button key={id} type="button" role="tab" aria-selected={method === id} onClick={() => setMethod(id)} className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-sm font-semibold ${method === id ? 'border-lime bg-lime/10 text-lime' : 'border-white/10 text-white/80'}`}><Icon size={20} />{label}</button>)}
             </div>

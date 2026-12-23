@@ -1,4 +1,5 @@
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
+import { Toasted } from '../components/ui/Toast'
 import { NewPasswordForm } from '../components/account/Password'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -66,7 +67,7 @@ export default function AccountPage() {
 
         {session && profile !== undefined && (
           <div className="space-y-8">
-            {notice && <div className="rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm text-lime" role="status">{notice}</div>}
+            <Toasted kind="ok" text={typeof notice === 'string' ? notice : null} />
             {paying && (
               <DemoCheckout booking={paying}
                 onPaid={(b) => { setPaying(null); setNotice(`Advance paid for ${b.ref}. Your booking is confirmed.`); void load() }}
@@ -77,7 +78,7 @@ export default function AccountPage() {
               <RescheduleDialog booking={moving} onClose={() => setMoving(null)}
                 onDone={(nb) => { setMoving(null); setNotice(`${nb.ref} moved to ${longDate(nb.date)}, ${t12(nb.start_time)}.${nb.advance_forfeit ? ' This was your final reschedule.' : ''}`); window.scrollTo({ top: 0, behavior: 'smooth' }); void load() }} />
             )}
-            {err && <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{err}</div>}
+            <Toasted kind="err" text={err} />
 
             {!profile?.name || !profile.phone || editing ? (
               <ProfileForm initial={profile} submitLabel="Save details" onSaved={(p) => { setProfile(p); setEditing(false) }} />

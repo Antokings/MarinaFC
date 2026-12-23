@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Toasted } from '../components/ui/Toast'
 import { NewPasswordForm } from '../components/account/Password'
 import { Link } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, X } from 'lucide-react'
@@ -128,7 +129,7 @@ function Portal({ email }: { email: string }) {
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         {recovering && <NewPassword />}
-        {err && <p className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200" role="alert">{err}</p>}
+        <Toasted kind="err" text={err} />
         {!st && !err && <p className="text-mist">Loading…</p>}
         {st && !st.children && (
           <div className="mx-auto max-w-lg rounded-2xl border border-orange-400/40 bg-orange-500/5 p-6" data-testid="not-linked">

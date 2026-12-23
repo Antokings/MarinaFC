@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Toasted } from '../ui/Toast'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { logIn, resetPassword, saveProfile, signUp } from '../../lib/booking/account'
@@ -9,6 +10,7 @@ import { NewPasswordFields, newPasswordError, PasswordInput } from './Password'
 const phoneOk = (p: string) => /^(\+?91|0)?[6-9]\d{9}$/.test(p.replace(/[\s-]/g, ''))
 
 function Note({ kind, children }: { kind: 'ok' | 'err'; children: React.ReactNode }) {
+  if (typeof children === 'string') return <Toasted kind={kind} text={children} />
   return (
     <div role={kind === 'err' ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${kind === 'err' ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-lime/40 bg-lime/10 text-lime'}`}>
       {kind === 'err' ? <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}

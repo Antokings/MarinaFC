@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Toasted } from '../ui/Toast'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
@@ -142,7 +143,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
                 <li className="rounded-xl border border-white/10 p-3"><CreditCard className="mx-auto mb-1 text-lime" size={20} aria-hidden="true" />Cards</li>
                 <li className="rounded-xl border border-white/10 p-3"><Building2 className="mx-auto mb-1 text-lime" size={20} aria-hidden="true" />Netbanking</li>
               </ul>
-              {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+              <Toasted kind="err" text={err} />
               <button type="button" className="btn-primary mt-6 w-full" disabled={!!busy} onClick={payReal} data-testid="pay">
                 {busy === 'pay' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />} {busy === 'pay' ? 'Opening Razorpay…' : `Pay ${inr(advance + svc)}`}
               </button>
@@ -205,7 +206,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
                 )}
               </div>
 
-              {err && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{err}</p>}
+              <Toasted kind="err" text={err} />
 
               <button type="button" className="btn-primary mt-6 w-full" disabled={!valid || !!busy} onClick={pay} data-testid="pay">
                 <Lock size={18} aria-hidden="true" /> Pay {inr(advance)}

@@ -40,7 +40,7 @@ export function LeadsTab({ onChange }: { onChange?: () => void }) {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile k="New, not contacted" v={newCount} />
         <Tile k="Registrations this month" v={rows.filter((r) => r.kind === 'registration' && r.created_at.slice(0, 7) === new Date().toISOString().slice(0, 7)).length} />

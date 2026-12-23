@@ -41,7 +41,7 @@ export const policies: Policy[] = [
 ## Payments
 - Online payments are processed by Razorpay (UPI, cards, netbanking, wallets). We never see or store your card or UPI PIN details.
 - A booking is confirmed, or an invoice marked paid, only after Razorpay confirms the payment.
-- A small online service charge (2%) is added to payments made online, for the turf advance and for academy fees. It is shown before you pay and printed on your receipt or invoice. Paying at the venue has no service charge.
+- A small online service charge ({{ONLINE_FEE}}) is added to payments made online, for the turf advance and for academy fees. It is shown before you pay and printed on your receipt or invoice. Paying at the venue has no service charge.
 - Any convenience fee shown by Razorpay at checkout is charged by the payment gateway where permitted.
 
 ## Safety and liability
@@ -76,7 +76,7 @@ ${reach}`,
 ## If we cancel
 - If Marina FC cancels a booking (weather, maintenance, tournament, power failure), you get a free reschedule or a full refund of everything paid online — your choice.
 - If a payment goes through after your slot's 10-minute hold has expired, the slot was not reserved for you and the full amount, including the service charge, is refunded.
-- The 2% online service charge is not refunded when you cancel. It is refunded when we cancel, or when you are charged by mistake.
+- The online service charge ({{ONLINE_FEE}}) is not refunded when you cancel. It is refunded when we cancel, or when you are charged by mistake.
 
 ## Academy fees
 - Monthly fees are for the month billed and are not refundable once that month has started.
@@ -149,5 +149,9 @@ We do not sell your data and we do not use it for third-party advertising.
 ${reach}`,
   },
 ]
+
+/** Policy text uses {{ONLINE_FEE}} so the percentage always matches Admin > Settings. Unknown (not loaded yet) reads as plain words. */
+export const fillPolicy = (text: string, pct?: number | null) =>
+  text.replace(/\{\{ONLINE_FEE\}\}/g, pct != null && Number(pct) > 0 ? `${Number(pct)}%` : "a small percentage")
 
 export const policyById = (id: Policy['id']) => policies.find((p) => p.id === id)!

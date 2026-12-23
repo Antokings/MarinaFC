@@ -30,7 +30,7 @@ export function PricingTab({ owner }: { owner: boolean }) {
 
   return (
     <div className="space-y-5">
-      {msg && <Msg kind={msg.k}>{msg.t}</Msg>}
+      {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       {!owner && <Msg kind="err">Only the owner account can change pricing. You can view it here.</Msg>}
 
       <Card title="Price table">
