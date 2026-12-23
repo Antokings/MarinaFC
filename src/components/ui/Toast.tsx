@@ -10,6 +10,7 @@ const emit = () => subs.forEach((f) => f())
 export function notify(kind: 'ok' | 'err', text: string) {
   const dup = toasts.find((t) => t.kind === kind && t.text === text)
   if (dup) { dismiss(dup.id) } // a repeat replaces the earlier one instead of stacking
+  if (kind === 'ok') toasts = toasts.filter((t) => t.kind !== 'err') // a success clears older failure messages
   const id = ++seq
   toasts = [...toasts.slice(-3), { id, kind, text }]
   emit()

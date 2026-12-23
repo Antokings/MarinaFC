@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Toasted } from '../ui/Toast'
+import { Toasted, notify } from '../ui/Toast'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, Loader2, Lock, Smartphone, Timer } from 'lucide-react'
 import { cancelMyBooking, payAdvanceDemo, type PayMethod } from '../../lib/booking/account'
@@ -101,7 +101,7 @@ export function DemoCheckout({ booking: b, onPaid, onCancelled, onExpired }: {
 
   async function cancel() {
     setBusy('cancel'); setErr('')
-    try { await cancelMyBooking(b.id); onCancelled() } catch (e) { setErr((e as Error).message) } finally { setBusy(null) }
+    try { await cancelMyBooking(b.id); notify('ok', 'Booking cancelled. The slot is free again.'); onCancelled() } catch (e) { setErr((e as Error).message) } finally { setBusy(null) }
   }
 
   const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0')

@@ -59,6 +59,7 @@ export function friendly(message: string): ApiError {
     [/CANCEL_TOO_LATE/, 'CANCEL_TOO_LATE', 'It is too close to the start time to cancel online. Please call Marina FC.'],
     [/CALL_TO_CANCEL/, 'CALL_TO_CANCEL', 'An advance has been paid on this booking, so Marina FC cancels it for you. Please call us.'],
     [/HOLD_EXPIRED/, 'HOLD_EXPIRED', 'Your slot hold ran out before the payment finished. Please book the slot again.'],
+    [/TOO_MANY_REQUESTS/, 'TOO_MANY_REQUESTS', 'Too many payment attempts. Please wait a few minutes and try again.'],
     [/PAYMENT_MODE/, 'PAYMENT_MODE', 'Demo payments are switched off. Please try again in a moment.'],
     [/PAYMENT_INVALID/, 'PAYMENT_INVALID', 'We could not confirm that payment. If money was taken, it will be matched automatically in a few minutes, or call us.'],
     [/PAYMENT_GATEWAY/, 'PAYMENT_GATEWAY', 'The payment service is not responding right now. Please try again in a minute.'],

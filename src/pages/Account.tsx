@@ -38,13 +38,13 @@ export default function AccountPage() {
   async function cancel(b: Booking) {
     if (!window.confirm(`Cancel ${gameName(b.game)} on ${longDate(b.date)}, ${t12(b.start_time)}?`)) return
     setBusyId(b.id); setErr('')
-    try { await cancelMyBooking(b.id); await load() } catch (e) { setErr((e as Error).message) } finally { setBusyId(null) }
+    try { await cancelMyBooking(b.id); setNotice(`Booking ${b.ref} cancelled.`); await load() } catch (e) { setErr((e as Error).message) } finally { setBusyId(null) }
   }
 
   async function payBalance(b: Booking) {
     setBusyId(b.id); setErr(''); setNotice('')
     try { await payOnline<Booking>('balance', b.id); setNotice(`Balance paid for ${b.ref}. Thank you, see you on the turf!`); await load() }
-    catch (e) { setErr(e instanceof PaymentCancelled ? e.message : (e as Error).message); void load() } finally { setBusyId(null) }
+    catch (e) { const m = e instanceof PaymentCancelled ? e.message : (e as Error).message; await load(); setErr(m) } finally { setBusyId(null) }  // reload first: load() clears the error line
   }
 
   const upcoming = (list ?? []).filter(isUpcoming).sort((a, b) => `${a.date}${a.start_time}`.localeCompare(`${b.date}${b.start_time}`))
