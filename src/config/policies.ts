@@ -41,7 +41,7 @@ export const policies: Policy[] = [
 ## Payments
 - Online payments are processed by Razorpay (UPI, cards, netbanking, wallets). We never see or store your card or UPI PIN details.
 - A booking is confirmed, or an invoice marked paid, only after Razorpay confirms the payment.
-- A small online service charge ({{ONLINE_FEE}}) is added to payments made online, for the turf advance and for academy fees. It is shown before you pay and printed on your receipt or invoice. Paying at the venue has no service charge.
+- A small online service charge ({{ONLINE_FEE}}) is added to payments made online: the turf advance, any balance you choose to pay online, and academy fees. It is shown before you pay and printed on your receipt or invoice. Paying at the venue has no service charge.
 - Any convenience fee shown by Razorpay at checkout is charged by the payment gateway where permitted.
 
 ## Safety and liability
@@ -76,7 +76,7 @@ ${reach}`,
 ## If we cancel
 - If Marina FC cancels a booking (weather, maintenance, tournament, power failure), you get a free reschedule or a full refund of everything paid online — your choice.
 - If a payment goes through after your slot's 10-minute hold has expired, the slot was not reserved for you and the full amount, including the service charge, is refunded.
-- The online service charge ({{ONLINE_FEE}}) is not refunded when you cancel. It is refunded when we cancel, or when you are charged by mistake.
+- The online service charge ({{ONLINE_FEE}}), on the advance or on a balance paid online, is not refunded when you cancel. It is refunded when we cancel, or when you are charged by mistake.
 
 ## Academy fees
 - Monthly fees are for the month billed and are not refundable once that month has started.

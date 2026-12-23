@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
-import { onlineCharge, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
+import { onlineCharge, payOnline, PaymentCancelled, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
 import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
@@ -39,6 +39,12 @@ export default function AccountPage() {
     if (!window.confirm(`Cancel ${gameName(b.game)} on ${longDate(b.date)}, ${t12(b.start_time)}?`)) return
     setBusyId(b.id); setErr('')
     try { await cancelMyBooking(b.id); await load() } catch (e) { setErr((e as Error).message) } finally { setBusyId(null) }
+  }
+
+  async function payBalance(b: Booking) {
+    setBusyId(b.id); setErr(''); setNotice('')
+    try { await payOnline<Booking>('balance', b.id); setNotice(`Balance paid for ${b.ref}. Thank you, see you on the turf!`); await load() }
+    catch (e) { setErr(e instanceof PaymentCancelled ? e.message : (e as Error).message); void load() } finally { setBusyId(null) }
   }
 
   const upcoming = (list ?? []).filter(isUpcoming).sort((a, b) => `${a.date}${a.start_time}`.localeCompare(`${b.date}${b.start_time}`))
@@ -100,7 +106,7 @@ export default function AccountPage() {
               {list === null ? <p className="text-mist">Loading…</p> : !upcoming.length ? (
                 <p className="rounded-2xl border border-white/10 p-6 text-mist">No upcoming bookings yet.</p>
               ) : (
-                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} onPay={() => { setNotice(''); setPaying(b); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onReschedule={() => { setNotice(''); setErr(''); setMoving(b) }} busy={busyId === b.id} />)}</ul>
+                <ul className="space-y-3">{upcoming.map((b) => <Row key={b.id} b={b} onCancel={() => cancel(b)} onPayBalance={() => payBalance(b)} onPay={() => { setNotice(''); setPaying(b); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onReschedule={() => { setNotice(''); setErr(''); setMoving(b) }} busy={busyId === b.id} />)}</ul>
               )}
             </section>
 
@@ -117,13 +123,15 @@ export default function AccountPage() {
   )
 }
 
-function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; onReschedule?: () => void; busy?: boolean }) {
+function Row({ b, onCancel, onPay, onPayBalance, onReschedule, busy }: { b: Booking; onCancel?: () => void; onPay?: () => void; onPayBalance?: () => void; onReschedule?: () => void; busy?: boolean }) {
   const balance = Number(b.balance_due ?? 0)
   const status = b.status === 'cancelled' ? (b.payment_status === 'refunded' ? 'Cancelled · refunded' : b.payment_status === 'refund_due' ? 'Cancelled · refund being processed' : 'Cancelled') : b.status === 'confirmed'
     ? (b.payment_status === 'paid' ? 'Confirmed · paid' : b.payment_status === 'advance_paid' ? `Confirmed · advance paid · ${inr(balance)} at venue` : b.amount > 0 ? 'Confirmed · pay at venue' : 'Confirmed')
     : b.status === 'pending' ? 'Waiting for advance payment' : 'Expired'
   const paidSomething = Number(b.amount_paid ?? 0) > 0 || b.payment_status === 'paid'
   const payInfo = usePaymentInfo()
+  const balCharge = payInfo?.mode === 'razorpay' ? onlineCharge(balance, Number(payInfo.online_fee_percent ?? 0)) : 0
+  const canPayBalance = payInfo?.mode === 'razorpay' && b.status === 'confirmed' && b.payment_status === 'advance_paid' && balance > 0
   const advDue = Number(b.advance_amount ?? 0) + (payInfo?.mode === 'razorpay' ? onlineCharge(Number(b.advance_amount ?? 0), Number(payInfo.online_fee_percent ?? 0)) : 0)
   return (
     <li className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-graphite p-5" data-testid="my-booking">
@@ -144,6 +152,11 @@ function Row({ b, onCancel, onPay, onReschedule, busy }: { b: Booking; onCancel?
       <div className="flex flex-wrap gap-2">
       {onPay && b.status === 'pending' && (
         <button type="button" onClick={onPay} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-advance">Pay {inr(advDue)} advance{advDue > Number(b.advance_amount ?? 0) ? ' (incl. service charge)' : ''}</button>
+      )}
+      {onPayBalance && canPayBalance && (
+        <button type="button" disabled={busy} onClick={onPayBalance} className="btn-primary !px-4 !py-2 text-sm" data-testid="pay-balance">
+          {busy ? 'Opening payment…' : `Pay ${inr(balance + balCharge)} balance online${balCharge > 0 ? ' (incl. service charge)' : ''}`}
+        </button>
       )}
       {onReschedule && b.can_reschedule && (
         <button type="button" onClick={onReschedule} className="btn-ghost !px-4 !py-2 text-sm" data-testid="reschedule">

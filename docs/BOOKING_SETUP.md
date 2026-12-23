@@ -148,3 +148,12 @@ None of those apps gives venues an API, so this works through a channel manager 
 - Until Kredam offers a link: Admin → Settings → Other apps → **Turn on Kredam to-do** (owner). Every slot taken or freed on this site or at the counter (booking, cancel, reschedule, admin block) appears as BLOCK / FREE. Staff do it in the Kredam dashboard, then press **Done in Kredam**. A hold that expired, or a booking made and cancelled before anyone acted, cancels out and never shows.
 - Bookings from Playo / District / TurfTown / Hudle are still entered here by staff (Bookings → New booking → Booked via); Kredam already blocks the other apps for those.
 - If Kredam later gives a webhook, use the webhook address and shared secret in the same card (026); manual mode switches off when a webhook address is saved.
+
+## 029 – Pay the balance online
+
+After the advance is paid, the customer can pay the rest of the booking online from **My bookings → "Pay ₹… balance online"** (only when payments are in Razorpay mode). The same **Online service charge %** (Admin → Settings) is added on top, so a ₹3,840 balance at 2% is a ₹3,916.80 payment.
+
+- `payment_transactions.purpose` is `advance` (default) or `balance`; `bookings.balance_service_charge` holds the charge paid on the balance (`service_charge` stays the advance's).
+- `pay_start('balance', booking_id)` only works for a confirmed booking with the advance paid, a balance left, and a slot that hasn't ended. After payment the booking is `paid` and admin **Collect balance** no longer applies.
+- Paying at the venue (cash / UPI to the venue's own account) is unchanged and carries no service charge.
+- The refund quote treats the balance's service charge as returnable by the owner, never part of the suggested amount. Razorpay refunds use the latest paid payment, which can now be the balance one.

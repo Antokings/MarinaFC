@@ -48,7 +48,7 @@ export interface Booking {
   date: string; start_time: string; end_time: string; duration_minutes: number; players: number; special_requests: string | null
   rate_per_hour: number; discount: number; promo_code: string | null; amount: number
   advance_amount?: number; amount_paid?: number; balance_due?: number; payment_method?: string | null; payment_provider?: string | null
-  balance_paid_at?: string | null; offer_label?: string | null; subtotal?: number; service_charge?: number
+  balance_paid_at?: string | null; offer_label?: string | null; subtotal?: number; service_charge?: number; balance_service_charge?: number
   // reschedule facts (migration 011)
   reschedules_used?: number; reschedules_left?: number; can_reschedule?: boolean; reschedule_block?: string | null
   next_is_final?: boolean; reschedule_deadline?: string; reschedule_latest_date?: string; original_date?: string

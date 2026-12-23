@@ -42,8 +42,8 @@ function loadCheckout(): Promise<void> {
 
 export class PaymentCancelled extends Error { constructor() { super('Payment cancelled. Nothing was charged.') } }
 
-/** Opens Razorpay for a booking advance or a fee invoice; resolves with the database's answer once verified. */
-export async function payOnline<T>(kind: 'booking' | 'invoice', id: string): Promise<T> {
+/** Opens Razorpay for a booking advance, the balance of a booking, or a fee invoice; resolves with the database's answer once verified. */
+export async function payOnline<T>(kind: 'booking' | 'balance' | 'invoice', id: string): Promise<T> {
   const c = await getClient()
   const [, start] = await Promise.all([loadCheckout(), c.rpc('pay_start', { p_kind: kind, p_id: id })])
   if (start.error) throw friendly(start.error.message)
@@ -62,7 +62,7 @@ export async function payOnline<T>(kind: 'booking' | 'invoice', id: string): Pro
   const v = await c.rpc('pay_verify', { p_order_id: res.razorpay_order_id, p_payment_id: res.razorpay_payment_id, p_signature: res.razorpay_signature })
   if (v.error) throw friendly(v.error.message)
   const d = v.data as { booking?: T; invoice?: T }
-  return (kind === 'booking' ? d.booking : d.invoice) as T
+  return (kind === 'invoice' ? d.invoice : d.booking) as T
 }
 
 /** Records payments whose window was closed before we heard back (safe to call often). */
