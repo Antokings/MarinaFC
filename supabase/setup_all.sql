@@ -1,4 +1,4 @@
--- Marina FC: ONE-STEP database setup (001 + 002 + 003 + 004 + 006 + 007 + 008 + 009 + 010 + 011 + 012 + 013 + 014 + 015 + 016 + 017 + 018 + 019 + 020 + 021 + 022 + 023 + 024 + 025 + 026 + 027; 005 is optional). Paste all of this into Supabase > SQL Editor and Run.
+-- Marina FC: ONE-STEP database setup (001 + 002 + 003 + 004 + 006 + 007 + 008 + 009 + 010 + 011 + 012 + 013 + 014 + 015 + 016 + 017 + 018 + 019 + 020 + 021 + 022 + 023 + 024 + 025 + 026 + 027 + 028; 005 is optional). Paste all of this into Supabase > SQL Editor and Run.
 
 -- ================= 001_schema.sql =================
 -- =====================================================================================
@@ -5185,4 +5185,11 @@ begin
 end $$;
 revoke all on function public.channel_mark_done(bigint[]) from public, anon;
 grant execute on function public.channel_mark_done(bigint[]) to authenticated;
+
+
+-- ================= 028_extend_inaugural_offer.sql =================
+-- Extend the Inaugural offer (20% off) until 30 January 2027. It only ever moves the end date later.
+-- It can also be changed any time from Admin > Pricing > Offers.
+update public.offers set ends_on = date '2027-01-30'
+ where label = 'Inaugural offer' and ends_on < date '2027-01-30';
 
