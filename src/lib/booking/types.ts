@@ -5,7 +5,7 @@ export type Game = 'football' | 'cricket' | 'pickleball'
 export type TurfSize = '7v7' | '5v5'
 export interface PriceRule { size: TurfSize | null; day_type: 'weekday' | 'weekend'; from: string; to: string; price_60: number; price_30: number }
 export interface Offer { label: string; percent_off: number; starts_on: string; ends_on: string }
-export interface PriceQuote { subtotal: number; discount: number; total: number; rate_per_hour: number; offer_label: string | null; offer_percent: number | null }
+export interface PriceQuote { subtotal: number; discount: number; total: number; rate_per_hour: number; offer_label: string | null; offer_percent: number | null; offers?: { label: string; percent_off: number }[] }
 export interface CoachingWindow { weekday: number; start: string; end: string; label: string }
 export type SlotState = 'available' | 'booked' | 'pending' | 'blocked' | 'coaching' | 'past'
 export type DayStatus = 'available' | 'full' | 'blocked' | 'tournament' | 'past' | 'beyond' | 'closed'
@@ -33,6 +33,8 @@ export interface SportConfig {
   sizes?: { size: TurfSize; courts: number }[] | null
   prices?: PriceRule[]
   offer?: Offer | null
+  /** every running offer; they add up */
+  offers?: Offer[]
 }
 export type PublicConfig = Partial<Record<Sport, SportConfig>>
 

@@ -96,6 +96,14 @@ ok "no offer after it ends"       "$(anon "select get_price('football','7v7','$O
 ok "config shows the offer"       "$(anon "select get_public_config()->'football'->'offer'->>'percent_off'")" "20"
 ok "config lists both sizes"      "$(anon "select get_public_config()->'football'->'sizes'")" '"5v5"'
 ok "config lists pickleball prices" "$(anon "select jsonb_array_length(get_public_config()->'pickleball'->'prices')")" "3"
+echo "== offers stack"
+su_ "insert into offers (label, percent_off, starts_on, ends_on) values ('Christmas', 10, ist_now()::date, ist_now()::date + 29)" >/dev/null
+Q=$(anon "select get_price('football','7v7','$WD','15:00',2)")
+ok "two offers: 30% off, total 1400"  "$Q" '"total": 1400'
+ok "two offers: both in the label"    "$Q" '"offer_label": "Inaugural offer + Christmas"'
+ok "two offers: percent 30"           "$Q" '"offer_percent": 30'
+ok "config lists both offers"         "$(anon "select jsonb_array_length(get_public_config()->'football'->'offers')")" "2"
+su_ "delete from offers where label = 'Christmas'" >/dev/null
 su_ "update offers set is_active=false" >/dev/null
 
 echo "== admin"

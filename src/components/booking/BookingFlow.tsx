@@ -326,13 +326,14 @@ export function BookingFlow() {
         </p>
       )}
 
-      {cfg.offer && cfg.offer.ends_on >= today && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-lime/40 bg-gradient-to-r from-lime/15 to-transparent px-5 py-4" role="note" data-testid="offer">
-          <span className="rounded-full bg-lime px-3 py-1 font-display text-lg font-bold text-ink">{cfg.offer.percent_off}% OFF</span>
-          <span><b className="font-display text-lg uppercase tracking-wide">{cfg.offer.label}</b>
-            <span className="block text-sm text-mist">On every football, cricket and pickleball booking {cfg.offer.starts_on > today ? `from ${shortDate(cfg.offer.starts_on)} ` : ''}till {shortDate(cfg.offer.ends_on)}.</span></span>
+      {(cfg.offers?.length ? cfg.offers : cfg.offer ? [cfg.offer] : []).filter((o) => o.ends_on >= today).map((o) => (
+        <div key={o.label} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-lime/40 bg-gradient-to-r from-lime/15 to-transparent px-5 py-4" role="note" data-testid="offer">
+          <span className="rounded-full bg-lime px-3 py-1 font-display text-lg font-bold text-ink">{o.percent_off}% OFF</span>
+          <span><b className="font-display text-lg uppercase tracking-wide">{o.label}</b>
+            <span className="block text-sm text-mist">On every football, cricket and pickleball booking {o.starts_on > today ? `from ${shortDate(o.starts_on)} ` : ''}till {shortDate(o.ends_on)}. Offers running together add up.</span></span>
         </div>
-      )}
+      ))}
+
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-8">
@@ -460,7 +461,9 @@ export function BookingFlow() {
               <Row k="Time" v={sel ? `${t12(sel.from)} – ${t12(sel.to)}` : 'Pick a start time'} dim={!sel} />
               <Row k="Duration" v={duration(count * slotMin)} />
               {offerText && subtotal > total && <Row k="Price" v={inr(subtotal)} dim />}
-              {offerText && subtotal > total && <Row k={offerText} v={`− ${inr(subtotal - total)}`} />}
+              {offerText && subtotal > total && (quote?.offers && quote.offers.length > 1
+                ? quote.offers.map((o) => <Row key={o.label} k={`${o.label} −${o.percent_off}%`} v={`− ${inr(Math.round(subtotal * o.percent_off) / 100)}`} />)
+                : <Row k={offerText} v={`− ${inr(subtotal - total)}`} />)}
               {total > 0 && <Row k={offerText ? 'You pay' : 'Price'} v={inr(total)} />}
               {advance > 0 && <Row k={`Advance (${pct}%)`} v={inr(advance)} />}
               {svc > 0 && <Row k={`Online service charge (${svcPct}%)`} v={inr(svc)} />}
