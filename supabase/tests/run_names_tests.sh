@@ -9,7 +9,7 @@ ok()  { if [[ "$2" == *"$3"* ]]; then pass=$((pass+1)); echo "  ✓ $1"; else fa
 q() { $P -c "$1" 2>&1; }
 
 echo "== reset"
-psql -d $DB -X -q -f "$(dirname "$0")/../migrations/033_name_capitals.sql" >/dev/null 2>&1
+for f in 033_name_capitals 034_name_acronyms; do psql -d $DB -X -q -f "$(dirname "$0")/../migrations/$f.sql" >/dev/null 2>&1; done
 q "delete from students where name ilike any (array['%cap test%'])" >/dev/null
 
 echo "== the helper"
@@ -17,6 +17,10 @@ ok "lower case words get a capital"       "$(q "select _title_case('test player'
 ok "extra spaces tidied"                  "$(q "select _title_case('  arjun   kumar ')")" "Arjun Kumar"
 ok "mixed case is left alone"             "$(q "select _title_case('mcDonald AIFF u-9')")" "mcDonald AIFF U-9"
 ok "empty becomes null"                   "$(q "select coalesce(_title_case('   '), 'NULL')")" "NULL"
+
+ok "abbreviation CRM stays in capitals"       "$(q "select _title_case('test crm')")" "Test CRM"
+ok "…even if it was saved as Crm"           "$(q "select _title_case('Test Crm')")" "Test CRM"
+ok "AIFF and FC stay in capitals"           "$(q "select _title_case('aiff d licence fc')")" "AIFF D Licence FC"
 
 echo "== saved names"
 q "insert into students(name, program_id) values ('cap test one','foundation'), ('CAP TEST Two','foundation')" >/dev/null

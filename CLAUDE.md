@@ -47,6 +47,7 @@ bash supabase/tests/run_channels_tests.sh
 bash supabase/tests/run_leads_tests.sh
 bash supabase/tests/run_sync_tests.sh       # slot sync with other apps (webhook out, channel_ingest in)
 bash supabase/tests/run_parent_link_tests.sh # parents linking their own children (migration 032)
+bash supabase/tests/run_names_tests.sh       # student / parent names saved with capitals, abbreviations kept (033, 034)
 ```
 
 Some suites re-apply earlier migrations at the start (e.g. 017/018), which overwrites later redefinitions of the same functions — when a migration redefines a function an old suite re-applies, add that migration to the suite's list (the razorpay and refund suites list 026 for this reason).
