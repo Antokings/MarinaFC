@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { listBookings, type BookingRow } from '../../lib/booking/admin'
 import { listInvoices, listStudents, type FeeInvoice, type Student } from '../../lib/academy/admin'
-import { addDays, gameName, rupees, istToday } from '../../lib/booking/format'
+import { addDays, fmtDate, fmtMonth, gameName, rupees, istToday } from '../../lib/booking/format'
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
 import { DateField } from '../ui/DateField'
@@ -70,10 +70,10 @@ export function ReportsTab() {
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title={`Venue balances not collected (${due.length})`}>
-          {due.length === 0 ? <p className="text-mist">All past games are fully paid.</p> : <ul className="divide-y divide-white/10 text-sm">{due.slice(0, 50).map((b) => <li key={b.id} className="flex justify-between py-2"><span>{b.ref} · {b.start_ts.slice(0, 10)}{b.no_show ? ' · no-show' : ''}</span><b>{rupees(Number(b.amount) - Number(b.amount_paid ?? 0))}</b></li>)}</ul>}
+          {due.length === 0 ? <p className="text-mist">All past games are fully paid.</p> : <ul className="divide-y divide-white/10 text-sm">{due.slice(0, 50).map((b) => <li key={b.id} className="flex justify-between py-2"><span>{b.ref} · {fmtDate(b.start_ts)}{b.no_show ? ' · no-show' : ''}</span><b>{rupees(Number(b.amount) - Number(b.amount_paid ?? 0))}</b></li>)}</ul>}
         </Card>
         <Card title={`Academy fees due (${feesDue.length})`}>
-          {feesDue.length === 0 ? <p className="text-mist">No fees due.</p> : <ul className="divide-y divide-white/10 text-sm">{feesDue.slice(0, 50).map((i) => <li key={i.id} className="flex justify-between py-2"><span>{st.find((s) => s.id === i.student_id)?.name} · {i.period_month.slice(0, 7)}{i.due_date && i.due_date < today ? <span className="text-red-300"> · overdue</span> : null}</span><b>{rupees(Number(i.total))}</b></li>)}</ul>}
+          {feesDue.length === 0 ? <p className="text-mist">No fees due.</p> : <ul className="divide-y divide-white/10 text-sm">{feesDue.slice(0, 50).map((i) => <li key={i.id} className="flex justify-between py-2"><span>{st.find((s) => s.id === i.student_id)?.name} · {fmtMonth(i.period_month)}{i.due_date && i.due_date < today ? <span className="text-red-300"> · overdue</span> : null}</span><b>{rupees(Number(i.total))}</b></li>)}</ul>}
         </Card>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Modal } from '../ui/Modal'
+import { fmtDate } from '../../lib/booking/format'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { deleteMedia, fileUrl, fileUrls, listMedia, listMediaTags, listPrograms, listStudents, setMediaTags, uploadMedia, type Media, type MediaTag, type Program, type Student } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
@@ -98,7 +99,7 @@ export function MediaTab({ kind }: { kind: 'photo' | 'document' }) {
             {view.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
                 <FileText className="text-lime" size={22} />
-                <span className="min-w-0 flex-1"><b>{m.title}</b>{m.period && <span className="text-mist"> · {m.period}</span>}<span className="block text-sm text-mist">For {tagsOf(m.id).map(nameOf).join(', ') || 'nobody yet'} · {m.created_at.slice(0, 10)}</span></span>
+                <span className="min-w-0 flex-1"><b>{m.title}</b>{m.period && <span className="text-mist"> · {m.period}</span>}<span className="block text-sm text-mist">For {tagsOf(m.id).map(nameOf).join(', ') || 'nobody yet'} · {fmtDate(m.created_at)}</span></span>
                 <Actions m={m} onTag={() => setEditing(m)} onDone={load} onMsg={setMsg} />
               </li>
             ))}

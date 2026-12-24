@@ -6,7 +6,7 @@ import { cancelBooking, confirmBooking, createManualBooking, listBookings, listC
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { SlotPicker } from './SlotPicker'
 import { markNoShow } from '../../lib/academy/admin'
-import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
+import { fmtDate, gameName, inr, istToday, t12 } from '../../lib/booking/format'
 import { Card, GAMES, hhmm, Msg, Pill } from './ui'
 import { DateField } from '../ui/DateField'
 
@@ -92,7 +92,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
                 return (
                   <tr key={r.id} className="hover:bg-white/[0.03]">
                     <td className="px-3 py-3 font-mono text-lime">{r.ref}{(r.reschedule_count ?? 0) > 0 && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase ${r.advance_forfeit ? 'bg-orange-500/20 text-orange-200' : 'bg-white/10 text-mist'}`} title={r.advance_forfeit ? 'Final reschedule used: advance not refunded on no-show' : 'Rescheduled by the customer'}>Moved {r.reschedule_count}×{r.advance_forfeit ? ' · final' : ''}</span>}{r.no_show && <span className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 font-sans text-[0.65rem] font-bold uppercase text-red-200">No-show</span>}</td>
-                    <td className="px-3 py-3">{r.start_ts.slice(0, 10)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
+                    <td className="px-3 py-3 whitespace-nowrap">{fmtDate(r.start_ts)}<br /><span className="text-mist">{t12(hhmm(r.start_ts))} – {t12(hhmm(r.end_ts))}</span></td>
                     <td className="px-3 py-3">{gameName(r.game)}{r.size ? ` · ${r.size}` : ''}<br /><span className="text-mist">{courts.get(r.court_id)?.name}</span></td>
                     <td className="px-3 py-3">{c?.name}<br /><span className="text-mist">{c?.phone}{r.source && r.source !== 'website' ? ` · ${sourceLabel(r.source)}` : r.created_by === 'admin' ? ' · by admin' : ''}</span></td>
                     <td className="px-3 py-3">{inr(r.amount)}{r.payment_status === 'advance_paid' && <><br /><span className="text-xs text-mist">{inr(Number(r.amount) - Number(r.amount_paid ?? 0))} due</span></>}</td>
@@ -125,7 +125,7 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
     <Card title={`Booking ${r.ref}`} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={close}>Close</button>}>
       <div className="grid gap-4 lg:grid-cols-2">
         <dl className="space-y-1 text-sm">
-          {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${r.start_ts.slice(0, 10)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
+          {([['Customer', `${c?.name ?? ''} · ${c?.phone ?? ''}`], ['Email', c?.email || '—'], ['Sport', gameName(r.game)], ['Court', court?.name ?? ''], ['When', `${fmtDate(r.start_ts)} ${t12(hhmm(r.start_ts))} – ${t12(hhmm(r.end_ts))}`],
             ['Players', String(r.players)], ['Requests', r.special_requests || '—'], ['Rate / hour', inr(r.rate_per_hour)], ['Discount', r.promo_code ? `${r.promo_code} (− ${inr(r.discount_amount)})` : '—'],
             ['Total', inr(r.amount)], ...(Number(r.amount_paid ?? 0) > 0 ? [['Paid so far', inr(Number(r.amount_paid))]] : []), ['Booked via', r.source && r.source !== 'website' ? sourceLabel(r.source) + (r.external_ref ? ` · ${r.external_ref}` : '') : r.created_by === 'admin' ? 'Admin (manual)' : c?.user_id ? 'Customer account' : 'Website'], ...((r.reschedule_count ?? 0) > 0 ? [['Rescheduled', `${r.reschedule_count}× by customer${r.original_start_ts ? ` (first booked ${r.original_start_ts.slice(0, 10)} ${t12(hhmm(r.original_start_ts))})` : ''}`]] : []), ...(r.advance_forfeit ? [['Advance', 'Not refundable on no-show (final reschedule used)']] : []), ...(r.cancel_reason ? [['Cancel reason', r.cancel_reason]] : []), ...(r.refund_amount > 0 ? [[r.payment_status === 'refunded' ? 'Refunded' : 'Refund due', inr(r.refund_amount)]] : [])] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-1"><dt className="text-mist">{k}</dt><dd className="text-right">{v}</dd></div>

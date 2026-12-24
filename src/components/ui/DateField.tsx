@@ -15,7 +15,7 @@ const parse = (s: string | undefined | null) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? '')
   return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null
 }
-const show = (s: string) => { const p = parse(s); return p ? `${p.d} ${MONTHS[p.m].slice(0, 3)} ${p.y}` : '' }
+const show = (s: string) => { const p = parse(s); return p ? `${String(p.d).padStart(2, '0')}-${MONTHS[p.m].slice(0, 3)}-${p.y}` : '' }
 
 interface Props {
   value?: string | null; defaultValue?: string; onChange?: (v: string) => void

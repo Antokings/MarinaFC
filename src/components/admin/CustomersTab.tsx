@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { listBookings, listCustomers, type BookingRow, type CustomerRow } from '../../lib/booking/admin'
-import { rupees } from '../../lib/booking/format'
+import { fmtDate, rupees } from '../../lib/booking/format'
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
 
@@ -38,7 +38,7 @@ export function CustomersTab() {
               <tr key={r.c.id}>
                 <td className="px-3 py-2 font-semibold">{r.c.name}{r.c.user_id && <span className="ml-2 text-xs text-lime">account</span>}{r.noShow > 0 && <span className="ml-2 text-xs text-red-300">{r.noShow} no-show</span>}</td>
                 <td className="whitespace-nowrap px-3 py-2"><a href={`tel:${r.c.phone}`} className="hover:text-lime">{r.c.phone}</a></td>
-                <td className="px-3 py-2 text-mist"><span className="block max-w-[200px] truncate" title={r.c.email ?? undefined}>{r.c.email}</span></td><td className="px-3 py-2">{r.n}</td><td className="whitespace-nowrap px-3 py-2">{rupees(r.spent)}</td><td className="whitespace-nowrap px-3 py-2 text-mist">{r.last.slice(0, 10)}</td>
+                <td className="px-3 py-2 text-mist"><span className="block max-w-[200px] truncate" title={r.c.email ?? undefined}>{r.c.email}</span></td><td className="px-3 py-2">{r.n}</td><td className="whitespace-nowrap px-3 py-2">{rupees(r.spent)}</td><td className="whitespace-nowrap px-3 py-2 text-mist">{fmtDate(r.last)}</td>
               </tr>
             ))}
           </tbody>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card } from './ui'
+import { fmtDate } from '../../lib/booking/format'
 import { listLinkRequests, resolveLinkRequest, type Student } from '../../lib/academy/admin'
 import type { LinkRequest } from '../../lib/academy/parent'
 
-const when = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+const when = fmtDate
 
 /** Parents who asked to be linked to a child from the portal and could not be matched automatically. */
 export function LinkRequestsCard({ students, onMsg, onDone }: { students: Student[]; onMsg: (m: { k: 'ok' | 'err'; t: string }) => void; onDone: () => void }) {
@@ -31,7 +32,7 @@ export function LinkRequestsCard({ students, onMsg, onDone }: { students: Studen
           <li key={r.id} className="rounded-xl border border-white/10 bg-ink/60 p-4 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-semibold">{r.child_name} <span className="font-normal text-mist">· born {r.child_dob ?? '?'} · {r.ref} · {when(r.created_at)}</span></p>
+                <p className="font-semibold">{r.child_name} <span className="font-normal text-mist">· born {fmtDate(r.child_dob) || '?'} · {r.ref} · {when(r.created_at)}</span></p>
                 <p className="text-mist">Parent: {r.parent_name || '—'} ({r.relation || '—'}) · {r.email} · {r.phone || '—'}</p>
               </div>
             </div>

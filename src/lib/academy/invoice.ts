@@ -1,4 +1,5 @@
 import type { Business, FeeInvoice, Student } from './admin'
+import { fmtDate } from '../booking/format'
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 /** Names are shown in Title Case ("asha raj" → "Asha Raj"); acronyms such as FC / U12 stay as typed. */
@@ -6,7 +7,7 @@ const nm = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').split(' '
 /** First letter capital for free text such as the description. */
 const cap = (s: unknown) => { const t = String(s ?? '').trim(); return t.charAt(0).toUpperCase() + t.slice(1) }
 const money = (n: number) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const d = (iso: string | null) => (iso ? new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—')
+const d = (iso: string | null) => fmtDate(iso) || '—'
 
 /** A print-ready invoice page. Opened in a new tab; the browser's Print → "Save as PDF" makes the PDF. */
 export function invoiceHtml(inv: FeeInvoice, st: Pick<Student, 'name'> & { program?: string | null }, biz: Business, parent?: { name?: string | null; email?: string | null }, logoUrl?: string) {

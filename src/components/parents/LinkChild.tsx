@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Loader2, Pencil, UserPlus, XCircle } from 'lucide-react'
 import { DateField } from '../ui/DateField'
+import { fmtDate } from '../../lib/booking/format'
 import { showSuccess } from '../ui/SuccessAlert'
 import { requestChildLink, updateChildMedical, type LinkRequest } from '../../lib/academy/parent'
 
@@ -51,7 +52,7 @@ export function LinkChildForm({ defaultName = '', onLinked, onSent }: { defaultN
   )
 }
 
-const dateLabel = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const dateLabel = fmtDate
 
 /** The parent's own requests and where each one stands. */
 export function LinkRequests({ items }: { items: LinkRequest[] }) {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { addBlock, addTournament, deleteBlock, deleteTournament, listBlocks, listBookings, listCourts, listCustomers, listTournaments, type BlockRow, type BookingRow, type CourtRow, type CustomerRow, type TournamentRow } from '../../lib/booking/admin'
 import type { Sport } from '../../lib/booking/types'
-import { istToday, t12 } from '../../lib/booking/format'
+import { fmtDate, istToday, t12 } from '../../lib/booking/format'
 import { Card, hhmm, Msg, SPORTS } from './ui'
 import { DateField } from '../ui/DateField'
 
@@ -111,7 +111,7 @@ function BlockForm({ blocks, courts, onAdd, onDel }: { blocks: BlockRow[]; court
       </form>
       <ul className="mt-4 divide-y divide-white/10 text-sm">
         {blocks.map((b) => (
-          <li key={b.id} className="flex items-center justify-between gap-3 py-2"><span>{b.start_ts.slice(0, 10)} {hhmm(b.start_ts)}–{hhmm(b.end_ts)} · {courtName(b.court_id) ?? (b.sport === 'football' ? 'whole turf' : b.sport ?? 'all')} · {b.reason ?? b.kind}</span><button type="button" className="text-red-300 hover:underline" onClick={() => onDel(b.id)}>Remove</button></li>
+          <li key={b.id} className="flex items-center justify-between gap-3 py-2"><span>{fmtDate(b.start_ts)} {hhmm(b.start_ts)}–{hhmm(b.end_ts)} · {courtName(b.court_id) ?? (b.sport === 'football' ? 'whole turf' : b.sport ?? 'all')} · {b.reason ?? b.kind}</span><button type="button" className="text-red-300 hover:underline" onClick={() => onDel(b.id)}>Remove</button></li>
         ))}
         {!blocks.length && <li className="py-2 text-mist">No blocks in this range.</li>}
       </ul>
