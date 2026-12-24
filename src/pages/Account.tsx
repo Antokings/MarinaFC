@@ -2,7 +2,8 @@ import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { Toasted } from '../components/ui/Toast'
 import { NewPasswordForm } from '../components/account/Password'
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { parentStatus } from '../lib/academy/parent'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { onlineCharge, payOnline, PaymentCancelled, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
@@ -20,6 +21,7 @@ const recovering = typeof window !== 'undefined' && window.location.hash.include
 
 export default function AccountPage() {
   const session = useSession()
+  const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
   const [list, setList] = useState<Booking[] | null>(null)
@@ -67,7 +69,7 @@ export default function AccountPage() {
         )}
 
         {backendReady && session === undefined && <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
-        {backendReady && session === null && <AuthPanel title="Log in" homeAfterSignup />}
+        {backendReady && session === null && <AuthPanel title="Log in" homeAfterSignup onDone={() => { void parentStatus().then((p) => { if (p.children > 0) navigate('/parents') }).catch(() => { /* not a parent: stay on My bookings */ }) }} />}
 
         {session && recovering && <NewPassword />}
 

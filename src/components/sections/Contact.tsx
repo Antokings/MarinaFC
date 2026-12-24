@@ -61,7 +61,7 @@ export function Contact() {
 
           <Reveal className="card min-h-[340px] overflow-hidden">
             {hasValue(contact.mapsEmbedUrl) ? (
-              <iframe title="Marina FC location map" src={contact.mapsEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full min-h-[340px] w-full border-0 grayscale invert-[.9] contrast-[.9]" />
+              <iframe title="Marina FC location map" src={contact.mapsEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full min-h-[340px] w-full border-0" />
             ) : (
               <div className="pitch-lines relative grid h-full min-h-[340px] place-items-center p-8 text-center">
                 <div>
