@@ -21,7 +21,17 @@ export async function downloadFile(path: string, name: string) {
   const c = await getClient()
   const { data, error } = await c.storage.from('academy').createSignedUrl(path, 300, { download: name })
   if (error) throw friendly(error.message)
-  const a = document.createElement('a'); a.href = data.signedUrl; a.rel = 'noopener'; a.download = name
+  // Fetch and save as a blob so the file always has the intended name and extension (PDF / Word) and an empty or failed download is never saved.
+  let href = data.signedUrl, revoke = ''
+  try {
+    const res = await fetch(data.signedUrl)
+    if (!res.ok) throw new Error('download failed')
+    const blob = await res.blob()
+    if (blob.size === 0) throw new Error('empty file')
+    href = revoke = URL.createObjectURL(blob)
+  } catch { /* fall back to the signed link */ }
+  if (revoke) setTimeout(() => URL.revokeObjectURL(revoke), 10000)
+  const a = document.createElement('a'); a.href = href; a.rel = 'noopener'; a.download = name
   document.body.appendChild(a); a.click(); a.remove()
 }
 

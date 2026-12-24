@@ -87,6 +87,7 @@ export const listMediaTags = async () => wrap<MediaTag[]>((await db()).from('med
 const safeName = (n: string) => n.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/-+/g, '-').slice(-60)
 export async function uploadMedia(file: File, meta: { kind: 'photo' | 'document'; title: string; description?: string; period?: string; taken_on?: string }, studentIds: string[]) {
   const c = await db()
+  if (meta.kind === 'document' && !/\.(pdf|docx?)$/i.test(file.name)) throw new Error('Reports must be a PDF or Word (.pdf, .doc, .docx) file.')
   const id = crypto.randomUUID()
   const path = `media/${id}/${safeName(file.name)}`
   const up = await c.storage.from('academy').upload(path, file, { contentType: file.type || undefined, upsert: false })

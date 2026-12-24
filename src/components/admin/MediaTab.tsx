@@ -59,7 +59,7 @@ export function MediaTab({ kind }: { kind: 'photo' | 'document' }) {
           <div className="space-y-4">
             <label className="block"><span className="label">{isPhoto ? 'Photos (you can pick many)' : 'File (PDF, Word, image)'}</span>
               <input id={`file-${kind}`} className="field file:mr-3 file:rounded-lg file:border-0 file:bg-lime file:px-3 file:py-1.5 file:font-semibold file:text-ink" type="file" multiple={isPhoto}
-                accept={isPhoto ? 'image/*' : '.pdf,.doc,.docx,.xls,.xlsx,image/*'} onChange={(e) => setFiles([...(e.target.files ?? [])])} /></label>
+                accept={isPhoto ? 'image/*' : '.pdf,.doc,.docx'} onChange={(e) => setFiles([...(e.target.files ?? [])])} /></label>
             <label className="block"><span className="label">Title {isPhoto && files.length > 1 ? '(optional, file names used otherwise)' : ''}</span><input className="field" required={!isPhoto} placeholder={isPhoto ? 'e.g. Saturday match vs Chennai Stars' : 'e.g. Progress report'} value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} /></label>
             <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
               {isPhoto ? <label><span className="label">Taken on</span><DateField className="field" value={meta.taken_on} onChange={(v) => setMeta({ ...meta, taken_on: v })} /></label>
