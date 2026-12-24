@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { titleCase } from '../../lib/text'
 import { Modal } from '../ui/Modal'
 import { Download, FileText, MessageCircle, Phone, UserPlus } from 'lucide-react'
 import { mailto, replyEmail } from '../../lib/mailText'
@@ -54,7 +55,7 @@ export function LeadsTab({ onChange }: { onChange?: () => void }) {
         <input className="field !w-48 !py-2" placeholder="Search name, phone, ref" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto !py-2" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option><option value="registration">Academy registrations</option><option value="enquiry">Enquiries</option><option value="job">Coach applications</option></select>
         <select className="field !w-auto !py-2" value={status} onChange={(e) => setStatus(e.target.value)}><option value="open">Open</option><option value="">Any status</option>{STATUS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
-        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('enquiries.csv', [['Ref', 'Received', 'Type', 'Status', 'Name', 'Parent', 'Phone', 'Email', 'Programme / subject / role', 'Batch', 'Free trial', 'Message', 'Notes'], ...view.map((r) => [r.ref, r.created_at.slice(0, 16).replace('T', ' '), r.kind, r.status, r.name, r.parent_name, r.phone, r.email, r.program ?? r.subject ?? r.role, r.plan, r.wants_trial ? 'yes' : '', r.message, r.notes])])}><Download size={16} /> CSV</button>
+        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('enquiries.csv', [['Ref', 'Received', 'Type', 'Status', 'Name', 'Parent', 'Phone', 'Email', 'Programme / subject / role', 'Batch', 'Free trial', 'Message', 'Notes'], ...view.map((r) => [r.ref, r.created_at.slice(0, 16).replace('T', ' '), r.kind, r.status, titleCase(r.name), titleCase(r.parent_name), r.phone, r.email, r.program ?? r.subject ?? r.role, r.plan, r.wants_trial ? 'yes' : '', r.message, r.notes])])}><Download size={16} /> CSV</button>
       </div>}>
         {view.length === 0 ? <p className="text-mist">Nothing here. New website registrations, enquiries and coach applications appear here as they come in.</p> : (
           <ul className="divide-y divide-white/10" data-testid="leads-list">

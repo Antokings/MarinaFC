@@ -1,4 +1,5 @@
 import { friendly, getClient } from '../booking/client'
+import { titleCase } from '../text'
 
 /** Academy data used by the admin portal (and, read-only and filtered by the database, by the parent portal). */
 
@@ -53,8 +54,9 @@ export const savePrograms = async (rows: Pick<Program, 'id' | 'monthly_fee'>[]) 
   const c = await db()
   for (const r of rows) { const { error } = await c.from('academy_programs').update({ monthly_fee: r.monthly_fee }).eq('id', r.id); if (error) throw friendly(error.message) }
 }
-export const listStudents = async () => wrap<Student[]>((await db()).from('students').select('*').order('name'))
-export const listGuardians = async () => wrap<Guardian[]>((await db()).from('student_guardians').select('*').order('created_at'))
+/** Names always come back starting with capitals ("test player" -> "Test Player"), whatever was typed when the record was made. */
+export const listStudents = async () => (await wrap<Student[]>((await db()).from('students').select('*').order('name'))).map((x) => ({ ...x, name: titleCase(x.name) }))
+export const listGuardians = async () => (await wrap<Guardian[]>((await db()).from('student_guardians').select('*').order('created_at'))).map((g) => ({ ...g, name: g.name ? titleCase(g.name) : g.name }))
 export async function saveStudent(s: Partial<Student> & { name: string }) {
   const c = await db()
   const row = { ...s, monthly_fee: s.monthly_fee === undefined || (s.monthly_fee as unknown) === '' ? null : s.monthly_fee }

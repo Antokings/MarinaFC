@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { titleCase } from '../../lib/text'
 import { Modal } from '../ui/Modal'
 import { LinkRequestsCard } from './LinkRequestsCard'
 import { Download, Plus, Trash2, UserPlus } from 'lucide-react'
@@ -46,7 +47,7 @@ export function StudentsTab({ owner }: { owner: boolean }) {
         <input className="field !w-full sm:!w-52 !py-2" placeholder="Search child or parent" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-full sm:!w-auto !py-2" value={prog} onChange={(e) => setProg(e.target.value)}><option value="">All programmes</option>{pr.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <select className="field !w-auto !py-2" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option><option value="active">Active</option><option value="paused">Paused</option><option value="left">Left</option></select>
-        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('students.csv', [['Name', 'DOB', 'Age group', 'Batch', 'Time', 'Fee', 'Status', 'Joined', 'Parents'], ...view.map((x) => [x.name, x.dob, pName(x.program_id), planLabel(x.plan), x.time_slot || classTime(x.plan, x.program_id), x.monthly_fee ?? planFee(x.plan, biz), x.status, x.joined_on, gd.filter((g) => g.student_id === x.id).map((g) => `${g.name ?? ''} <${g.email}> ${g.phone ?? ''}`).join('; ')])])}><Download size={16} /> CSV</button>
+        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('students.csv', [['Name', 'DOB', 'Age group', 'Batch', 'Time', 'Fee', 'Status', 'Joined', 'Parents'], ...view.map((x) => [titleCase(x.name), x.dob, pName(x.program_id), planLabel(x.plan), x.time_slot || classTime(x.plan, x.program_id), x.monthly_fee ?? planFee(x.plan, biz), x.status, x.joined_on, gd.filter((g) => g.student_id === x.id).map((g) => `${titleCase(g.name)} <${g.email}> ${g.phone ?? ''}`).join('; ')])])}><Download size={16} /> CSV</button>
         <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={() => setEdit({ ...blank })} data-testid="add-student"><Plus size={16} /> Add student</button>
       </div>}>
         {view.length === 0 ? <p className="text-mist">No students yet. Add your first student, then add the parent's email.</p> : (
@@ -89,7 +90,7 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!f.dob || f.dob > MAX_DOB) return onMsg({ k: 'err', t: 'The child must be at least 5 years old. Please check the date of birth.' })
-    try { const r = await saveStudent({ ...f, name: (f.name ?? '').trim(), monthly_fee: null } as Student); onMsg({ k: 'ok', t: `${r.name} saved.${f.id ? '' : ' Now add a parent email below.'}` }); onSaved(r) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
+    try { const r = await saveStudent({ ...f, name: titleCase(f.name), monthly_fee: null } as Student); onMsg({ k: 'ok', t: `${r.name} saved.${f.id ? '' : ' Now add a parent email below.'}` }); onSaved(r) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
   }
   return (
     <Card title={f.id ? `Edit ${s.name}` : 'New student'} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={onClose}>Close</button>}>

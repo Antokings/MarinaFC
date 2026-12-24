@@ -10,6 +10,7 @@ import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
 import { logOut, updatePassword, useSession } from '../lib/booking/account'
 import { fmtDate, rupees } from '../lib/booking/format'
+import { titleCase } from '../lib/text'
 import { useAppManifest } from '../lib/pwa'
 import { InstallAppCard } from '../components/ui/InstallAppCard'
 import {
@@ -39,7 +40,7 @@ const monthLabel = (m: string) => new Date(m.slice(0, 7) + '-01T00:00:00Z').toLo
 const today = () => new Date().toISOString().slice(0, 10)
 const ext = (p: string) => (p.match(/\.[a-z0-9]+$/i)?.[0] ?? '')
 /** Capitalise the first letter of every lower-case word ("asha raj" → "Asha Raj"); words already capitalised stay as typed. */
-const tc = (s: string) => s.replace(/(^|\s)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())
+const tc = titleCase
 const niceName = (m: Media, child?: string) => `${tc([child, m.title].filter(Boolean).join(' - ').replace(/[^\w\- ]+/g, '').trim()) || 'Marina FC'}${ext(m.file_path)}`
 
 export default function ParentsPage() {
@@ -101,7 +102,7 @@ function Portal({ email }: { email: string }) {
       ])
       // only this parent's own children (an admin who opens the portal also sees just their own)
       const mine = new Set(guardians.filter((g) => g.email === (s.email ?? '')).map((g) => g.student_id))
-      setD({ students: students.filter((x) => x.status !== 'left' && mine.has(x.id)), programs, guardians, media, tags, invoices: invoices.filter((i) => i.status !== 'cancelled'), biz, posts: posts as Post[] })
+      setD({ students: students.filter((x) => x.status !== 'left' && mine.has(x.id)).map((x) => ({ ...x, name: titleCase(x.name) })), programs, guardians, media, tags, invoices: invoices.filter((i) => i.status !== 'cancelled'), biz, posts: posts as Post[] })
       const photos = media.filter((m) => m.kind === 'photo').slice(0, 200).map((m) => m.file_path)
       setUrls(await fileUrls(photos).catch(() => ({})))
     } catch (e) { setErr((e as Error).message) }

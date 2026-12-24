@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { titleCase } from '../../lib/text'
 import { Modal } from '../ui/Modal'
 import { Copy, Download, FileText, Plus, Wand2 } from 'lucide-react'
 import { academyTick, createInvoice, generateInvoices, listReminders, planFee, planLabel, type Reminder, getBusiness, listGuardians, listInvoices, listPrograms, listStudents, markInvoicePaid, updateInvoice, type Business, type FeeInvoice, type Guardian, type Program, type Student } from '../../lib/academy/admin'
@@ -96,7 +97,7 @@ export function FeesTab() {
         <input className="field !w-48 !py-2" placeholder="Search child or number" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto !py-2" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="unpaid">Due</option><option value="paid">Paid</option><option value="cancelled">Cancelled</option></select>
         <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => setMonth('')}>All months</button>
-        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" title="Opens in Excel; Zoho Books can import it" onClick={() => downloadCsv(`fees-${month || 'all'}.csv`, [['Invoice', 'Date', 'Student', 'Parent email', 'Month', 'Description', 'Amount', 'GST %', 'GST', 'Total', 'Status', 'Paid on', 'Paid via', 'Reference', 'Zoho invoice'], ...view.map((i) => [i.number, i.created_at.slice(0, 10), stu(i.student_id)?.name, gd.find((g) => g.student_id === i.student_id)?.email, i.period_month.slice(0, 7), i.description, i.amount, i.gst_percent, i.gst_amount, i.total, i.status, i.paid_at?.slice(0, 10), i.paid_via, i.payment_ref, i.zoho_invoice_no])])}><Download size={16} /> CSV</button>
+        <button type="button" className="btn-ghost !px-4 !py-2 text-sm" title="Opens in Excel; Zoho Books can import it" onClick={() => downloadCsv(`fees-${month || 'all'}.csv`, [['Invoice', 'Date', 'Student', 'Parent email', 'Month', 'Description', 'Amount', 'GST %', 'GST', 'Total', 'Status', 'Paid on', 'Paid via', 'Reference', 'Zoho invoice'], ...view.map((i) => [i.number, i.created_at.slice(0, 10), titleCase(stu(i.student_id)?.name), gd.find((g) => g.student_id === i.student_id)?.email, i.period_month.slice(0, 7), i.description, i.amount, i.gst_percent, i.gst_amount, i.total, i.status, i.paid_at?.slice(0, 10), i.paid_via, i.payment_ref, i.zoho_invoice_no])])}><Download size={16} /> CSV</button>
       </div>}>
         {view.length === 0 ? <p className="text-mist">No invoices for this filter.</p> : (
           <div className="overflow-x-auto">

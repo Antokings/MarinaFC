@@ -1,9 +1,10 @@
 import type { Business, FeeInvoice, Student } from './admin'
 import { fmtDate } from '../booking/format'
+import { titleCase } from '../text'
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 /** Names are shown in Title Case ("asha raj" → "Asha Raj"); acronyms such as FC / U12 stay as typed. */
-const nm = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').split(' ').map((w) => (w && w === w.toLowerCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ')
+const nm = titleCase
 /** First letter capital for free text such as the description. */
 const cap = (s: unknown) => { const t = String(s ?? '').trim(); return t.charAt(0).toUpperCase() + t.slice(1) }
 const money = (n: number) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

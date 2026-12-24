@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { titleCase } from '../../lib/text'
 import { Download } from 'lucide-react'
 import { listBookings, listCustomers, type BookingRow, type CustomerRow } from '../../lib/booking/admin'
 import { fmtDate, rupees } from '../../lib/booking/format'
@@ -28,7 +29,7 @@ export function CustomersTab() {
   return (
     <Card title={`Customers (${rows.length})`} right={<div className="flex flex-wrap gap-2">
       <input className="field !w-56 !py-2" placeholder="Search name, phone, email" value={q} onChange={(e) => setQ(e.target.value)} />
-      <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('customers.csv', [['Name', 'Phone', 'Email', 'Account', 'Bookings', 'Paid', 'No-shows', 'Last game'], ...rows.map((r) => [r.c.name, r.c.phone, r.c.email ?? '', r.c.user_id ? 'yes' : 'no', r.n, r.spent, r.noShow, r.last.slice(0, 10)])])}><Download size={16} /> CSV</button>
+      <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('customers.csv', [['Name', 'Phone', 'Email', 'Account', 'Bookings', 'Paid', 'No-shows', 'Last game'], ...rows.map((r) => [titleCase(r.c.name), r.c.phone, r.c.email ?? '', r.c.user_id ? 'yes' : 'no', r.n, r.spent, r.noShow, r.last.slice(0, 10)])])}><Download size={16} /> CSV</button>
     </div>}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm [&_th]:whitespace-nowrap">
