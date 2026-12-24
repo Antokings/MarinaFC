@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckCircle2 } from 'lucide-react'
+import { clearToasts } from './Toast'
 
 /** A centred "it worked" popup (the SweetAlert style): animated tick, a title, a line of text and an OK button.
  *  Lives at the app root, so it stays up even when the screen that triggered it changes underneath. */
@@ -8,6 +9,7 @@ interface Alert { title: string; text: string; button: string; onOk?: () => void
 let current: Alert | null = null
 const subs = new Set<() => void>()
 export function showSuccess(a: { title: string; text: string; button?: string; onOk?: () => void }) {
+  clearToasts() // an earlier error ("password needs a capital letter") must not stay on screen next to the success message
   current = { button: 'OK', ...a }
   subs.forEach((f) => f())
 }

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { Toasted } from '../ui/Toast'
+import { Link, useNavigate } from 'react-router-dom'
+import { clearToasts, Toasted } from '../ui/Toast'
 import { showSuccess } from '../ui/SuccessAlert'
 import { emailError } from '../../lib/emailValidation'
 import { useState } from 'react'
@@ -22,7 +22,8 @@ function Note({ kind, children }: { kind: 'ok' | 'err'; children: React.ReactNod
 }
 
 /** Customer log in / create account / forgot password. */
-export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/' }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string }) {
+export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/', homeAfterSignup = false }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string; homeAfterSignup?: boolean }) {
+  const navigate = useNavigate()
   const [keep, setKeep] = useState(rememberMe)
   const linkProblem = typeof window !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(window.location.hash)
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(linkProblem ? 'forgot' : 'login')
@@ -32,7 +33,7 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
   const [emailErr, setEmailErr] = useState('')
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setMsg(null)
+    e.preventDefault(); setMsg(null); clearToasts()
     const ee = emailError(f.email); setEmailErr(ee)
     if (ee) return
     if (mode === 'signup') { const err = newPasswordError(f.password, f.confirm); if (err) return setMsg({ k: 'err', t: err }) }
@@ -45,9 +46,9 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
         const email = f.email.trim()
         if (r.needsConfirm) {
           showSuccess({ title: 'Account created!', text: `Your registration is complete. We sent a confirmation link to ${email}. Open it, then log in here.`, button: 'Go to log in',
-            onOk: () => { setMode('login'); setF({ email, password: '', confirm: '' }); setMsg({ k: 'ok', t: `Confirm your email (${email}), then log in.` }) } })
+            onOk: () => { if (homeAfterSignup) { navigate('/'); return } setMode('login'); setF({ email, password: '', confirm: '' }); setMsg({ k: 'ok', t: `Confirm your email (${email}), then log in.` }) } })
         } else {
-          showSuccess({ title: 'Account created!', text: 'Your registration is complete. You are now logged in.', button: 'Continue', onOk: () => onDone?.() })
+          showSuccess({ title: 'Account created!', text: 'Your registration is complete. You are now logged in.', button: 'Continue', onOk: () => { if (homeAfterSignup) navigate('/'); else onDone?.() } })
         }
       } else { await resetPassword(f.email.trim(), returnPath); setMsg({ k: 'ok', t: 'If that email has an account, a password reset link is on its way.' }) }
     } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } finally { setBusy(false) }

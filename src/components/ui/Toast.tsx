@@ -18,6 +18,9 @@ export function notify(kind: 'ok' | 'err', text: string) {
 }
 const dismiss = (id: number) => { toasts = toasts.filter((t) => t.id !== id); emit() }
 
+/** Removes every message on screen (used when a fresh start makes the old ones meaningless, e.g. after an account is created). */
+export function clearToasts() { toasts = []; emit() }
+
 export function ToastHost() {
   const [, force] = useState(0)
   useEffect(() => { const f = () => force((n) => n + 1); subs.add(f); return () => { subs.delete(f) } }, [])

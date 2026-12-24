@@ -201,7 +201,7 @@ function Portal({ email }: { email: string }) {
                   <button type="button" className="btn-ghost !py-2 text-sm" onClick={() => setAdding(true)} data-testid="add-child"><UserPlus size={16} aria-hidden="true" /> Add / link another child</button>
                 </div>
                 <section>
-                  <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-2xl font-bold uppercase">Latest photos</h2>{photos.length > 0 && <button type="button" className="text-sm text-lime hover:underline" onClick={() => go('photos')}>See all {photos.length}</button>}</div>
+                  <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-2xl font-bold uppercase">Latest photos</h2>{photos.length > 0 && <button type="button" className="text-sm text-lime hover:underline" onClick={() => go('photos')}>See All ({photos.length})</button>}</div>
                   {photos.length === 0 ? <p className="text-mist">No photos yet. They'll appear here after training and matches.</p>
                     : <PhotoGrid items={photos.slice(0, 6)} urls={urls} nameOf={(m) => tagsOf(m.id).filter(sel).map(nameOf).join(', ')} />}
                 </section>

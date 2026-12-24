@@ -67,7 +67,7 @@ export default function AccountPage() {
         )}
 
         {backendReady && session === undefined && <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
-        {backendReady && session === null && <AuthPanel title="Log in" />}
+        {backendReady && session === null && <AuthPanel title="Log in" homeAfterSignup />}
 
         {session && recovering && <NewPassword />}
 
