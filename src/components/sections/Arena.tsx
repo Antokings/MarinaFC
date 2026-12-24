@@ -5,16 +5,19 @@ import { Link } from 'react-router-dom'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
-export function Arena() {
+export function Arena({ show = 'both' }: { show?: 'both' | 'football' | 'pickleball' }) {
   const a = content.arena
+  const football = show !== 'pickleball', pickle = show !== 'football'
   return (
-    <section id="arena" className="section-pad" aria-labelledby="arena-title">
-      <div className="container-x">
-        <SectionHeading eyebrow={a.eyebrow} title={a.heading} id="arena-title" />
-      </div>
+    <section id="arena" className="section-pad" aria-labelledby={show === 'both' ? 'arena-title' : undefined} aria-label={show === 'both' ? undefined : show === 'football' ? 'Football arena' : 'Pickleball court'}>
+      {show === 'both' && (
+        <div className="container-x">
+          <SectionHeading eyebrow={a.eyebrow} title={a.heading} id="arena-title" />
+        </div>
+      )}
 
       {/* A · FOOTBALL – stadium identity: full-bleed, immersive */}
-      <div id="football-arena" className="relative mt-8 isolate overflow-hidden border-y border-white/10">
+      {football && <div id="football-arena" className="relative mt-8 isolate overflow-hidden border-y border-white/10">
         <img src={sectionImages.football} alt="Illustration of a floodlit football pitch" width={1200} height={800} loading="lazy" className="absolute inset-0 -z-20 mx-auto h-full w-full max-w-[2400px] object-cover min-[2400px]:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/90 to-ink/40" />
         <div className="container-x grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr]">
@@ -40,10 +43,10 @@ export function Arena() {
             ))}
           </ul>
         </div>
-      </div>
+      </div>}
 
       {/* B · PICKLEBALL – its own identity: court-first, lighter teal, split layout */}
-      <div id="pickleball" className="container-x mt-12">
+      {pickle && <div id="pickleball" className="container-x mt-12">
         <div className="grid overflow-hidden rounded-3xl border border-lime/30 bg-gradient-to-br from-pine to-graphite lg:grid-cols-2">
           <Reveal className="relative order-2 min-h-[320px] lg:order-1">
             <img src={sectionImages.pickleball} alt="Top-down illustration of a pickleball court with kitchen zones and net" width={1200} height={800} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -67,7 +70,7 @@ export function Arena() {
             </div>
           </Reveal>
         </div>
-      </div>
+      </div>}
     </section>
   )
 }

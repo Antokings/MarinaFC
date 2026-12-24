@@ -3,7 +3,7 @@ import { Toasted } from '../components/ui/Toast'
 import { useClosing } from '../components/ui/useClosing'
 import { NewPasswordForm } from '../components/account/Password'
 import { Link } from 'react-router-dom'
-import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, X } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, UserPlus, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
@@ -15,10 +15,13 @@ import {
   academyTick, classTime, fileUrls, getBusiness, planFee, planLabel, listGuardians, listInvoices, listMedia, listMediaTags, listPrograms, listStudents, publicAnnouncements,
   type Business, type FeeInvoice, type Guardian, type Media, type MediaTag, type Program, type Student,
 } from '../lib/academy/admin'
-import { dismissReminders, downloadFile, parentReminders, parentStatus, type ParentReminder, type ParentStatus } from '../lib/academy/parent'
+import { dismissReminders, downloadFile, parentReminders, myLinkRequests, parentStatus, type LinkRequest, type ParentReminder, type ParentStatus } from '../lib/academy/parent'
 import { invoiceHtml, openInvoice } from '../lib/academy/invoice'
 import { AuthPanel } from '../components/account/AuthForms'
 import { FeeCheckout } from '../components/parents/FeeCheckout'
+import { LinkChildForm, LinkRequests, MedicalNotes, RegisterNewChildLink } from '../components/parents/LinkChild'
+import { Modal } from '../components/ui/Modal'
+import { parentPortal } from '../config/parentPortal'
 import { reconcilePayments } from '../lib/payments/razorpay'
 import { PostCard, type Post } from '../components/sections/Announcements'
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
@@ -34,7 +37,9 @@ const TABS: { id: Tab; label: string; Icon: typeof Home }[] = [
 const monthLabel = (m: string) => new Date(m.slice(0, 7) + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const today = () => new Date().toISOString().slice(0, 10)
 const ext = (p: string) => (p.match(/\.[a-z0-9]+$/i)?.[0] ?? '')
-const niceName = (m: Media, child?: string) => `${[child, m.title].filter(Boolean).join(' - ').replace(/[^\w\- ]+/g, '').trim() || 'marina-fc'}${ext(m.file_path)}`
+/** Capitalise the first letter of every lower-case word ("asha raj" → "Asha Raj"); words already capitalised stay as typed. */
+const tc = (s: string) => s.replace(/(^|\s)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())
+const niceName = (m: Media, child?: string) => `${tc([child, m.title].filter(Boolean).join(' - ').replace(/[^\w\- ]+/g, '').trim()) || 'Marina FC'}${ext(m.file_path)}`
 
 export default function ParentsPage() {
   const session = useSession()
@@ -80,10 +85,13 @@ function Portal({ email }: { email: string }) {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [paying, setPaying] = useState<FeeInvoice | null>(null)
   const [reminders, setReminders] = useState<ParentReminder[]>([])
+  const [linkReqs, setLinkReqs] = useState<LinkRequest[]>([])
+  const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
     try {
       const s = await parentStatus(); setSt(s)
+      setLinkReqs(await myLinkRequests().catch(() => []))
       if (!s.children) return
       await Promise.all([academyTick(), reconcilePayments()])   // this month's invoice + reminders; payments whose window closed early
       setReminders(await parentReminders())
@@ -102,7 +110,7 @@ function Portal({ email }: { email: string }) {
 
   const kids = d?.students ?? []
   const sel = (studentId: string) => (child === 'all' ? kids.some((k) => k.id === studentId) : child === studentId)
-  const nameOf = (id: string) => kids.find((k) => k.id === id)?.name ?? ''
+  const nameOf = (id: string) => tc(kids.find((k) => k.id === id)?.name ?? '')
   const tagsOf = useCallback((mid: string) => (d?.tags ?? []).filter((t) => t.media_id === mid).map((t) => t.student_id), [d])
   const photos = useMemo(() => (d?.media ?? []).filter((m) => m.kind === 'photo' && tagsOf(m.id).some(sel)), [d, child, tagsOf]) // eslint-disable-line react-hooks/exhaustive-deps
   const docs = useMemo(() => (d?.media ?? []).filter((m) => m.kind === 'document' && tagsOf(m.id).some(sel)), [d, child, tagsOf]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,11 +141,15 @@ function Portal({ email }: { email: string }) {
         <Toasted kind="err" text={err} />
         {!st && !err && <p className="text-mist">Loading…</p>}
         {st && !st.children && (
-          <div className="mx-auto max-w-lg rounded-2xl border border-orange-400/40 bg-orange-500/5 p-6" data-testid="not-linked">
-            <h1 className="font-display text-2xl font-bold uppercase">Not linked to a child yet</h1>
-            <p className="mt-2 text-white/80">You're logged in as <b>{email}</b>, but the academy hasn't added this email to a child's record.</p>
-            <p className="mt-2 text-mist">Please ask the Marina FC office to add this email to your child, or log in with the email you gave them.</p>
-            <button type="button" className="btn-ghost mt-4" onClick={() => void logOut()}><LogOut size={16} /> Log out</button>
+          <div className="mx-auto max-w-2xl space-y-5" data-testid="not-linked">
+            <div className="rounded-2xl border border-lime/30 bg-graphite p-6">
+              <h1 className="font-display text-3xl font-bold uppercase">Link your child</h1>
+              <p className="mt-2 text-white/80">You're logged in as <b>{email}</b>. Tell us who your child is and we'll add them to your account, so you can see their photos, progress reports and fees.</p>
+              <div className="mt-5"><LinkChildForm defaultName={st.name ?? ''} onLinked={() => void load()} onSent={() => void load()} /></div>
+            </div>
+            {linkReqs.length > 0 && <div><h2 className="mb-2 font-display text-xl font-bold uppercase">Your requests</h2><LinkRequests items={linkReqs} /></div>}
+            <RegisterNewChildLink />
+            <button type="button" className="btn-ghost" onClick={() => void logOut()}><LogOut size={16} /> Log out</button>
           </div>
         )}
 
@@ -161,25 +173,31 @@ function Portal({ email }: { email: string }) {
                 {due.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/40 bg-orange-500/10 p-5">
                     <div><p className="font-display text-xl font-bold uppercase">Fee due: {rupees(due.reduce((s, i) => s + Number(i.total), 0))}</p><p className="text-sm text-white/75">{due.map((i) => `${nameOf(i.student_id)} · ${monthLabel(i.period_month)}`).join(', ')}</p></div>
-                    <button type="button" className="btn-primary" onClick={() => due.length === 1 ? setPaying(due[0]) : go('fees')}>Pay now</button>
+                    <button type="button" className="btn-primary" disabled={!parentPortal.feePaymentOpen} title={parentPortal.feePaymentOpen ? undefined : parentPortal.closedNote} onClick={() => due.length === 1 ? setPaying(due[0]) : go('fees')}>Pay now</button>
                   </div>
                 )}
+                {linkReqs.some((q) => q.status !== 'linked') && <LinkRequests items={linkReqs.filter((q) => q.status !== 'linked')} />}
                 <div className="grid gap-4 sm:grid-cols-2">
                   {kids.filter((k) => sel(k.id)).map((k) => {
                     const p = d.programs.find((x) => x.id === k.program_id)
                     return (
                       <div key={k.id} className="rounded-2xl border border-white/10 bg-graphite p-5">
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime">{planLabel(k.plan)} · {p?.ages ?? p?.name ?? 'Academy'}</p>
-                        <h2 className="mt-1 font-display text-3xl font-bold uppercase">{k.name}</h2>
+                        <h2 className="mt-1 font-display text-3xl font-bold uppercase">{tc(k.name)}</h2>
                         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                           <dt className="text-mist">Classes</dt><dd>{k.time_slot || classTime(k.plan, k.program_id)}</dd>
                           <dt className="text-mist">Monthly fee</dt><dd>{rupees(Number(k.monthly_fee ?? planFee(k.plan, d.biz)))}</dd>
                           <dt className="text-mist">Pay by</dt><dd>{d.biz?.fee_due_day ?? 10}th of the month</dd>
                           <dt className="text-mist">With us since</dt><dd>{new Date(k.joined_on).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</dd>
                         </dl>
+                        <MedicalNotes studentId={k.id} value={k.medical} onSaved={() => void load()} />
                       </div>
                     )
                   })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-ink/60 p-4">
+                  <p className="text-sm text-white/80">Another child at Marina FC? Link them to this account too.</p>
+                  <button type="button" className="btn-ghost !py-2 text-sm" onClick={() => setAdding(true)} data-testid="add-child"><UserPlus size={16} aria-hidden="true" /> Add / link another child</button>
                 </div>
                 <section>
                   <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-2xl font-bold uppercase">Latest photos</h2>{photos.length > 0 && <button type="button" className="text-sm text-lime hover:underline" onClick={() => go('photos')}>See all {photos.length}</button>}</div>
@@ -214,6 +232,7 @@ function Portal({ email }: { email: string }) {
               <section data-testid="p-fees">
                 <h1 className="mb-1 font-display text-3xl font-bold uppercase">Fees</h1>
                 <p className="mb-4 text-sm text-mist">Each month's invoice appears here as soon as the academy raises it. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
+                {!parentPortal.feePaymentOpen && <p className="mb-4 rounded-xl border border-orange-400/40 bg-orange-500/10 p-3 text-sm text-orange-100" role="note" data-testid="fee-pay-closed">{parentPortal.closedNote}</p>}
                 {invoices.length === 0 ? <p className="text-mist">No fee invoices yet.</p> : (
                   <ul className="space-y-3">
                     {invoices.map((i) => {
@@ -226,7 +245,7 @@ function Portal({ email }: { email: string }) {
                           </div>
                           <p className="font-display text-2xl font-bold">{rupees(Number(i.total))}</p>
                           <div className="flex w-full gap-2 sm:w-auto">
-                            {i.status === 'unpaid' && <button type="button" className="btn-primary flex-1 !py-2 sm:flex-none" onClick={() => setPaying(i)} data-testid="pay-fee">Pay now</button>}
+                            {i.status === 'unpaid' && <button type="button" className="btn-primary flex-1 !py-2 sm:flex-none" disabled={!parentPortal.feePaymentOpen} title={parentPortal.feePaymentOpen ? undefined : parentPortal.closedNote} onClick={() => setPaying(i)} data-testid="pay-fee">Pay now</button>}
                             <button type="button" className="btn-ghost flex-1 !py-2 sm:flex-none" onClick={() => showInvoice(i)}><FileText size={16} /> {i.status === 'paid' ? 'Receipt' : 'Invoice'}</button>
                           </div>
                         </li>
@@ -252,7 +271,14 @@ function Portal({ email }: { email: string }) {
         </nav>
       )}
 
-      {paying && <FeeCheckout invoice={paying} childName={nameOf(paying.student_id)} onClose={() => setPaying(null)} onPaid={() => void load()} onReceipt={showInvoice} />}
+      <Modal show={adding} onClose={() => setAdding(false)}>
+        <div className="rounded-2xl border border-white/10 bg-graphite p-6">
+          <div className="mb-4 flex items-start justify-between gap-3"><h2 className="font-display text-2xl font-bold uppercase">Add / link another child</h2><button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setAdding(false)}>Close</button></div>
+          <LinkChildForm defaultName={st?.name ?? ''} onLinked={() => { setAdding(false); void load() }} onSent={() => void load()} />
+          <div className="mt-4"><RegisterNewChildLink /></div>
+        </div>
+      </Modal>
+      {paying && parentPortal.feePaymentOpen && <FeeCheckout invoice={paying} childName={nameOf(paying.student_id)} onClose={() => setPaying(null)} onPaid={() => void load()} onReceipt={showInvoice} />}
     </div>
   )
 }
@@ -285,7 +311,7 @@ function Viewer({ items, i, urls, nameOf, onChange, onClose: closeNow }: { items
   return (
     <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[90] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={m.title} data-testid="photo-viewer">
       <div className="flex items-center justify-between gap-3 p-3">
-        <div className="min-w-0 px-2"><p className="truncate font-semibold">{m.title}</p><p className="truncate text-xs text-mist">{nameOf(m)}{m.taken_on ? ` · ${m.taken_on}` : ''}</p></div>
+        <div className="min-w-0 px-2"><p className="truncate font-semibold">{tc(m.title)}</p><p className="truncate text-xs text-mist">{nameOf(m)}{m.taken_on ? ` · ${m.taken_on}` : ''}</p></div>
         <div className="flex gap-2">
           <button type="button" className="btn-primary !px-4 !py-2 text-sm" disabled={busy} data-testid="photo-download" onClick={async () => { setBusy(true); try { await downloadFile(m.file_path, niceName(m, nameOf(m).split(',')[0])) } finally { setBusy(false) } }}><Download size={16} /> Download</button>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-xl border border-white/20"><X size={18} /></button>
@@ -319,7 +345,7 @@ function DocList({ items, nameOf }: { items: Media[]; nameOf: (m: Media) => stri
       {items.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-graphite p-4">
           <FileText className="shrink-0 text-lime" size={28} />
-          <div className="min-w-0 flex-1"><p className="font-semibold">{m.title}{m.period ? ` · ${m.period}` : ''}</p><p className="text-sm text-mist">{nameOf(m)} · shared {m.created_at.slice(0, 10)}</p>{m.description && <p className="mt-1 text-sm text-white/75">{m.description}</p>}</div>
+          <div className="min-w-0 flex-1"><p className="font-semibold">{tc(m.title)}{m.period ? ` · ${m.period}` : ''}</p><p className="text-sm text-mist">{nameOf(m)} · Shared {m.created_at.slice(0, 10)}</p>{m.description && <p className="mt-1 text-sm text-white/75">{m.description}</p>}</div>
           <button type="button" className="btn-primary !px-4 !py-2 text-sm" data-testid="doc-download" onClick={() => void downloadFile(m.file_path, niceName(m, nameOf(m).split(',')[0]))}><Download size={16} /> Download</button>
         </li>
       ))}

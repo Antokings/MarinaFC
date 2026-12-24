@@ -8,6 +8,9 @@ import Home from './pages/Home'
 import About from './pages/About'
 import Academy from './pages/Academy'
 import Arena from './pages/Arena'
+import FootballArena from './pages/FootballArena'
+import Pickleball from './pages/Pickleball'
+import FootballAcademy from './pages/FootballAcademy'
 import Facilities from './pages/Facilities'
 import Tournaments from './pages/Tournaments'
 import Events from './pages/Events'
@@ -44,6 +47,9 @@ export default function App() {
           <Route path="coaches" element={<Coaches />} />
           <Route path="reviews" element={<Reviews />} />
           <Route path="arena" element={<Arena />} />
+          <Route path="football-arena" element={<FootballArena />} />
+          <Route path="pickleball" element={<Pickleball />} />
+          <Route path="football-academy" element={<FootballAcademy />} />
           <Route path="facilities" element={<Facilities />} />
           <Route path="tournaments" element={<Tournaments />} />
           <Route path="events" element={<Events />} />

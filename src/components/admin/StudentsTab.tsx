@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Modal } from '../ui/Modal'
+import { LinkRequestsCard } from './LinkRequestsCard'
 import { Download, Plus, Trash2, UserPlus } from 'lucide-react'
 import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, listPrograms, listStudents, planFee, planLabel, PLANS, removeGuardian, saveStudent, type Business, type Guardian, type Program, type Student } from '../../lib/academy/admin'
 
@@ -36,6 +37,7 @@ export function StudentsTab({ owner }: { owner: boolean }) {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
+      <LinkRequestsCard students={st} onMsg={setMsg} onDone={() => void load()} />
       <Msg kind="ok">A parent signs in to the <a className="underline" href={`${import.meta.env.BASE_URL}parents/`} target="_blank" rel="noreferrer">parent portal</a> with the email you add here (first time: "Create account" with that email). They only ever see their own child's photos, documents and fees.</Msg>
       <Modal show={!!edit} wide dismissOnBackdrop={false} onClose={() => setEdit(null)}>{edit && <StudentForm s={edit} programs={pr} biz={biz} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
         onClose={() => setEdit(null)} onMsg={setMsg} onSaved={async (s) => { await load(); setEdit(s) }} onDeleted={async () => { setEdit(null); await load() }} />}

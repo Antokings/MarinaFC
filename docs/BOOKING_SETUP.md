@@ -190,3 +190,10 @@ Supabase sends these, not the database, so they need their own setup (Supabase D
 - `customDomain` in `src/config/deploy.ts` stays `false`; the go-live build overrides the base path and public address through `VITE_BASE` and `SITE_URL`, so the GitHub Pages build is never affected.
 - The go-live server must serve each folder's `index.html` (`/admin` → `admin/index.html`, as GitHub Pages does) and use `404.html` for unknown addresses.
 - Supabase Auth (password reset / sign-up links) can only send people back to addresses on its Redirect URL list: add `https://go-live.marinafootballclub.com/**` next to `https://antokings.github.io/MarinaFC/**` (`EXTRA_REDIRECT_URLS` in `.env` does this for `npm run setup:auth-emails`). The Site URL is the one the emails fall back to: keep it on the server that is live.
+
+## 032 – Parents link their own children (Parent portal)
+- A parent creates an account on the Parents app (log in → Create account), then lands on **Link your child**: child's full name, date of birth, the mobile number the academy has for the parent, relation and their name.
+- **Automatic:** if the name, date of birth and a guardian phone on that child's record all match exactly one child, the parent is linked at once (a "Child linked" popup, then the child's photos, reports and fees).
+- **Otherwise it waits for the office:** Admin → Students → **Parent link requests**. Pick the right child and press Link (or Reject). The parent sees the status in the portal ("Waiting for the office").
+- A parent can link more children any time (Home → **Add / link another child**) and keeps each child's **medical notes** up to date. A child who isn't enrolled yet is registered from the website form ("Register a new child"); the office converts that registration into a student and the parent's email is linked automatically.
+- Nobody can link by guessing: all three details must match a child already on record; 8 tries an hour per parent; every link is written to the audit log. Tests: `bash supabase/tests/run_parent_link_tests.sh`.

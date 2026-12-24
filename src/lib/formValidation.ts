@@ -1,0 +1,93 @@
+import { emailError } from './emailValidation'
+import { notify } from '../components/ui/Toast'
+
+/** Site-wide: when a form can't be submitted, say why, right next to each field that is wrong.
+ *  The browser already blocks an invalid or incomplete form but shows only a small bubble on the first field (easy to miss, and gone
+ *  in a screen recording). This replaces the bubble with a visible red message under EVERY wrong field, a short alert at the top
+ *  of the screen, and moves the cursor to the first one. A message goes away as soon as the field is corrected.
+ *  Forms with `noValidate` run their own checks and are left alone. Call once at start-up. */
+const MARK = 'data-field-error'
+
+function labelOf(el: HTMLElement): string {
+  const lab = el.closest('label')
+  if (lab) {
+    const c = lab.cloneNode(true) as HTMLElement
+    c.querySelectorAll('input, select, textarea, button, svg, [' + MARK + '], .err, .sr-only').forEach((n) => n.remove())
+    const t = c.textContent?.replace(/\s+/g, ' ').replace(/\*/g, '').trim()
+    if (t) return t
+  }
+  return (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || '').trim()
+}
+
+function messageFor(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+  const v = el.validity
+  const name = labelOf(el)
+  if (v.customError) return el.validationMessage
+  if (v.valueMissing) {
+    if (el instanceof HTMLInputElement && el.type === 'checkbox') return 'Please tick this box to continue.'
+    if (el instanceof HTMLInputElement && el.type === 'radio') return 'Please choose one of the options.'
+    if (el instanceof HTMLSelectElement) return name ? `Please select an option for "${name}".` : 'Please select an option.'
+    if (el instanceof HTMLInputElement && (el.type === 'date' || el.readOnly)) return name ? `Please select a date for "${name}".` : 'Please select a date.'
+    return name ? `${name} is required.` : 'This field is required.'
+  }
+  if (v.typeMismatch && el instanceof HTMLInputElement && el.type === 'email') return emailError(el.value) || 'Enter a valid email address, like name@example.com.'
+  if (v.typeMismatch && el instanceof HTMLInputElement && el.type === 'url') return 'Enter a full web address, like https://example.com.'
+  if (v.patternMismatch) return el.title || (name ? `Enter a valid ${name.toLowerCase()}.` : 'Please match the requested format.')
+  if (v.tooShort) return `Use at least ${el.getAttribute('minlength')} characters.`
+  if (v.tooLong) return `Use at most ${el.getAttribute('maxlength')} characters.`
+  if (v.rangeUnderflow) return `The smallest value allowed is ${el.getAttribute('min')}.`
+  if (v.rangeOverflow) return `The largest value allowed is ${el.getAttribute('max')}.`
+  if (v.stepMismatch || v.badInput) return 'Enter a valid value.'
+  return el.validationMessage || 'Please check this field.'
+}
+
+function clear(el: Element) {
+  el.removeAttribute('aria-invalid')
+  const id = el.getAttribute('data-error-id')
+  if (id) { document.getElementById(id)?.remove(); el.removeAttribute('data-error-id'); el.removeAttribute('aria-describedby') }
+}
+
+export function installFormValidation() {
+  let batch: Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> = []
+  let timer: number | undefined
+  let n = 0
+
+  document.addEventListener('invalid', (e) => {
+    const el = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    const form = el.form
+    if (!form || form.noValidate) return
+    e.preventDefault() // no browser bubble: we show our own
+    clear(el)
+    const id = `fe-${++n}`
+    const msg = document.createElement('span')
+    msg.id = id; msg.className = 'err'; msg.setAttribute('role', 'alert'); msg.setAttribute(MARK, ''); msg.textContent = messageFor(el)
+    // a tick box / radio keeps its message under its whole label, not squeezed between the box and its text
+    const anchor = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio') ? (el.closest('label') ?? el) : el
+    anchor.insertAdjacentElement('afterend', msg)
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id); el.setAttribute('data-error-id', id)
+    batch.push(el)
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      const form = batch[0].form as HTMLFormElement
+      const first = (form.querySelector('[data-error-id]') as typeof batch[number] | null) ?? batch[0]
+      const count = batch.length
+      batch = []
+      const target = first.matches('input[readonly][aria-hidden="true"]') ? (first.parentElement?.querySelector('button') as HTMLElement | null) ?? first : first
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      target.focus({ preventScroll: true })
+      window.setTimeout(() => { if (document.activeElement !== target) target.focus({ preventScroll: true }) }, 80)
+      notify('err', count === 1 ? 'Please check the highlighted field.' : `Please check the ${count} highlighted fields.`)
+    }, 0)
+  }, true)
+
+  const fix = (e: Event) => {
+    const el = e.target as HTMLElement
+    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
+      if (el.getAttribute('data-error-id') && el.checkValidity()) clear(el)
+    }
+  }
+  document.addEventListener('input', fix, true)
+  document.addEventListener('change', fix, true)
+  // a form that was reset or submitted fine starts clean
+  document.addEventListener('reset', (e) => { (e.target as HTMLFormElement).querySelectorAll('[data-error-id]').forEach(clear) }, true)
+}

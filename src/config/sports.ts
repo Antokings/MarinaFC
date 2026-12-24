@@ -77,9 +77,9 @@ export const corporateIdeas: { title: string; icon: LucideIcon }[] = [
 
 /** Footer "Sports offerings" list. `soon` adds a small coming-soon tag. */
 export const offerings: { label: string; href: string; soon?: boolean }[] = [
-  { label: 'Football Arena', href: '/arena' },
-  { label: 'Football Academy', href: '/academy' },
-  { label: 'Pickleball Court', href: '/arena#pickleball' },
+  { label: 'Football Arena', href: '/football-arena' },
+  { label: 'Football Academy', href: '/football-academy' },
+  { label: 'Pickleball Court', href: '/pickleball' },
   { label: 'Facilities', href: '/facilities' },
   { label: 'Parent portal (academy)', href: '/parents' },
   { label: 'Coach with us (careers)', href: '/careers' },

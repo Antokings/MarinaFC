@@ -191,3 +191,11 @@ export async function updateLead(id: string, patch: Partial<Lead>) {
 }
 export const convertLead = async (id: string, plan: Plan) => wrap<string>((await db()).rpc('admin_convert_lead', { p_id: id, p_plan: plan }))
 export const countNewLeads = async () => { const { count } = await (await db()).from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new'); return count ?? 0 }
+
+/** Link requests from the parent portal (migration 032). */
+export const listLinkRequests = async () =>
+  wrap<import('./parent').LinkRequest[]>((await db()).from('parent_link_requests').select('*').order('created_at', { ascending: false }).limit(200))
+export async function resolveLinkRequest(id: string, studentId: string | null, reject = false) {
+  const { error } = await (await db()).rpc('admin_resolve_link_request', { p_id: id, p_student: studentId, p_reject: reject })
+  if (error) throw friendly(error.message)
+}

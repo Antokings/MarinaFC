@@ -275,3 +275,6 @@ select.field option:disabled { color: rgb(255 255 255 / 0.55); }
 /* large displays: keep text and photos sharp. Moving things are not promoted to their own GPU layer when still (that rasterises text
    once and then scales the bitmap), and the very large photos stop short of stretching far past their real size. */
 .btn:hover { will-change: transform; }
+
+/* validation messages sit inside uppercase, letter-spaced labels: keep them normal, readable text */
+.label .err, [data-field-error] { font-family: Inter, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; letter-spacing: normal; text-transform: none; line-height: 1.35; }

@@ -33,3 +33,27 @@ export async function parentReminders() {
   return (data ?? []) as ParentReminder[]
 }
 export async function dismissReminders() { const c = await getClient(); await c.rpc('parent_dismiss_reminders') }
+
+/** A parent asks to be linked to their child. Name + date of birth + a phone already on that child's record link at once; anything else waits for the office. */
+export interface LinkRequest {
+  id: string; ref: string; child_name: string; child_dob: string | null; relation: string | null; status: 'pending' | 'linked' | 'rejected'
+  auto_linked: boolean; student_id: string | null; created_at: string; email?: string; parent_name?: string | null; phone?: string | null; note?: string | null
+}
+export interface LinkResult { status: 'linked' | 'pending'; ref: string; student_id?: string; child_name?: string }
+export async function requestChildLink(f: { childName: string; dob: string; phone: string; relation?: string; parentName?: string; note?: string }) {
+  const c = await getClient()
+  const { data, error } = await c.rpc('parent_request_child_link', { p_child_name: f.childName, p_dob: f.dob, p_phone: f.phone, p_relation: f.relation ?? null, p_parent_name: f.parentName ?? null, p_note: f.note ?? null })
+  if (error) throw friendly(error.message)
+  return data as LinkResult
+}
+export async function myLinkRequests() {
+  const c = await getClient()
+  const { data, error } = await c.from('parent_link_requests').select('id,ref,child_name,child_dob,relation,status,auto_linked,student_id,created_at').order('created_at', { ascending: false }).limit(20)
+  if (error) throw friendly(error.message)
+  return (data ?? []) as LinkRequest[]
+}
+export async function updateChildMedical(studentId: string, medical: string) {
+  const c = await getClient()
+  const { error } = await c.rpc('parent_update_child_medical', { p_student: studentId, p_medical: medical })
+  if (error) throw friendly(error.message)
+}
