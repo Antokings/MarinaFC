@@ -9,7 +9,7 @@
  * Reads .env (process env wins):
  *   SUPABASE_ACCESS_TOKEN  personal access token: supabase.com/dashboard/account/tokens
  *   SUPABASE_PROJECT_REF   the xxxx in https://xxxx.supabase.co
- *   SITE_URL               the public website, e.g. https://go-live.marinafootballclub.com   (no trailing slash)
+ *   SITE_URL               the public website incl. its path, e.g. https://antokings.github.io/MarinaFC   (no trailing slash)
  *   RESEND_API_KEY         Resend API key (it is the SMTP password); the sending domain must be verified in Resend
  *   MAIL_FROM_EMAIL        e.g. no-reply@marinafootballclub.com
  *   MAIL_FROM_NAME         default "Marina FC"
@@ -27,7 +27,7 @@ const need = ['SUPABASE_PROJECT_REF', 'SITE_URL', 'RESEND_API_KEY', 'MAIL_FROM_E
 const missing = need.filter((k) => !env[k]).concat(apply && !env.SUPABASE_ACCESS_TOKEN ? ['SUPABASE_ACCESS_TOKEN'] : [])
 if (missing.length) { console.error(`Missing in .env: ${missing.join(', ')}`); process.exit(1) }
 const site = env.SITE_URL.replace(/\/+$/, '')
-if (!/^https:\/\/[^/]+$/.test(site) && !/^http:\/\/localhost/.test(site)) { console.error('SITE_URL must look like https://your-domain.com (no path, no trailing slash)'); process.exit(1) }
+if (!/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(site) && !/^http:\/\/localhost/.test(site)) { console.error('SITE_URL must look like https://antokings.github.io/MarinaFC (https, no trailing slash)'); process.exit(1) }
 if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(env.MAIL_FROM_EMAIL)) { console.error('MAIL_FROM_EMAIL is not a valid email address'); process.exit(1) }
 const tpl = (n) => readFileSync(resolve(root, 'supabase/auth-email-templates', n), 'utf8')
 const allow = [`${site}/**`, ...(env.EXTRA_REDIRECT_URLS ? env.EXTRA_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean) : [])]
