@@ -227,3 +227,11 @@ input[type='month']::-webkit-calendar-picker-indicator { cursor: pointer; opacit
 .mfc-collapse[data-open='true'] { grid-template-rows: 1fr; opacity: 1; }
 .mfc-collapse > .collapse-inner { min-height: 0; overflow: hidden; }
 .mfc-collapse[data-open='true'] > .collapse-inner { overflow: visible; transition: overflow 0s 0.38s; }
+
+/* admin tables: headers, status pills and row actions never break mid-word (the table scrolls sideways instead) */
+.text-safe th { white-space: nowrap; overflow-wrap: normal; }
+.text-safe td > button, .text-safe td > a { white-space: nowrap; }
+
+/* popups: sized to their content; if a short window ever cuts them off they still scroll by wheel / touch, with no scrollbar drawn */
+.modal-scroll { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
+.modal-scroll::-webkit-scrollbar { display: none; }

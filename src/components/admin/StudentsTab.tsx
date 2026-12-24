@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { Download, Plus, Trash2, UserPlus } from 'lucide-react'
 import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, listPrograms, listStudents, planFee, planLabel, PLANS, removeGuardian, saveStudent, type Business, type Guardian, type Program, type Student } from '../../lib/academy/admin'
 
@@ -36,8 +37,9 @@ export function StudentsTab({ owner }: { owner: boolean }) {
     <div className="space-y-5">
       {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
       <Msg kind="ok">A parent signs in to the <a className="underline" href={`${import.meta.env.BASE_URL}parents/`} target="_blank" rel="noreferrer">parent portal</a> with the email you add here (first time: "Create account" with that email). They only ever see their own child's photos, documents and fees.</Msg>
-      {edit && <StudentForm s={edit} programs={pr} biz={biz} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
+      <Modal show={!!edit} wide dismissOnBackdrop={false} onClose={() => setEdit(null)}>{edit && <StudentForm s={edit} programs={pr} biz={biz} guardians={gd.filter((g) => g.student_id === edit.id)} owner={owner}
         onClose={() => setEdit(null)} onMsg={setMsg} onSaved={async (s) => { await load(); setEdit(s) }} onDeleted={async () => { setEdit(null); await load() }} />}
+</Modal>
       <Card title={`Students (${view.length})`} right={<div className="flex w-full flex-wrap gap-2 sm:w-auto">
         <input className="field !w-full sm:!w-52 !py-2" placeholder="Search child or parent" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-full sm:!w-auto !py-2" value={prog} onChange={(e) => setProg(e.target.value)}><option value="">All programmes</option>{pr.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>

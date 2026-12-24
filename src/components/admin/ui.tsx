@@ -26,7 +26,7 @@ const tone: Record<string, string> = {
   refund_due: 'bg-red-500/20 text-red-300', refunded: 'bg-sky-500/20 text-sky-300', advance_paid: 'bg-lime/15 text-lime',
 }
 const pillText: Record<string, string> = { unpaid: 'to collect', not_required: 'free', advance_paid: 'advance paid', pending: 'awaiting advance' }
-export const Pill = ({ v, label }: { v: string; label?: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone[v] ?? 'bg-white/10'}`}>{label ?? pillText[v] ?? v.replace('_', ' ')}</span>
+export const Pill = ({ v, label }: { v: string; label?: string }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone[v] ?? 'bg-white/10'}`}>{label ?? pillText[v] ?? v.replace('_', ' ')}</span>
 
 export const SPORTS = [{ v: 'football', l: 'Turf' }, { v: 'pickleball', l: 'Pickleball' }] as const
 export const GAMES = [{ v: 'football', s: 'football', l: 'Football' }, { v: 'cricket', s: 'football', l: 'Cricket' }, { v: 'pickleball', s: 'pickleball', l: 'Pickleball' }] as const

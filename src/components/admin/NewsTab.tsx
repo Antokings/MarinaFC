@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { ImagePlus, Pin, Plus } from 'lucide-react'
 import { deleteAnnouncement, listAnnouncements, saveAnnouncement, uploadNewsImage, type Announcement } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
@@ -27,7 +28,7 @@ export function NewsTab() {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
-      {edit ? (
+      <Modal show={!!edit} wide dismissOnBackdrop={false} onClose={() => setEdit(null)}>{edit ? (
         <Card title={edit.id ? 'Edit post' : 'New post'} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setEdit(null)}>Close</button>}>
           <form onSubmit={save} className="grid gap-4 lg:grid-cols-2" data-testid="news-form">
             <div className="space-y-4">
@@ -58,6 +59,7 @@ export function NewsTab() {
           </form>
         </Card>
       ) : null}
+</Modal>
       <Card title="Tournaments, offers & news" right={<button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={() => setEdit({ ...blank })} data-testid="add-news"><Plus size={16} /> New post</button>}>
         <p className="mb-4 text-sm text-mist">Posts show on the website's home and Tournaments pages and/or in the parent portal, from the “show from” date until the “hide after” date.</p>
         {rows.length === 0 ? <p className="text-mist">Nothing posted yet.</p> : (

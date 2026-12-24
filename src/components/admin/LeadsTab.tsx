@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { Download, FileText, MessageCircle, Phone, UserPlus } from 'lucide-react'
 import { mailto, replyEmail } from '../../lib/mailText'
 import { convertLead, listLeads, PLANS, resumeUrl, updateLead, type Lead, type Plan } from '../../lib/academy/admin'
@@ -48,7 +49,7 @@ export function LeadsTab({ onChange }: { onChange?: () => void }) {
         <Tile k="Coach applications (open)" v={rows.filter((r) => r.kind === 'job' && !['joined', 'closed'].includes(r.status)).length} />
         <Tile k="Joined from the website" v={rows.filter((r) => r.status === 'joined').length} />
       </div>
-      {sel && <Detail l={sel} onClose={() => setSel(null)} act={act} />}
+      <Modal show={!!sel} onClose={() => setSel(null)}>{sel && <Detail l={sel} onClose={() => setSel(null)} act={act} />}</Modal>
       <Card title={`Registrations & enquiries (${view.length})`} right={<div className="flex flex-wrap gap-2">
         <input className="field !w-48 !py-2" placeholder="Search name, phone, ref" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto !py-2" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option><option value="registration">Academy registrations</option><option value="enquiry">Enquiries</option><option value="job">Coach applications</option></select>

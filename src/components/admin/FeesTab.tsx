@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { Copy, Download, FileText, Plus, Wand2 } from 'lucide-react'
 import { academyTick, createInvoice, generateInvoices, listReminders, planFee, planLabel, type Reminder, getBusiness, listGuardians, listInvoices, listPrograms, listStudents, markInvoicePaid, updateInvoice, type Business, type FeeInvoice, type Guardian, type Program, type Student } from '../../lib/academy/admin'
 import { invoiceHtml, openInvoice } from '../../lib/academy/invoice'
@@ -80,14 +81,16 @@ export function FeesTab() {
           onDone={async (t) => { setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />
       </Card>
 
-      {adding && biz && <NewInvoice mode={adding} students={st.filter((s) => s.status !== 'left')} programs={pr} biz={biz} month={month || thisMonth()} onClose={() => setAdding(null)}
-        onDone={async (t) => { setAdding(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}
-      {refunding && (
+      <Modal show={!!(adding && biz)} dismissOnBackdrop={false} onClose={() => setAdding(null)}>{adding && biz && <NewInvoice mode={adding} students={st.filter((s) => s.status !== 'left')} programs={pr} biz={biz} month={month || thisMonth()} onClose={() => setAdding(null)}
+        onDone={async (t) => { setAdding(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}</Modal>
+      <Modal show={!!refunding} onClose={() => setRefunding(null)}>{refunding && (
         <Card title={`Refund ${refunding.number} · ${stu(refunding.student_id)?.name ?? ''}`} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setRefunding(null)}>Close</button>}>
           <div id="fee-refund" className="scroll-mt-24"><RefundPanel kind="invoice" id={refunding.id} label={refunding.number} onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setRefunding(null); await load() } }} /></div>
         </Card>
       )}
-      {paying && <PayForm i={paying} name={stu(paying.student_id)?.name ?? ''} onClose={() => setPaying(null)} onDone={async (t) => { setPaying(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}
+</Modal>
+      <Modal show={!!paying} dismissOnBackdrop={false} onClose={() => setPaying(null)}>{paying && <PayForm i={paying} name={stu(paying.student_id)?.name ?? ''} onClose={() => setPaying(null)} onDone={async (t) => { setPaying(null); setMsg({ k: 'ok', t }); await load() }} onErr={(t) => setMsg({ k: 'err', t })} />}
+</Modal>
 
       <Card title={`Invoices (${view.length})`} right={<div className="flex flex-wrap gap-2">
         <input className="field !w-48 !py-2" placeholder="Search child or number" value={q} onChange={(e) => setQ(e.target.value)} />

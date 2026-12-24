@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { deleteMedia, fileUrl, fileUrls, listMedia, listMediaTags, listPrograms, listStudents, setMediaTags, uploadMedia, type Media, type MediaTag, type Program, type Student } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
@@ -71,11 +72,12 @@ export function MediaTab({ kind }: { kind: 'photo' | 'document' }) {
         </form>
       </Card>
 
-      {editing && (
+      <Modal show={!!editing} onClose={() => setEditing(null)}>{editing && (
         <Card title={`Who can see “${editing.title}”`} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={() => setEditing(null)}>Close</button>}>
           <TagEditor m={editing} initial={tagsOf(editing.id)} students={st} programs={pr} onSave={async (ids) => { try { await setMediaTags(editing.id, ids); setMsg({ k: 'ok', t: 'Sharing updated.' }); setEditing(null); await load() } catch (e) { setMsg({ k: 'err', t: (e as Error).message }) } }} />
         </Card>
       )}
+</Modal>
 
       <Card title={`${isPhoto ? 'Photos' : 'Documents'} (${view.length})`} right={<select className="field !w-auto !py-2" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">All children</option>{st.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}>
         {view.length === 0 ? <p className="text-mist">Nothing uploaded yet.</p> : isPhoto ? (
