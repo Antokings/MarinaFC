@@ -25,7 +25,7 @@ export const routes: RouteDef[] = [
     nav: false,
     title: 'Marina FC | Youth Football Academy, Turf Booking & Pickleball, Chennai',
     description:
-      'Marina Football Club, Mugalivakkam, Chennai: youth football academy since 2017 (ages 5–18, AIFF/AFC licensed coaches), a floodlit turf you can book 24 hours for football or cricket, and a pickleball court.',
+      'Marina Football Club, Mugalivakkam, Chennai: youth football academy since 2017 (ages 5–18, AIFF/AFC-licensed coaches), a floodlit turf you can book 24 hours for football or cricket, and a pickleball court.',
   },
   {
     id: 'about',
@@ -33,7 +33,7 @@ export const routes: RouteDef[] = [
     label: 'About',
     nav: true,
     title: 'About Marina FC | Youth Football Club in Chennai since 2017',
-    description: 'Founded in 2017 in Mugalivakkam, Chennai, Marina Football Club has 200+ students, 3 competitive teams and AIFF/AFC licensed coaches.',
+    description: 'Founded in 2017 in Mugalivakkam, Chennai, Marina Football Club has 200+ students, 3 competitive teams and AIFF/AFC-licensed coaches.',
   },
   {
     id: 'academy',

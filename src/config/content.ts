@@ -18,7 +18,7 @@ export const content = {
     heading: 'DEVELOPING COMPLETE FOOTBALLERS.',
     paragraphs: [
       'Marina FC began in 2017 as a local football academy in Mugalivakkam, Chennai, and became Marina Football Club in 2019. Today more than 200 young players train with us, and three age-group teams compete at district, state and youth league level.',
-      'Football is our way of building character as well as players. Our coaching balances technical excellence with discipline, resilience and teamwork, guided by AIFF and AFC licensed coaches led by founder Masthan Maharaj.',
+      'Football is our way of building character as well as players. Our coaching balances technical excellence with discipline, resilience and teamwork, guided by AIFF/AFC-licensed coaches led by founder Masthan Maharaj.',
       'Alongside the academy, our floodlit turf is open to everyone for football and cricket, and we have a dedicated pickleball court. Book a slot any time, day or night.',
     ],
     vision: 'To grow players with strong technical ability, character, and clear pathways to competitive football at every stage.',
@@ -33,7 +33,7 @@ export const content = {
     eyebrow: 'Football Academy',
     heading: 'TRAIN WITH PURPOSE. PLAY WITH PASSION.',
     intro:
-      'Age-tailored programmes that take players from grassroots fundamentals to competitive performance, coached to AIFF / AFC standards. Every new player can start with a free trial session.',
+      'Age-tailored programmes that take players from grassroots fundamentals to competitive performance, coached to AIFF/AFC standards. Every new player can start with a free trial session.',
     badge: 'FREE TRIAL SESSION',
     note: 'Session times can change with the season. We confirm your batch when you register.',
   },

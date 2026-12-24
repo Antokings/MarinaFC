@@ -4,7 +4,7 @@ import { Reveal } from '../ui/Reveal'
 
 const items = [
   { word: 'PLAY', text: 'A dedicated football turf, a spectator gallery and a pickleball court.', to: '/arena', cta: 'See the arena' },
-  { word: 'TRAIN', text: 'Four age-based academy pathways for ages 5 to 18, coached to AIFF / AFC standards.', to: '/academy', cta: 'Explore the academy' },
+  { word: 'TRAIN', text: 'Four age-based academy pathways for ages 5 to 18, coached to AIFF/AFC standards.', to: '/academy', cta: 'Explore the academy' },
   { word: 'COMPETE', text: 'Three competitive teams, weekend fixtures, regional cups and showcase tournaments.', to: '/tournaments', cta: 'Tournament plans' },
 ]
 

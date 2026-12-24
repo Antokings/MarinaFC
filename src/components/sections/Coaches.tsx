@@ -14,7 +14,7 @@ export function Coaches({ full = false }: { full?: boolean }) {
           <SectionHeading
             eyebrow="Coaching staff"
             title="GUIDED BY PROFESSIONALS."
-            intro="AIFF and AFC licensed coaches who know how to bring out the best in young players, on and off the pitch."
+            intro="AIFF/AFC-licensed coaches who know how to bring out the best in young players, on and off the pitch."
             id="coaches-title"
           />
           {!full && (

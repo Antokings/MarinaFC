@@ -10,7 +10,7 @@ export default function FootballAcademyPage() {
       <PageBanner title="Football Academy" kicker="Foundation to Competitive pathways for ages 5 to 18: batches, time slots and a free trial." image={bannerImages.academy} scene="slalom" />
       <Academy />
       <AcademyRegister />
-      <CtaBand title="MEET THE PEOPLE BEHIND IT." text="AIFF / AFC licensed coaches and the full academy overview." to="/academy" label="ACADEMY OVERVIEW" />
+      <CtaBand title="MEET THE PEOPLE BEHIND IT." text="AIFF/AFC-licensed coaches and the full academy overview." to="/academy" label="ACADEMY OVERVIEW" />
     </>
   )
 }

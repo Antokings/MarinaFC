@@ -8,7 +8,7 @@ import { bannerImages } from '../config/gallery'
 export default function AcademyPage() {
   return (
     <>
-      <PageBanner title="Academy" kicker="Grassroots to competitive football coaching for ages 5 to 18, with AIFF / AFC licensed coaches." image={bannerImages.academy} scene="slalom" />
+      <PageBanner title="Academy" kicker="Grassroots to competitive football coaching for ages 5 to 18, with AIFF/AFC-licensed coaches." image={bannerImages.academy} scene="slalom" />
       <Academy />
       <Coaches />
       <AcademyRegister />
