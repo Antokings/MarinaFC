@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
 import { RefundPanel } from './RefundPanel'
-import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, rescheduleBooking, SOURCES, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
+import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, rescheduleBooking, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
@@ -64,6 +64,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
+      {adding && <NewBooking onCancel={() => setAdding(false)} onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setAdding(false); await load(); onChange() } }} />}
       <Card title="Bookings" right={
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding((a) => !a)}><Plus size={16} /> New booking</button>
@@ -105,7 +106,6 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
         <p className="mt-3 text-xs text-mist">{view.length} shown{rows.length >= 2000 ? ' (limit 2000; narrow the dates)' : ''}</p>
       </Card>
 
-      {adding && <NewBooking onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setAdding(false); await load(); onChange() } }} />}
       {sel && <div id="booking-detail" className="scroll-mt-24"><Detail r={sel} c={cust.get(sel.customer_id)} court={courts.get(sel.court_id)} act={act} close={() => setSel(null)} /></div>}
     </div>
   )
@@ -174,31 +174,40 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
   )
 }
 
-function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void }) {
-  const [f, setF] = useState({ source: 'walk-in' as BookingSource, externalRef: '', appAmount: '', sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: '10:00', slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
+/** the next half hour in India time, so today's default slot is not already in the past */
+function nextHalfHour() {
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).split(':').map(Number)
+  const t = Math.min(h * 60 + m + (30 - (m % 30)), 23 * 60 + 30)
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+
+function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void; onCancel: () => void }) {
+  const [f, setF] = useState({ source: 'walk-in' as BookingSource, externalRef: '', appAmount: '', sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: nextHalfHour(), slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
   return (
-    <Card title="New booking (walk-in, phone or another app)">
+    <Card title="New booking (walk-in or phone)" right={<button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={onCancel} data-testid="nb-close">Close</button>}>
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
         e.preventDefault()
         try { const b = await createManualBooking({ ...f, size: f.sport === 'football' ? f.size : null }); onDone({ k: 'ok', t: `Booking ${b.ref} created.` }) } catch (err) { onDone({ k: 'err', t: (err as Error).message }) }
       }}>
-        <select className="field !mt-0" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as BookingSource })} aria-label="Booked via" data-testid="nb-source">{SOURCES.map((s) => <option key={s.v} value={s.v}>Booked via: {s.l}</option>)}</select>
-        {f.source !== 'walk-in' && <input className="field !mt-0" placeholder={`${sourceLabel(f.source)} booking ID`} value={f.externalRef} onChange={(e) => setF({ ...f, externalRef: e.target.value })} />}
-        {f.source !== 'walk-in' && <input className="field !mt-0" type="number" min={0} step="1" placeholder="Amount on the app (₹)" value={f.appAmount} onChange={(e) => setF({ ...f, appAmount: e.target.value })} aria-label="Amount on the app" />}
-        <select className="field !mt-0" value={f.game} onChange={(e) => { const g = GAMES.find((x) => x.v === e.target.value)!; setF({ ...f, game: g.v, sport: g.s, slots: g.s === 'pickleball' ? 1 : 2 }) }} aria-label="Sport">{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
-        {f.sport === 'football' && <select className="field !mt-0" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value as TurfSize })} aria-label="Turf size"><option value="7v7">Full turf (7v7)</option><option value="5v5">Half turf (5v5)</option></select>}
-        <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
-        <input className="field !mt-0" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} aria-label="Start time" />
-        <select className="field !mt-0" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })} aria-label="Duration">{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select>
-        <input className="field !mt-0" required placeholder="Customer name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <input className="field !mt-0" required type="tel" inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-        <input className="field !mt-0" type="email" placeholder="Email (optional)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-        <input className="field !mt-0" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} aria-label="Players" />
-        <input className="field !mt-0 sm:col-span-2" placeholder="Notes" value={f.requests} onChange={(e) => setF({ ...f, requests: e.target.value })} />
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} /> {f.source === 'walk-in' ? 'Payment received offline' : 'Paid on the app'}</label>
-        <button className="btn-primary !py-3">Create booking</button>
+        <label><span className="label">Sport</span><select className="field" value={f.game} onChange={(e) => { const g = GAMES.find((x) => x.v === e.target.value)!; setF({ ...f, game: g.v, sport: g.s, slots: g.s === 'pickleball' ? 1 : 2 }) }}>{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select></label>
+        {f.sport === 'football' ? (
+          <label><span className="label">Turf size</span><select className="field" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value as TurfSize })}><option value="7v7">Full turf (7v7)</option><option value="5v5">Half turf (5v5)</option></select></label>
+        ) : <span className="hidden lg:block" />}
+        <label><span className="label">Date</span><input className="field" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+        <label><span className="label">Start time</span><input className="field" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
+        <label><span className="label">Duration</span><select className="field" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })}>{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select></label>
+        <label><span className="label">Players</span><input className="field" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} /></label>
+        <label><span className="label">Customer name</span><input className="field" required placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+        <label><span className="label">Mobile</span><input className="field" required type="tel" inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" placeholder="98765 43210" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+        <label className="sm:col-span-2"><span className="label">Email (optional)</span><input className="field" type="email" placeholder="name@example.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="sm:col-span-2 lg:col-span-4"><span className="label">Notes (optional)</span><input className="field" placeholder="Anything the team should know" value={f.requests} onChange={(e) => setF({ ...f, requests: e.target.value })} /></label>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
+          <label className="mr-auto flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} /> Payment received offline</label>
+          <button type="button" className="btn-ghost !py-3" onClick={onCancel} data-testid="nb-cancel">Cancel</button>
+          <button className="btn-primary !py-3">Create booking</button>
+        </div>
       </form>
-      <p className="mt-3 text-xs text-mist">The same rules apply as online: no overlaps, no coaching hours, no blocked or tournament times. A booking from Playo, District or TurfTown blocks the slot on the website straight away; block it in the other apps too. Every booking also goes to Zoho CRM.</p>
+      <p className="mt-3 text-xs text-mist">The same rules apply as online: no overlaps, no coaching hours, no blocked or tournament times. Every booking also goes to Zoho CRM.</p>
     </Card>
   )
 }
