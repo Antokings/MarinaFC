@@ -118,6 +118,13 @@ function Portal({ email }: { email: string }) {
   const docs = useMemo(() => (d?.media ?? []).filter((m) => m.kind === 'document' && tagsOf(m.id).some(sel)), [d, child, tagsOf]) // eslint-disable-line react-hooks/exhaustive-deps
   const invoices = useMemo(() => (d?.invoices ?? []).filter((i) => sel(i.student_id)).sort((a, z) => (a.status === z.status ? z.period_month.localeCompare(a.period_month) : a.status === 'unpaid' ? -1 : 1)), [d, child]) // eslint-disable-line react-hooks/exhaustive-deps
   const due = invoices.filter((i) => i.status === 'unpaid')
+  const badgeFor = (id: string): number => {
+    if (tab === 'fees') return (d?.invoices ?? []).filter((i) => i.student_id === id && i.status === 'unpaid').length
+    if (tab === 'photos') return (d?.media ?? []).filter((m) => m.kind === 'photo' && tagsOf(m.id).includes(id)).length
+    if (tab === 'documents') return (d?.media ?? []).filter((m) => m.kind === 'document' && tagsOf(m.id).includes(id)).length
+    return 0
+  }
+  const badgeAll = kids.reduce((n, k) => n + badgeFor(k.id), 0)
 
   function showInvoice(i: FeeInvoice) {
     if (!d?.biz) return
@@ -158,8 +165,27 @@ function Portal({ email }: { email: string }) {
         {d && kids.length > 0 && (
           <>
             {kids.length > 1 && (
-              <div className="mb-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Child">
-                {[{ id: 'all', name: 'All children' }, ...kids].map((k) => <button key={k.id} type="button" role="tab" aria-selected={child === k.id} onClick={() => setChild(k.id)} className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${child === k.id ? 'border-lime bg-lime text-ink' : 'border-white/15 text-white/80'}`}>{k.name}</button>)}
+              <div className="mb-5 rounded-2xl border border-white/10 bg-graphite/60 p-3 sm:p-4" data-testid="child-picker">
+                <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-mist">Showing {tab === 'fees' ? 'fees' : tab === 'photos' ? 'photos' : tab === 'documents' ? 'reports' : 'details'} for</p>
+                {kids.length > 5 ? (
+                  <select className="field !mt-0" value={child} onChange={(e) => setChild(e.target.value)} aria-label="Child">
+                    <option value="all">All children ({kids.length})</option>
+                    {kids.map((k) => <option key={k.id} value={k.id}>{k.name}{badgeFor(k.id) ? ` (${badgeFor(k.id)})` : ''}</option>)}
+                  </select>
+                ) : (
+                  <div className="flex flex-wrap gap-2" role="tablist" aria-label="Child">
+                    {[{ id: 'all', name: 'All children' }, ...kids].map((k) => {
+                      const n = k.id === 'all' ? badgeAll : badgeFor(k.id), on = child === k.id
+                      return (
+                        <button key={k.id} type="button" role="tab" aria-selected={on} onClick={() => setChild(k.id)}
+                          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition duration-200 ${on ? 'border-lime bg-lime text-ink' : 'border-white/15 text-white/85 hover:border-lime/60'}`}>
+                          {k.name}
+                          {n ? <span className={`grid min-w-[1.4rem] place-items-center rounded-full px-1.5 text-xs font-bold ${on ? 'bg-ink/20 text-ink' : tab === 'fees' ? 'bg-orange-500 text-white' : 'bg-white/15 text-white'}`}>{n}</span> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -235,6 +261,7 @@ function Portal({ email }: { email: string }) {
                 <h1 className="mb-1 font-display text-3xl font-bold uppercase">Fees</h1>
                 <p className="mb-4 text-sm text-mist">Each month's invoice appears here as soon as the academy raises it. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
                 {!parentPortal.feePaymentOpen && <p className="mb-4 rounded-xl border border-orange-400/40 bg-orange-500/10 p-3 text-sm text-orange-100" role="note" data-testid="fee-pay-closed">{parentPortal.closedNote}</p>}
+                {due.length > 0 && <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-white/10 bg-ink/60 px-4 py-3" data-testid="fee-total"><span className="text-mist">{child === 'all' ? 'All children' : nameOf(child)}</span><b className="font-display text-2xl">Total due {rupees(due.reduce((n, i) => n + Number(i.total), 0))}</b><span className="text-sm text-mist">{due.length} unpaid invoice{due.length > 1 ? 's' : ''}</span></p>}
                 {invoices.length === 0 ? <p className="text-mist">No fee invoices yet.</p> : (
                   <ul className="space-y-3">
                     {invoices.map((i) => {

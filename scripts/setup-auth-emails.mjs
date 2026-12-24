@@ -23,30 +23,42 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const env = { ...Object.fromEntries((existsSync(resolve(root, '.env')) ? readFileSync(resolve(root, '.env'), 'utf8') : '').split(/\r?\n/)
   .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, '')])), ...process.env }
 const apply = process.argv.includes('--apply')
-const need = ['SUPABASE_PROJECT_REF', 'SITE_URL', 'RESEND_API_KEY', 'MAIL_FROM_EMAIL']
+const need = ['SUPABASE_PROJECT_REF', 'SITE_URL']
 const missing = need.filter((k) => !env[k]).concat(apply && !env.SUPABASE_ACCESS_TOKEN ? ['SUPABASE_ACCESS_TOKEN'] : [])
 if (missing.length) { console.error(`Missing in .env: ${missing.join(', ')}`); process.exit(1) }
 const site = env.SITE_URL.replace(/\/+$/, '')
 if (!/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(site) && !/^http:\/\/localhost/.test(site)) { console.error('SITE_URL must look like https://antokings.github.io/MarinaFC (https, no trailing slash)'); process.exit(1) }
 if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(env.MAIL_FROM_EMAIL)) { console.error('MAIL_FROM_EMAIL is not a valid email address'); process.exit(1) }
-const tpl = (n) => readFileSync(resolve(root, 'supabase/auth-email-templates', n), 'utf8')
-const allow = [`${site}/**`, ...(env.EXTRA_REDIRECT_URLS ? env.EXTRA_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean) : [])]
+const tpl = (n) => readFileSync(resolve(root, 'supabase/auth-email-templates', n), 'utf8').replaceAll('{{ .SiteURL }}', site)
+const api = `https://api.supabase.com/v1/projects/${env.SUPABASE_PROJECT_REF}/config/auth`
+const auth = { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}` }
+// what the project already allows: new addresses are ADDED, nothing that works today is removed
+let current = {}
+if (env.SUPABASE_ACCESS_TOKEN) {
+  const g = await fetch(api, { headers: auth })
+  if (!g.ok) { console.error(`Could not read the current settings (${g.status}). Check the token and that it may read Auth configuration.`); process.exit(1) }
+  current = await g.json()
+}
+const wanted = [`${site}/**`, ...(env.EXTRA_REDIRECT_URLS ? env.EXTRA_REDIRECT_URLS.split(',').map((x) => x.trim()).filter(Boolean) : [])]
+const allow = [...new Set([...(current.uri_allow_list ? String(current.uri_allow_list).split(',').map((x) => x.trim()).filter(Boolean) : []), ...wanted])]
+const sameSite = String(current.site_url ?? '').replace(/\/+$/, '') === site
 const body = {
-  site_url: site,
+  ...(sameSite ? {} : { site_url: site }),
   uri_allow_list: allow.join(','),
-  smtp_host: 'smtp.resend.com', smtp_port: '465', smtp_user: 'resend', smtp_pass: env.RESEND_API_KEY,
-  smtp_admin_email: env.MAIL_FROM_EMAIL, smtp_sender_name: env.MAIL_FROM_NAME || 'Marina FC',
   mailer_subjects_recovery: 'Reset your Marina FC password',
   mailer_templates_recovery_content: tpl('recovery.html'),
   mailer_subjects_confirmation: 'Confirm your Marina FC account',
   mailer_templates_confirmation_content: tpl('confirmation.html'),
 }
-const show = { ...body, smtp_pass: '••••••••', mailer_templates_recovery_content: `(${body.mailer_templates_recovery_content.length} chars of HTML)`, mailer_templates_confirmation_content: `(${body.mailer_templates_confirmation_content.length} chars of HTML)` }
+if (env.RESEND_API_KEY && env.MAIL_FROM_EMAIL) {
+  Object.assign(body, { smtp_host: 'smtp.resend.com', smtp_port: '465', smtp_user: 'resend', smtp_pass: env.RESEND_API_KEY, smtp_admin_email: env.MAIL_FROM_EMAIL, smtp_sender_name: env.MAIL_FROM_NAME || 'Marina FC' })
+} else {
+  console.log('NOTE: RESEND_API_KEY / MAIL_FROM_EMAIL not set, so the sender stays as it is now. Only the site address, redirect list and email wording are set.\n')
+}
+const show = { ...body, ...(body.smtp_pass ? { smtp_pass: '••••••••' } : {}), mailer_templates_recovery_content: `(${body.mailer_templates_recovery_content.length} chars of HTML)`, mailer_templates_confirmation_content: `(${body.mailer_templates_confirmation_content.length} chars of HTML)` }
 console.log(apply ? 'Applying to Supabase project ' + env.SUPABASE_PROJECT_REF : 'Dry run. Would set on project ' + env.SUPABASE_PROJECT_REF + ':')
 console.log(JSON.stringify(show, null, 2))
 if (!apply) { console.log('\nNothing was changed. Run again with --apply to make these changes.'); process.exit(0) }
-const r = await fetch(`https://api.supabase.com/v1/projects/${env.SUPABASE_PROJECT_REF}/config/auth`, {
-  method: 'PATCH', headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-})
+const r = await fetch(api, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 if (!r.ok) { console.error(`Supabase refused it (${r.status}): ${(await r.text()).slice(0, 400)}`); process.exit(1) }
 console.log('Done. Request a password reset on the site to see the new email.')

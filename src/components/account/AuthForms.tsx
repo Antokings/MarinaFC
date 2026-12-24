@@ -72,8 +72,9 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
         {signupNote && mode === 'signup' && <p className="text-sm text-mist">{signupNote}</p>}
         {msg && <Note kind={msg.k}>{msg.t}</Note>}
         <label className="block"><span className="label">Email</span>
-          <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); if (emailErr) setEmailErr(emailError(e.target.value)) }} onBlur={() => { if (f.email) setEmailErr(emailError(f.email)) }} aria-invalid={!!emailErr} aria-describedby={emailErr ? "c-email-err" : undefined} data-testid="c-email" />
-          {emailErr && <span id="c-email-err" className="err" role="alert" data-testid="c-email-err">{emailErr}</span>}</label>
+          <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); if (emailErr) setEmailErr(emailError(e.target.value)) }} onBlur={() => { if (mode === 'signup' && f.email) setEmailErr(emailError(f.email)) }} aria-invalid={mode === 'signup' && emailErr ? true : undefined} aria-describedby={mode === 'signup' && emailErr ? "c-email-err" : undefined} data-testid="c-email" />
+          {/* Sign-up checks its own fields (noValidate). Log in / reset use the site-wide field messages, so only one message shows. */}
+          {mode === 'signup' && emailErr && <span id="c-email-err" className="err" role="alert" data-testid="c-email-err">{emailErr}</span>}</label>
         {mode === 'login' && <PasswordInput label="Password" value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="current-password" testId="c-pass" />}
         {mode === 'signup' && <NewPasswordFields value={f.password} confirm={f.confirm} onChange={(v) => setF({ ...f, password: v })} onConfirm={(v) => setF({ ...f, confirm: v })} />}
         {mode !== 'forgot' && (
