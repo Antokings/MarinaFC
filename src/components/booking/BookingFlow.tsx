@@ -92,6 +92,15 @@ export function BookingFlow() {
     catch (e) { setError((e as Error).message) } finally { setLoading(false) }
   }, [cfg, preview, sport, date, activeSize])
   useEffect(() => { setStart(null); setHint(null); void loadSlots() }, [loadSlots])
+  // live availability: while picking, quietly refresh so a slot someone else holds (or releases) shows up without a reload
+  useEffect(() => {
+    if (!cfg || preview || stage !== 'pick') return
+    const t = setInterval(() => {
+      if (document.hidden) return
+      getDaySlots(sport, date, activeSize).then(setSlots).catch(() => { /* next tick retries */ })
+    }, 8000)
+    return () => clearInterval(t)
+  }, [cfg, preview, stage, sport, date, activeSize])
   useEffect(() => { setCount(cfg?.min_slots ?? 1); setPeriod(null) }, [game, cfg?.min_slots])
 
   // profile is needed before the first booking (name + mobile)
@@ -117,7 +126,8 @@ export function BookingFlow() {
   const grouped = useMemo(() => PERIODS.map((p) => ({ ...p, items: visible.filter(({ s }) => hour(s) >= p.from && hour(s) < p.to) })).filter((p) => p.items.length), [visible])
 
   // duration is chosen first; a tap on a start time books [start, start + duration)
-  const fits = (i: number) => (runFrom[i] ?? 0) >= count
+  // the customer's own held slot shows as "on hold" after a refresh, but must stay selectable
+  const fits = (i: number) => (runFrom[i] ?? 0) >= count || i === start
   function tap(i: number) {
     if (!slots || !fits(i)) return
     setStart((cur) => (cur === i ? null : i))
