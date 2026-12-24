@@ -60,7 +60,7 @@ export function AvailabilityTab({ onChange }: { onChange: () => void }) {
             const ev = events.filter((e) => e.is_active && e.starts_on <= d && d <= e.ends_on)
             const bl = blocks.filter((b) => b.start_ts.slice(0, 10) <= d && b.end_ts.slice(0, 10) >= d)
             return (
-              <div key={d} className={`min-h-[96px] rounded-xl border p-3 text-sm ${ev.length ? 'border-orange-400/50 bg-orange-500/10' : 'border-white/10 bg-ink/50'}`}>
+              <div key={d} className={`min-h-[96px] min-w-0 rounded-xl border p-3 text-sm ${ev.length ? 'border-orange-400/50 bg-orange-500/10' : 'border-white/10 bg-ink/50'}`}>
                 <p className="font-semibold">{new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}</p>
                 {ev.map((e) => <p key={e.id} className="mt-1 text-orange-300">🏆 {e.title}</p>)}
                 {bl.map((b) => <p key={b.id} className="mt-1 text-red-300">⛔ {hhmm(b.start_ts)}–{hhmm(b.end_ts)} {b.reason ?? b.kind}</p>)}

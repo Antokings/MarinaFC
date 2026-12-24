@@ -31,14 +31,14 @@ export function CustomersTab() {
       <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv('customers.csv', [['Name', 'Phone', 'Email', 'Account', 'Bookings', 'Paid', 'No-shows', 'Last game'], ...rows.map((r) => [r.c.name, r.c.phone, r.c.email ?? '', r.c.user_id ? 'yes' : 'no', r.n, r.spent, r.noShow, r.last.slice(0, 10)])])}><Download size={16} /> CSV</button>
     </div>}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[640px] text-left text-sm [&_th]:whitespace-nowrap">
           <thead className="text-xs uppercase tracking-wider text-mist"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Phone</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Bookings</th><th className="px-3 py-2">Paid</th><th className="px-3 py-2">Last game</th></tr></thead>
           <tbody className="divide-y divide-white/10">
             {rows.map((r) => (
               <tr key={r.c.id}>
                 <td className="px-3 py-2 font-semibold">{r.c.name}{r.c.user_id && <span className="ml-2 text-xs text-lime">account</span>}{r.noShow > 0 && <span className="ml-2 text-xs text-red-300">{r.noShow} no-show</span>}</td>
-                <td className="px-3 py-2"><a href={`tel:${r.c.phone}`} className="hover:text-lime">{r.c.phone}</a></td>
-                <td className="px-3 py-2 text-mist">{r.c.email}</td><td className="px-3 py-2">{r.n}</td><td className="px-3 py-2">{rupees(r.spent)}</td><td className="px-3 py-2 text-mist">{r.last.slice(0, 10)}</td>
+                <td className="whitespace-nowrap px-3 py-2"><a href={`tel:${r.c.phone}`} className="hover:text-lime">{r.c.phone}</a></td>
+                <td className="px-3 py-2 text-mist"><span className="block max-w-[200px] truncate" title={r.c.email ?? undefined}>{r.c.email}</span></td><td className="px-3 py-2">{r.n}</td><td className="whitespace-nowrap px-3 py-2">{rupees(r.spent)}</td><td className="whitespace-nowrap px-3 py-2 text-mist">{r.last.slice(0, 10)}</td>
               </tr>
             ))}
           </tbody>

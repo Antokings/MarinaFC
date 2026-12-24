@@ -51,7 +51,7 @@ export default function AccountPage() {
   const past = (list ?? []).filter((b) => !isUpcoming(b))
 
   return (
-    <div className="relative isolate min-h-screen pb-20 pt-[46vw] sm:pt-48">
+    <div className="text-safe relative isolate min-h-screen pb-20 pt-[46vw] sm:pt-48">
       <PhotoBackdrop />
       <div className="container-x max-w-4xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">

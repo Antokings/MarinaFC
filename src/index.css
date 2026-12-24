@@ -193,3 +193,8 @@ input[type='date']::-webkit-calendar-picker-indicator,
 input[type='time']::-webkit-calendar-picker-indicator,
 input[type='month']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.9; }
 @media print { input[type='date'], input[type='time'], input[type='month'] { color-scheme: light; } }
+
+/* Long unbroken text (an email used as a name, a long ref) must wrap inside its box instead of spilling over the next one.
+   Added to the app screens (admin, parents, account); grid children may shrink below their content width. */
+.text-safe { overflow-wrap: anywhere; }
+.text-safe .grid > *, .text-safe .flex > * { min-width: 0; }

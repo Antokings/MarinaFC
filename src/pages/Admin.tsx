@@ -113,7 +113,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      <main id="main" className="min-w-0 px-4 py-6 sm:px-8 lg:py-10">
+      <main id="main" className="text-safe min-w-0 px-4 py-6 sm:px-8 lg:py-10">
         <h1 className="mb-6 hidden font-display text-4xl font-bold uppercase lg:block">{cur.label}</h1>
         <cur.C me={me} bump={bump} refreshKey={key} />
       </main>
