@@ -37,8 +37,14 @@ html.theme-stadium .keep-dark {
 }
 /* Stadium Blue background: floodlight glows from the top corners, a turf glow at the bottom,
    soft light beams and faint pitch markings, instead of a flat colour. */
-html.theme-stadium body {
-  background-color: rgb(var(--c-ink));
+/* The backdrop is a fixed layer behind the page (not background-attachment: fixed, which repaints the whole gradient on every scroll frame). */
+html.theme-stadium body { background: transparent; }
+html.theme-stadium body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(60rem 40rem at 0% -10%, rgb(56 189 248 / 0.20), transparent 60%),
     radial-gradient(60rem 40rem at 100% -10%, rgb(56 189 248 / 0.16), transparent 60%),
@@ -49,7 +55,7 @@ html.theme-stadium body {
   background-repeat: no-repeat;
   background-position: 0 0, 0 0, 0 0, 0 0, 0 0, center center;
   background-size: auto, auto, auto, auto, auto, min(1400px, 140vw) auto;
-  background-attachment: fixed;
+  transform: translateZ(0); /* its own layer: scrolling never repaints the gradients */
 }
 /* banners, hero and footer use the same blue palette */
 html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }

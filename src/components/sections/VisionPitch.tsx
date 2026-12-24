@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -11,6 +12,10 @@ const pts = [...mine, mine[0]]
 
 export function VisionPitch() {
   const reduce = useReducedMotion()
+  // the diagram loops forever: only run it while it is on screen, so it costs nothing (no style/layout work) during scrolling elsewhere
+  const box = useRef<HTMLDivElement>(null)
+  const inView = useInView(box, { margin: '80px' })
+  const paused = !!reduce || !inView
   const n = mine.length
   return (
     <section className="section-pad relative overflow-hidden" aria-labelledby="vision-title">
@@ -35,7 +40,7 @@ export function VisionPitch() {
         </div>
 
         <Reveal className="relative">
-          <div className="relative overflow-hidden rounded-3xl border border-lime/30 bg-[#0c1a12] p-2 shadow-glow">
+          <div ref={box} className="relative overflow-hidden rounded-3xl border border-lime/30 bg-[#0c1a12] p-2 shadow-glow">
             <svg viewBox="0 0 600 400" className="h-auto w-full" role="img" aria-label="Illustrative animated tactical diagram: a ball is passed between players on a pitch">
               <defs>
                 <radialGradient id="vp-glow"><stop offset="0" stopColor="#B7F23A" stopOpacity=".7" /><stop offset="1" stopColor="#B7F23A" stopOpacity="0" /></radialGradient>
@@ -58,7 +63,7 @@ export function VisionPitch() {
               {/* opposition */}
               {theirs.map(([x, y], i) => (
                 <motion.circle key={i} cx={x} cy={y} r="9" fill="#0c1a12" stroke="#ffffff" strokeOpacity=".5" strokeWidth="2"
-                  animate={reduce ? undefined : { cx: [x, x + 8, x - 6, x], cy: [y, y - 7, y + 6, y] }}
+                  animate={paused ? undefined : { cx: [x, x + 8, x - 6, x], cy: [y, y - 7, y + 6, y] }}
                   transition={{ duration: 6 + i, repeat: Infinity, ease: 'easeInOut' }} />
               ))}
               {/* active pass highlights */}
@@ -67,7 +72,7 @@ export function VisionPitch() {
                 return (
                   <motion.line key={k} x1={p[0]} y1={p[1]} x2={pts[k + 1][0]} y2={pts[k + 1][1]} stroke="#B7F23A" strokeWidth="3.5" strokeLinecap="round"
                     initial={{ pathLength: 0, opacity: 0 }}
-                    animate={reduce ? undefined : { pathLength: [0, 0, 1, 1], opacity: [0, 1, 1, 0] }}
+                    animate={paused ? undefined : { pathLength: [0, 0, 1, 1], opacity: [0, 1, 1, 0] }}
                     transition={{ duration: T, repeat: Infinity, times: [0, s, e, Math.min(1, e + 0.07)], ease: 'linear' }} />
                 )
               })}
@@ -78,7 +83,7 @@ export function VisionPitch() {
                   <g key={k}>
                     <motion.circle cx={x} cy={y} r="10" fill="none" stroke="#B7F23A" strokeWidth="2"
                       initial={{ opacity: 0, scale: 0.6 }}
-                      animate={reduce ? undefined : { opacity: [0, 0, 1, 0, 0], scale: [0.6, 0.6, 0.8, 3, 3] }}
+                      animate={paused ? undefined : { opacity: [0, 0, 1, 0, 0], scale: [0.6, 0.6, 0.8, 3, 3] }}
                       transition={{ duration: T, repeat: Infinity, times: [0, t, Math.min(1, t + 0.005), Math.min(1, t + 0.1), 1], ease: 'easeOut' }}
                       style={{ transformOrigin: `${x}px ${y}px` }} />
                     <circle cx={x} cy={y} r="10" fill="#B7F23A" />
@@ -89,7 +94,7 @@ export function VisionPitch() {
               {/* the ball */}
               <motion.g
                 initial={{ x: mine[0][0], y: mine[0][1] }}
-                animate={reduce ? undefined : { x: pts.map((p) => p[0]), y: pts.map((p) => p[1]) }}
+                animate={paused ? undefined : { x: pts.map((p) => p[0]), y: pts.map((p) => p[1]) }}
                 transition={{ duration: T, repeat: Infinity, ease: 'easeInOut', times: pts.map((_, i) => i / n) }}
               >
                 <circle r="26" fill="url(#vp-glow)" />

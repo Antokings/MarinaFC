@@ -33,7 +33,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className={`site-header keep-dark fixed inset-x-0 top-0 z-50 transition duration-300 ${scrolled || open ? 'border-b border-white/10 bg-ink/90 backdrop-blur-md' : 'bg-transparent'}`}>
+      <header className={`site-header keep-dark fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled || open ? 'border-b border-white/10 bg-ink/95' : 'bg-transparent'}`}>
         <div className="container-x flex h-[72px] items-center justify-between max-[359px]:!px-4">
           <Link to="/" aria-label="Marina FC – home">
             <Logo />
