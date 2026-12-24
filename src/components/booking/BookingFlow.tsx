@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Eye, Loader2, ShieldCheck, UserRound } from 'lucide-react'
 import { backendReady } from '../../config/backend'
 import { getDaySlots, getPrice, getPublicConfig } from '../../lib/booking/api'
-import { bookSlot, getProfile, useSession } from '../../lib/booking/account'
+import { bookSlot, cancelMyBooking, getProfile, updateHold, useSession } from '../../lib/booking/account'
 import { previewConfig, previewSlots } from '../../lib/booking/preview'
 import type { Booking, Game, PriceQuote, Profile, PublicConfig, Slot, Sport, SportConfig, TurfSize } from '../../lib/booking/types'
 import { addDays, addMinutes, dayType, duration, gameName, inr, istToday, longDate, shortDate, sizeName, t12, uid } from '../../lib/booking/format'
@@ -151,16 +151,70 @@ export function BookingFlow() {
 
   const go = (s: typeof stage) => { setStage(s); setError(null); topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 
+  // The slot is HELD the moment a start time is selected (like cinema seat locking), so nobody else can take it
+  // while the customer fills the form and pays. `held` is the pending booking; it is released when the selection changes or the timer runs out.
+  const [held, setHeld] = useState<Booking | null>(null)
+  const [holdLeft, setHoldLeft] = useState(0)
+  const heldRef = useRef<Booking | null>(null)
+  heldRef.current = held
+  const attempt = useRef(0)
+  // a hold needs a logged-in customer with a profile; free / pay-at-venue bookings are not held
+  const readyToHold = (stage === 'pick' || stage === 'details') && !!sel && !!session && !!profile?.name && !!profile?.phone && total > 0 && (cfg?.advance_percent ?? 0) > 0 && !preview
+  const selKey = readyToHold && sel ? `${sport}|${game}|${activeSize}|${date}|${sel.from}|${count}` : null
+
+  const releaseHold = useCallback(() => {
+    attempt.current++
+    const h = heldRef.current
+    if (!h) return
+    heldRef.current = null; setHeld(null)
+    void cancelMyBooking(h.id).catch(() => { /* already expired or paid */ })
+  }, [])
+
+  // Selecting a start time holds it at once (like cinema seat locking); changing the selection moves the hold.
+  useEffect(() => {
+    releaseHold()
+    if (!selKey || !sel) return
+    const mine = ++attempt.current
+    bookSlot({ sport, game, size: activeSize, date, start: sel.from, slots: count, players: 1, idem: uid() })
+      .then((b) => {
+        if (attempt.current !== mine) { void cancelMyBooking(b.id).catch(() => {}); return }
+        setHeld(b); setHoldLeft(b.seconds_left ?? 0)
+      })
+      .catch(async (e: Error) => {
+        if (attempt.current !== mine) return
+        go('pick'); setStart(null); setError(e.message); await loadSlots()
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selKey])
+
+  useEffect(() => {
+    if (!held) return
+    const t = setInterval(() => setHoldLeft((n) => Math.max(0, n - 1)), 1000)
+    return () => clearInterval(t)
+  }, [held])
+  useEffect(() => {
+    if (held && holdLeft === 0 && (stage === 'pick' || stage === 'details')) {
+      heldRef.current = null; setHeld(null); attempt.current++; go('pick'); setStart(null)
+      setHint('Your slot hold ran out. Please pick a time again.'); void loadSlots()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holdLeft, held, stage])
+  // leaving the page frees the slot straight away
+  useEffect(() => () => { const h = heldRef.current; if (h) void cancelMyBooking(h.id).catch(() => {}) }, [])
+
   async function confirm() {
     if (!sel || start === null) return
     setBusy(true); setError(null)
     try {
-      const b = await bookSlot({ sport, game, size: activeSize, date, start: sel.from, slots: count, players: Number(players), requests: requests.trim() || undefined, idem: idem.current })
+      let b: Booking
+      if (held) b = await updateHold(held.id, Number(players), requests.trim() || undefined)
+      else b = await bookSlot({ sport, game, size: activeSize, date, start: sel.from, slots: count, players: Number(players), requests: requests.trim() || undefined, idem: idem.current })
+      heldRef.current = null; setHeld(null)
       setBooking(b); idem.current = uid(); go(b.status === 'pending' ? 'pay' : 'done')
     } catch (e) {
       const msg = (e as Error).message
       setError(msg)
-      if (/already booked|coaching|blocked|passed|tournament/i.test(msg)) { go('pick'); setError(msg); await loadSlots() }
+      if (/already booked|coaching|blocked|passed|tournament|hold ran out/i.test(msg)) { go('pick'); setError(msg); await loadSlots() }
     } finally { setBusy(false) }
   }
 
@@ -209,6 +263,11 @@ export function BookingFlow() {
         </button>
         <SelectionCard game={game} date={date} from={sel.from} to={sel.to} mins={sel.mins} total={total} subtotal={subtotal} offer={offerText} court={activeSize ? sizeName(activeSize) : cfg.court_name} note={payNote} />
         {error && <ErrorBox>{error}</ErrorBox>}
+        {held && holdLeft > 0 && (
+          <p className="mt-4 rounded-xl border border-lime/40 bg-lime/10 px-4 py-3 text-center text-sm text-lime" role="status" data-testid="hold-timer">
+            Slot held for you for {Math.floor(holdLeft / 60)}:{String(holdLeft % 60).padStart(2, '0')}. Finish the booking before it is released.
+          </p>
+        )}
         <div className="mt-8">
           {session === undefined || (session && profile === undefined) ? (
             <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>
@@ -228,7 +287,7 @@ export function BookingFlow() {
                 <ul className="space-y-1.5">{cfg.terms.split('\n').filter(Boolean).map((l) => <li key={l}>{l}</li>)}</ul>
               </div>
               <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5 accent-lime" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} data-testid="accept" /> I accept the booking rules.</label>
-              <button type="button" className="btn-primary w-full" disabled={!accepted || !playersOk || busy} onClick={confirm} data-testid="submit">
+              <button type="button" className="btn-primary w-full" disabled={!accepted || !playersOk || busy || (readyToHold && !held)} onClick={confirm} data-testid="submit">
                 {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />} {advance > 0 ? `Continue to pay ${inr(advance + svc)}` : 'Confirm booking'}
               </button>
               {!playersOk && players !== '' && <p className="err">Enter 1 to 60 players.</p>}
@@ -249,6 +308,12 @@ export function BookingFlow() {
           <Eye size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span><b>Preview.</b> Online booking isn't connected yet, so this shows the opening hours and coaching times only, not real bookings.</span>
         </div>
+      )}
+
+      {held && holdLeft > 0 && (
+        <p className="mb-6 rounded-xl border border-lime/40 bg-lime/10 px-4 py-3 text-center text-sm text-lime" role="status" data-testid="hold-timer-pick">
+          Slot held for you for {Math.floor(holdLeft / 60)}:{String(holdLeft % 60).padStart(2, '0')}. Continue to complete your booking before it is released.
+        </p>
       )}
 
       {cfg.offer && cfg.offer.ends_on >= today && (
@@ -392,7 +457,7 @@ export function BookingFlow() {
               {advance > 0 && <Row k="Pay online now" v={inr(advance + svc)} />}
               {advance > 0 && total > advance && <Row k="Balance at venue" v={inr(total - advance)} />}
             </dl>
-            <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview} onClick={() => go('details')} data-testid="continue">
+            <button type="button" className="btn-primary mt-6 w-full" disabled={!sel || preview || (readyToHold && !held)} onClick={() => go('details')} data-testid="continue">
               {preview ? 'Preview only' : sel ? 'Continue' : 'Select a time'}
             </button>
             {payNote && <p className="mt-3 text-center text-xs text-mist">{payNote}</p>}
@@ -407,7 +472,7 @@ export function BookingFlow() {
               <p className="truncate font-display text-lg font-bold uppercase">{gameInfo.icon} {t12(sel.from)} – {t12(sel.to)}</p>
               <p className="truncate text-xs text-mist">{new Date(date + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · {duration(sel.mins)}{total > 0 ? ` · ${inr(total)}` : ''}</p>
             </div>
-            <button type="button" className="btn-primary shrink-0 !px-5" disabled={preview} onClick={() => go('details')} data-testid="continue-m">{preview ? 'Preview' : 'Continue'}</button>
+            <button type="button" className="btn-primary shrink-0 !px-5" disabled={preview || (readyToHold && !held)} onClick={() => go('details')} data-testid="continue-m">{preview ? 'Preview' : 'Continue'}</button>
           </div>
         )}
       </div>

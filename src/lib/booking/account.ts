@@ -67,6 +67,7 @@ export const rescheduleMyBooking = (id: string, date: string, start: string, acc
 export type PayMethod = 'upi' | 'card' | 'netbanking'
 /** DEMO checkout: marks the advance as paid. No money moves and no card details are sent. */
 export const payAdvanceDemo = (id: string, method: PayMethod) => rpc<Booking>('customer_demo_pay_advance', { p_id: id, p_method: method })
+export const updateHold = (id: string, players: number, requests?: string) => rpc<Booking>('customer_update_hold', { p_id: id, p_players: players, p_requests: requests || null })
 export const bookSlot = (b: { sport: Sport; game: Game; size?: TurfSize | null; date: string; start: string; slots: number; players: number; requests?: string; idem: string }) =>
   rpc<Booking>('customer_create_booking', {
     p_sport: b.sport, p_game: b.game, p_date: b.date, p_start: b.start, p_slots: b.slots,
