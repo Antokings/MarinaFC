@@ -18,7 +18,7 @@ export function PageBanner({ title, kicker, image, imageAlt = '', scene = 'free'
         aria-hidden={imageAlt ? undefined : true}
         width={1200}
         height={800}
-        className="absolute inset-x-0 top-0 -z-20 aspect-[3/2] w-full object-cover object-[50%_35%] sm:inset-y-0 sm:left-auto sm:right-0 sm:aspect-auto sm:h-full sm:w-[64%]"
+        className="absolute inset-x-0 top-0 -z-20 aspect-[3/2] w-full object-cover object-[50%_35%] sm:inset-y-0 sm:left-auto sm:right-0 sm:aspect-auto sm:h-full sm:w-[64%] sm:max-w-[1500px]"
       />
       {/* phone: fade the bottom of the photo band into the page */}
       <div className="absolute inset-x-0 top-0 -z-10 aspect-[3/2] w-full bg-gradient-to-b from-ink/60 via-transparent to-ink sm:hidden" />

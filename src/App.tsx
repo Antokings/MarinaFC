@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { ToastHost } from './components/ui/Toast'
+import { SuccessAlertHost } from './components/ui/SuccessAlert'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { UpdateBar } from './components/ui/UpdateBar'
 import { Layout } from './components/layout/Layout'
@@ -34,6 +35,7 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <ToastHost />
+      <SuccessAlertHost />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />

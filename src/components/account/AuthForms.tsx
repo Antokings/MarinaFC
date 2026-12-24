@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Toasted } from '../ui/Toast'
+import { showSuccess } from '../ui/SuccessAlert'
+import { emailError } from '../../lib/emailValidation'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { logIn, resetPassword, saveProfile, signUp } from '../../lib/booking/account'
@@ -22,13 +24,17 @@ function Note({ kind, children }: { kind: 'ok' | 'err'; children: React.ReactNod
 /** Customer log in / create account / forgot password. */
 export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/' }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string }) {
   const [keep, setKeep] = useState(rememberMe)
-  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
+  const linkProblem = typeof window !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(window.location.hash)
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(linkProblem ? 'forgot' : 'login')
   const [f, setF] = useState({ email: '', password: '', confirm: '' })
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
+  const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(linkProblem ? { k: 'err', t: 'That link has expired or was already used. Enter your email to get a new reset link.' } : null)
+  const [emailErr, setEmailErr] = useState('')
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg(null)
+    const ee = emailError(f.email); setEmailErr(ee)
+    if (ee) return
     if (mode === 'signup') { const err = newPasswordError(f.password, f.confirm); if (err) return setMsg({ k: 'err', t: err }) }
     setBusy(true)
     setRememberMe(keep)
@@ -36,8 +42,13 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
       if (mode === 'login') { await logIn(f.email.trim(), f.password); onDone?.() }
       else if (mode === 'signup') {
         const r = await signUp(f.email.trim(), f.password, returnPath)
-        if (r.needsConfirm) setMsg({ k: 'ok', t: `Almost done: we sent a confirmation link to ${f.email.trim()}. Open it, then log in here.` })
-        else onDone?.()
+        const email = f.email.trim()
+        if (r.needsConfirm) {
+          showSuccess({ title: 'Account created!', text: `Your registration is complete. We sent a confirmation link to ${email}. Open it, then log in here.`, button: 'Go to log in',
+            onOk: () => { setMode('login'); setF({ email, password: '', confirm: '' }); setMsg({ k: 'ok', t: `Confirm your email (${email}), then log in.` }) } })
+        } else {
+          showSuccess({ title: 'Account created!', text: 'Your registration is complete. You are now logged in.', button: 'Continue', onOk: () => onDone?.() })
+        }
       } else { await resetPassword(f.email.trim(), returnPath); setMsg({ k: 'ok', t: 'If that email has an account, a password reset link is on its way.' }) }
     } catch (x) { setMsg({ k: 'err', t: (x as Error).message }) } finally { setBusy(false) }
   }
@@ -48,19 +59,20 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
       {mode !== 'forgot' && (
         <div className="mt-5 grid grid-cols-2 rounded-full border border-white/10 p-1" role="tablist" aria-label="Account">
           {(['login', 'signup'] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setMsg(null) }}
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setMsg(null); setEmailErr('') }}
               className={`rounded-full py-2 font-display text-sm font-bold uppercase tracking-wider transition ${mode === m ? 'bg-lime text-ink' : 'text-mist hover:text-white'}`}>
               {m === 'login' ? 'Log in' : 'Create account'}
             </button>
           ))}
         </div>
       )}
-      <form onSubmit={submit} noValidate={mode === 'signup'} className="mt-5 space-y-4">
+      <form onSubmit={submit} onChange={() => { if (msg?.k === 'ok') setMsg(null) }} noValidate={mode === 'signup'} className="mt-5 space-y-4">
         {intro && mode === 'login' && <p className="text-sm text-mist">{intro}</p>}
         {signupNote && mode === 'signup' && <p className="text-sm text-mist">{signupNote}</p>}
         {msg && <Note kind={msg.k}>{msg.t}</Note>}
         <label className="block"><span className="label">Email</span>
-          <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="c-email" /></label>
+          <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); if (emailErr) setEmailErr(emailError(e.target.value)) }} onBlur={() => { if (f.email) setEmailErr(emailError(f.email)) }} aria-invalid={!!emailErr} aria-describedby={emailErr ? "c-email-err" : undefined} data-testid="c-email" />
+          {emailErr && <span id="c-email-err" className="err" role="alert" data-testid="c-email-err">{emailErr}</span>}</label>
         {mode === 'login' && <PasswordInput label="Password" value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="current-password" testId="c-pass" />}
         {mode === 'signup' && <NewPasswordFields value={f.password} confirm={f.confirm} onChange={(v) => setF({ ...f, password: v })} onConfirm={(v) => setF({ ...f, confirm: v })} />}
         {mode !== 'forgot' && (

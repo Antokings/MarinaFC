@@ -278,7 +278,7 @@ function Viewer({ items, i, urls, nameOf, onChange, onClose: closeNow }: { items
   const { closing, close: onClose } = useClosing(closeNow)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') onChange((i + 1) % items.length); if (e.key === 'ArrowLeft') onChange((i - 1 + items.length) % items.length) }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight' && i < items.length - 1) onChange(i + 1); if (e.key === 'ArrowLeft' && i > 0) onChange(i - 1) }
     document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = '' }
   }, [i, items.length, onChange, onClose])
@@ -294,8 +294,8 @@ function Viewer({ items, i, urls, nameOf, onChange, onClose: closeNow }: { items
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-2">
         {urls[m.file_path] && <img src={urls[m.file_path]} alt={m.title} className="max-h-full max-w-full object-contain" />}
         {items.length > 1 && <>
-          <button type="button" onClick={() => onChange((i - 1 + items.length) % items.length)} aria-label="Previous" className="absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronLeft /></button>
-          <button type="button" onClick={() => onChange((i + 1) % items.length)} aria-label="Next" className="absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronRight /></button>
+          <button type="button" disabled={i === 0} onClick={() => onChange(i - 1)} aria-label="Previous" className="disabled:pointer-events-none disabled:opacity-35 absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronLeft /></button>
+          <button type="button" disabled={i === items.length - 1} onClick={() => onChange(i + 1)} aria-label="Next" className="disabled:pointer-events-none disabled:opacity-35 absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronRight /></button>
         </>}
       </div>
       <p className="pb-4 text-center text-xs text-mist">{i + 1} / {items.length}</p>

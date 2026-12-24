@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Quote, Star } from 'lucide-react'
 import { reviews, reviewsLink } from '../../config/club'
@@ -21,6 +21,22 @@ export function Reviews({ limit, full = false }: { limit?: number; full?: boolea
   const [featured, ...rest] = reviews
   const list = limit ? rest.slice(0, limit) : rest
   const strip = useRef<HTMLUListElement>(null)
+  const [edge, setEdge] = useState({ start: true, end: false })
+  const measure = useCallback(() => {
+    const el = strip.current
+    if (!el) return
+    const start = el.scrollLeft <= 2, end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+    setEdge((e) => (e.start === start && e.end === end ? e : { start, end }))
+  }, [])
+  useEffect(() => {
+    const el = strip.current
+    if (!el) return
+    measure()
+    el.addEventListener('scroll', measure, { passive: true })
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', measure); ro.disconnect() }
+  }, [measure, full, list.length])
   const scroll = (dir: number) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
@@ -72,8 +88,8 @@ export function Reviews({ limit, full = false }: { limit?: number; full?: boolea
             </ul>
             <div className="mt-4 flex items-center justify-between gap-4">
               <div className="flex gap-2">
-                <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime"><ArrowLeft size={18} /></button>
-                <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime"><ArrowRight size={18} /></button>
+                <button type="button" onClick={() => scroll(-1)} disabled={edge.start} aria-label="Previous reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/20 disabled:hover:text-inherit"><ArrowLeft size={18} /></button>
+                <button type="button" onClick={() => scroll(1)} disabled={edge.end} aria-label="More reviews" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 transition hover:border-lime hover:text-lime disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/20 disabled:hover:text-inherit"><ArrowRight size={18} /></button>
               </div>
               <Link to="/reviews" className="font-display text-sm font-bold uppercase tracking-[0.2em] text-lime hover:underline">Read all reviews →</Link>
             </div>

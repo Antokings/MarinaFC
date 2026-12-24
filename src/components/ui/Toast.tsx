@@ -23,7 +23,7 @@ export function ToastHost() {
   useEffect(() => { const f = () => force((n) => n + 1); subs.add(f); return () => { subs.delete(f) } }, [])
   if (!toasts.length) return null
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-[300] flex flex-col items-center gap-2 px-4 sm:top-6 sm:items-end sm:px-6" data-testid="toasts">
+    <div className="pointer-events-none fixed inset-x-0 top-[84px] z-[300] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6" data-testid="toasts">
       {toasts.map((t) => (
         <div key={t.id} role={t.kind === 'err' ? 'alert' : 'status'} data-testid={t.kind === 'err' ? 'toast-err' : 'toast-ok'}
           className={`anim-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${t.kind === 'err' ? 'border-red-500/50 bg-red-950/90 text-red-100' : 'border-lime/50 bg-ink/95 text-lime'}`}>

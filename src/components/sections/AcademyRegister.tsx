@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { MessageCircle, Mail } from 'lucide-react'
 import { batchSlots, batches, programs } from '../../config/club'
 import { contact, hasValue } from '../../config/contact'
 import { mailto, registrationEmail } from '../../lib/mailText'
 import { formData, honeypot, saveLead } from '../../lib/leads'
+import { useSendStatus } from '../../lib/useSendStatus'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 import { DateField } from '../ui/DateField'
@@ -21,8 +22,7 @@ const MAX_DOB = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 5
 export function AcademyRegister() {
   const [params] = useSearchParams()
   const initialProgram = programs.find((p) => p.id === params.get('program'))?.name ?? ''
-  const [sent, setSent] = useState<'whatsapp' | 'email' | null>(null)
-  const [ref, setRef] = useState<string | null>(null)
+  const { status, begin, clear } = useSendStatus()
 
   const build = (form: HTMLFormElement) => {
     const d = new FormData(form)
@@ -56,9 +56,9 @@ export function AcademyRegister() {
     if (via === 'email' && hasValue(contact.email)) url = mailto(contact.email, registrationEmail((k) => String(new FormData(form).get(k) ?? '').trim()))
     // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
     const form0 = e.currentTarget
-    void saveLead('registration', { ...formData(form0), via }).then(setRef)
+    begin(via, saveLead('registration', { ...formData(form0), via }))
     if (url) window.open(url, '_blank', 'noopener')
-    setSent(via)
+    form0.reset() // start the next registration blank, so it can't be sent twice by accident
   }
 
   return (
@@ -82,7 +82,7 @@ export function AcademyRegister() {
         </div>
 
         <Reveal className="card p-6 sm:p-8">
-          <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" data-testid="register-form">
+          <form onSubmit={submit} onChange={() => { if (status && !status.saving) clear() }} className="grid gap-5 sm:grid-cols-2" data-testid="register-form">
             <input {...honeypot} />
             <p className="sm:col-span-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-lime">Player</p>
             <label className="label sm:col-span-2">Player's full name<input className="field" name="player" required maxLength={80} autoComplete="off" /></label>
@@ -131,11 +131,13 @@ export function AcademyRegister() {
               <button type="submit" value="whatsapp" className="btn-primary"><MessageCircle size={18} aria-hidden="true" /> Send on WhatsApp</button>
               <button type="submit" value="email" className="btn-ghost"><Mail size={18} aria-hidden="true" /> Send by email</button>
             </div>
-            {sent && (
-              <p role="status" className="sm:col-span-2 rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm text-white/90">
-                {ref ? `Registration received (ref ${ref}). Our coaches will call you to confirm the batch and trial. ` : ''}{sent === 'whatsapp' ? 'WhatsApp opened with your registration: press send there too for a faster reply.' : 'Your email app opened with the registration: press send there too.'}
-              </p>
-            )}
+            <div aria-live="polite" className="sm:col-span-2 empty:hidden">
+              {status && (
+                <p role="status" className="rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm text-white/90" data-testid="register-status">
+                  {status.saving ? 'Sending your registration…' : <>{status.ref ? `Registration received (ref ${status.ref}). Our coaches will call you to confirm the batch and trial. ` : ''}{status.via === 'whatsapp' ? 'WhatsApp opened with your registration: press send there too for a faster reply.' : 'Your email app opened with the registration: press send there too.'}</>}
+                </p>
+              )}
+            </div>
           </form>
         </Reveal>
       </div>

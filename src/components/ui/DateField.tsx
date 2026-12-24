@@ -66,13 +66,16 @@ export function DateField({ value, defaultValue = '', onChange, min, max, requir
     return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
   }, [min, max, view.y])
   const out = (s: string) => (!!min && s < min) || (!!max && s > max)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const canPrev = !min || `${view.m === 0 ? view.y - 1 : view.y}-${pad(view.m === 0 ? 12 : view.m)}-31` >= min
+  const canNext = !max || `${view.m === 11 ? view.y + 1 : view.y}-${pad(view.m === 11 ? 1 : view.m + 2)}-01` <= max
   const step = (d: number) => setView((v) => { const t = v.m + d; return { y: v.y + Math.floor(t / 12), m: ((t % 12) + 12) % 12 } })
 
   return (
     <>
       <button ref={btn} type="button" disabled={disabled} title={title} aria-label={rest['aria-label']} aria-haspopup="dialog" aria-expanded={open}
         className={`${className} flex items-center justify-between gap-2 text-left disabled:opacity-50`} onClick={() => (open ? setOpen(false) : openIt())}>
-        <span className={cur ? '' : 'text-white/30'}>{cur ? show(cur) : placeholder}</span>
+        <span className={cur ? '' : 'text-white/55'}>{cur ? show(cur) : placeholder}</span>
         <Calendar size={16} className="shrink-0 text-mist" aria-hidden="true" />
       </button>
       {/* carries the value into forms and lets `required` work */}
@@ -81,16 +84,16 @@ export function DateField({ value, defaultValue = '', onChange, min, max, requir
         <div ref={pop} role="dialog" aria-label="Choose a date" style={{ position: 'fixed', top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: 296 }}
           className="z-[100] rounded-2xl border border-white/15 bg-[#121816] p-4 text-white shadow-2xl shadow-black/60">
           <div className="mb-3 flex items-center gap-2">
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 hover:border-lime hover:text-lime" onClick={() => step(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
+            <button type="button" className="disabled:pointer-events-none disabled:opacity-35 grid h-8 w-8 place-items-center rounded-lg border border-white/10 hover:border-lime hover:text-lime" onClick={() => step(-1)} disabled={!canPrev} aria-label="Previous month"><ChevronLeft size={16} /></button>
             <div className="flex flex-1 items-center justify-center gap-1">
-              <select className="rounded-md bg-transparent px-1 py-1 font-display text-base font-bold uppercase tracking-wide hover:text-lime focus:outline-none" value={view.m} onChange={(e) => setView({ ...view, m: +e.target.value })} aria-label="Month">
+              <select className="mini-select rounded-md bg-transparent py-1 pl-1 font-display text-base font-bold uppercase tracking-wide hover:text-lime focus:outline-none" value={view.m} onChange={(e) => setView({ ...view, m: +e.target.value })} aria-label="Month">
                 {MONTHS.map((m, i) => <option key={m} value={i} className="bg-[#121816] text-base normal-case">{m}</option>)}
               </select>
-              <select className="rounded-md bg-transparent px-1 py-1 font-display text-base font-bold tracking-wide hover:text-lime focus:outline-none" value={view.y} onChange={(e) => setView({ ...view, y: +e.target.value })} aria-label="Year">
+              <select className="mini-select rounded-md bg-transparent py-1 pl-1 font-display text-base font-bold tracking-wide hover:text-lime focus:outline-none" value={view.y} onChange={(e) => setView({ ...view, y: +e.target.value })} aria-label="Year">
                 {years.map((y) => <option key={y} value={y} className="bg-[#121816] text-base">{y}</option>)}
               </select>
             </div>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 hover:border-lime hover:text-lime" onClick={() => step(1)} aria-label="Next month"><ChevronRight size={16} /></button>
+            <button type="button" className="disabled:pointer-events-none disabled:opacity-35 grid h-8 w-8 place-items-center rounded-lg border border-white/10 hover:border-lime hover:text-lime" onClick={() => step(1)} disabled={!canNext} aria-label="Next month"><ChevronRight size={16} /></button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center">
             {DAYS.map((d) => <span key={d} className="py-1 text-[11px] font-semibold uppercase tracking-wider text-mist">{d}</span>)}

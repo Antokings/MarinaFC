@@ -25,8 +25,8 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
     const n = items.length
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight') onChange((index! + 1) % n)
-      if (e.key === 'ArrowLeft') onChange((index! - 1 + n) % n)
+      if (e.key === 'ArrowRight' && index! < n - 1) onChange(index! + 1)
+      if (e.key === 'ArrowLeft' && index! > 0) onChange(index! - 1)
     }
     window.addEventListener('keydown', key)
     return () => {
@@ -52,10 +52,10 @@ export function Lightbox({ items, index, onClose, onChange }: Props) {
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close image" className="absolute right-4 top-4 grid h-12 w-12 place-items-center rounded-full border border-white/20 bg-ink text-white transition hover:border-lime hover:text-lime">
             <X />
           </button>
-          <button type="button" aria-label="Previous image" onClick={(e) => { e.stopPropagation(); onChange((index! - 1 + items.length) % items.length) }} className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-ink text-white transition hover:border-lime hover:text-lime sm:left-6">
+          <button type="button" aria-label="Previous image" disabled={index === 0} onClick={(e) => { e.stopPropagation(); onChange(index! - 1) }} className="disabled:pointer-events-none disabled:opacity-35 absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-ink text-white transition hover:border-lime hover:text-lime sm:left-6">
             <ChevronLeft />
           </button>
-          <button type="button" aria-label="Next image" onClick={(e) => { e.stopPropagation(); onChange((index! + 1) % items.length) }} className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-ink text-white transition hover:border-lime hover:text-lime sm:right-6">
+          <button type="button" aria-label="Next image" disabled={index === items.length - 1} onClick={(e) => { e.stopPropagation(); onChange(index! + 1) }} className="disabled:pointer-events-none disabled:opacity-35 absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-ink text-white transition hover:border-lime hover:text-lime sm:right-6">
             <ChevronRight />
           </button>
 

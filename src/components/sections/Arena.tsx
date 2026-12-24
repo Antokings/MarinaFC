@@ -15,7 +15,7 @@ export function Arena() {
 
       {/* A · FOOTBALL – stadium identity: full-bleed, immersive */}
       <div id="football-arena" className="relative mt-8 isolate overflow-hidden border-y border-white/10">
-        <img src={sectionImages.football} alt="Illustration of a floodlit football pitch" width={1200} height={800} loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <img src={sectionImages.football} alt="Illustration of a floodlit football pitch" width={1200} height={800} loading="lazy" className="absolute inset-0 -z-20 mx-auto h-full w-full max-w-[2400px] object-cover min-[2400px]:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/90 to-ink/40" />
         <div className="container-x grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr]">
           <Reveal>

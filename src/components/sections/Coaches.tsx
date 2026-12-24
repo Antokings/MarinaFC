@@ -55,7 +55,7 @@ export function Coaches({ full = false }: { full?: boolean }) {
                   <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-lime">{c.role}</p>
                   <h3 className="mt-1 display text-4xl">{c.name}</h3>
                   <p className="mt-2 text-sm text-white/80">{c.credentials[0]}</p>
-                  <p className={`overflow-hidden text-sm leading-relaxed text-white/80 transition-all duration-500 ${full ? 'mt-3 max-h-60' : 'mt-3 max-h-60 sm:mt-0 sm:max-h-0 sm:opacity-0 sm:group-hover:mt-3 sm:group-hover:max-h-60 sm:group-hover:opacity-100'}`}>
+                  <p className={`overflow-hidden text-sm leading-relaxed text-white/80 transition-all duration-500 mt-3 max-h-60`}>
                     {c.bio}
                     {full && <span className="mt-2 block text-mist"><span className="font-display font-bold uppercase tracking-[0.15em] text-lime">Specialization · </span>{c.specialty}</span>}
                   </p>

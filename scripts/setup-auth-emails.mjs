@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+/**
+ * Sets up the sign-up / password-reset emails Supabase sends, so they come from the club (via Resend SMTP) with the
+ * Marina FC look, and so the links point at the real website instead of an old (GitHub) address.
+ *
+ *   npm run setup:auth-emails            shows what would change (nothing is sent to Supabase)
+ *   npm run setup:auth-emails -- --apply  applies it to the Supabase project (Management API)
+ *
+ * Reads .env (process env wins):
+ *   SUPABASE_ACCESS_TOKEN  personal access token: supabase.com/dashboard/account/tokens
+ *   SUPABASE_PROJECT_REF   the xxxx in https://xxxx.supabase.co
+ *   SITE_URL               the public website, e.g. https://go-live.marinafootballclub.com   (no trailing slash)
+ *   RESEND_API_KEY         Resend API key (it is the SMTP password); the sending domain must be verified in Resend
+ *   MAIL_FROM_EMAIL        e.g. no-reply@marinafootballclub.com
+ *   MAIL_FROM_NAME         default "Marina FC"
+ *   EXTRA_REDIRECT_URLS    optional, comma separated (e.g. http://localhost:5173/**)
+ */
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const env = { ...Object.fromEntries((existsSync(resolve(root, '.env')) ? readFileSync(resolve(root, '.env'), 'utf8') : '').split(/\r?\n/)
+  .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, '')])), ...process.env }
+const apply = process.argv.includes('--apply')
+const need = ['SUPABASE_PROJECT_REF', 'SITE_URL', 'RESEND_API_KEY', 'MAIL_FROM_EMAIL']
+const missing = need.filter((k) => !env[k]).concat(apply && !env.SUPABASE_ACCESS_TOKEN ? ['SUPABASE_ACCESS_TOKEN'] : [])
+if (missing.length) { console.error(`Missing in .env: ${missing.join(', ')}`); process.exit(1) }
+const site = env.SITE_URL.replace(/\/+$/, '')
+if (!/^https:\/\/[^/]+$/.test(site) && !/^http:\/\/localhost/.test(site)) { console.error('SITE_URL must look like https://your-domain.com (no path, no trailing slash)'); process.exit(1) }
+if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(env.MAIL_FROM_EMAIL)) { console.error('MAIL_FROM_EMAIL is not a valid email address'); process.exit(1) }
+const tpl = (n) => readFileSync(resolve(root, 'supabase/auth-email-templates', n), 'utf8')
+const allow = [`${site}/**`, ...(env.EXTRA_REDIRECT_URLS ? env.EXTRA_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean) : [])]
+const body = {
+  site_url: site,
+  uri_allow_list: allow.join(','),
+  smtp_host: 'smtp.resend.com', smtp_port: '465', smtp_user: 'resend', smtp_pass: env.RESEND_API_KEY,
+  smtp_admin_email: env.MAIL_FROM_EMAIL, smtp_sender_name: env.MAIL_FROM_NAME || 'Marina FC',
+  mailer_subjects_recovery: 'Reset your Marina FC password',
+  mailer_templates_recovery_content: tpl('recovery.html'),
+  mailer_subjects_confirmation: 'Confirm your Marina FC account',
+  mailer_templates_confirmation_content: tpl('confirmation.html'),
+}
+const show = { ...body, smtp_pass: '••••••••', mailer_templates_recovery_content: `(${body.mailer_templates_recovery_content.length} chars of HTML)`, mailer_templates_confirmation_content: `(${body.mailer_templates_confirmation_content.length} chars of HTML)` }
+console.log(apply ? 'Applying to Supabase project ' + env.SUPABASE_PROJECT_REF : 'Dry run. Would set on project ' + env.SUPABASE_PROJECT_REF + ':')
+console.log(JSON.stringify(show, null, 2))
+if (!apply) { console.log('\nNothing was changed. Run again with --apply to make these changes.'); process.exit(0) }
+const r = await fetch(`https://api.supabase.com/v1/projects/${env.SUPABASE_PROJECT_REF}/config/auth`, {
+  method: 'PATCH', headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+})
+if (!r.ok) { console.error(`Supabase refused it (${r.status}): ${(await r.text()).slice(0, 400)}`); process.exit(1) }
+console.log('Done. Request a password reset on the site to see the new email.')

@@ -42,7 +42,7 @@ export function KickText({ text, as = 'h2', className = '', id, delay = 0, stagg
                   <motion.span
                     key={i}
                     custom={i}
-                    className={`inline-block will-change-transform ${letterClass}`}
+                    className={`inline-block ${letterClass}`}
                     variants={{
                       hidden: { opacity: 0, y: 80, x: -26, rotate: rot(i), scale: 0.5 },
                       show: (c: number) => ({

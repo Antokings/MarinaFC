@@ -7,7 +7,8 @@
     "preview": "vite preview",
     "art": "node scripts/generate-art.mjs",
     "check": "node scripts/check-dist.mjs",
-    "setup:env": "node scripts/setup-backend-env.mjs"
+    "setup:env": "node scripts/setup-backend-env.mjs",
+    "setup:auth-emails": "node scripts/setup-auth-emails.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",

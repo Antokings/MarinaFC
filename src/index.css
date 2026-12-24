@@ -57,6 +57,7 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
 @layer base {
   html {
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
     background: rgb(var(--c-ink));
     -webkit-text-size-adjust: 100%;
   }
@@ -119,7 +120,7 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
     @apply display text-[2.6rem] sm:text-6xl lg:text-7xl;
   }
   .btn {
-    @apply relative inline-flex items-center justify-center gap-2 px-7 py-4 font-display text-base font-bold uppercase tracking-[0.14em] transition duration-300 will-change-transform;
+    @apply relative inline-flex items-center justify-center gap-2 px-7 py-4 font-display text-base font-bold uppercase tracking-[0.14em] transition duration-300;
   }
   .btn-primary {
     @apply btn bg-lime text-ink hover:-translate-y-0.5 hover:bg-lime-soft hover:shadow-glow;
@@ -157,10 +158,10 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
     opacity: 1;
   }
   .field {
-    @apply mt-1.5 w-full rounded-xl border border-white/15 bg-ink/70 px-4 py-3 text-base text-white placeholder:text-white/30 transition focus:border-lime focus:outline-none focus:ring-2 focus:ring-lime/30 aria-[invalid=true]:border-red-400;
+    @apply mt-1.5 w-full rounded-xl border border-white/15 bg-ink/70 px-4 py-3 font-sans text-base font-normal normal-case leading-normal tracking-normal text-white placeholder:text-white/50 transition focus:border-lime focus:outline-none focus:ring-2 focus:ring-lime/30 aria-[invalid=true]:border-red-400;
   }
   .label {
-    @apply font-display text-sm font-semibold uppercase tracking-[0.16em] text-mist;
+    @apply font-display text-[0.95rem] font-semibold uppercase tracking-[0.16em] text-mist;
   }
   .err {
     @apply mt-1 block text-sm text-red-300;
@@ -235,3 +236,42 @@ input[type='month']::-webkit-calendar-picker-indicator { cursor: pointer; opacit
 /* popups: sized to their content; if a short window ever cuts them off they still scroll by wheel / touch, with no scrollbar drawn */
 .modal-scroll { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
 .modal-scroll::-webkit-scrollbar { display: none; }
+
+/* success alert: the tick pops in */
+@keyframes mfc-pop { 0% { transform: scale(0.4); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
+.sa-tick { animation: mfc-pop 0.5s var(--ease-out) 0.12s both; }
+
+/* dropdowns: our own arrow with breathing room from the right border (the native one sits tight against it) */
+select.field {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8b0ad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 1rem 1rem;
+  cursor: pointer;
+}
+select.field:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b7f23a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+select.field[multiple], select.field[size]:not([size='1']) { background-image: none; padding-right: 1rem; }
+
+/* open dropdown: the arrow points up (and returns to down when it closes). data-open is set by src/lib/selectArrow.ts;
+   :open covers browsers that expose the state natively. */
+select.field[data-open],
+select.field:open,
+select.mini-select[data-open] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b7f23a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E"); }
+
+/* the small month / year dropdowns inside the date picker get the same arrow */
+select.mini-select { -webkit-appearance: none; appearance: none; padding-right: 1.6rem; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a8b0ad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.4rem center; background-size: 0.9rem 0.9rem; }
+
+/* form text: crisp and readable. Fields sit inside uppercase, letter-spaced labels, so they must not inherit that styling;
+   the open dropdown list (drawn by the browser) gets the same font, a readable size and a dark background. */
+input.field, select.field, textarea.field { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+select.field { color-scheme: dark; }
+select.field option, select.field optgroup { font-family: Inter, system-ui, sans-serif; font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; line-height: 1.5; background-color: rgb(var(--c-graphite)); color: #fff; padding: 0.4rem 0.75rem; }
+select.field option:disabled { color: rgb(255 255 255 / 0.55); }
+.field::placeholder { opacity: 1; }
+
+/* large displays: keep text and photos sharp. Moving things are not promoted to their own GPU layer when still (that rasterises text
+   once and then scales the bitmap), and the very large photos stop short of stretching far past their real size. */
+.btn:hover { will-change: transform; }

@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
 import { Mail, MessageCircle } from 'lucide-react'
 import { contact, hasValue } from '../../config/contact'
 import { enquiryEmail, mailto } from '../../lib/mailText'
 import { formData, honeypot, saveLead } from '../../lib/leads'
+import { useSendStatus } from '../../lib/useSendStatus'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -10,8 +11,7 @@ const subjects = ['Academy programmes', 'Free trial session', 'Turf booking', 'T
 
 /** Online enquiry form. Saved for the team (admin → Enquiries) and sent to the club's WhatsApp or email. */
 export function Enquiry() {
-  const [sent, setSent] = useState<'whatsapp' | 'email' | null>(null)
-  const [ref, setRef] = useState<string | null>(null)
+  const { status, begin, clear } = useSendStatus()
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
@@ -23,9 +23,9 @@ export function Enquiry() {
     if (via === 'email' && hasValue(contact.email)) url = mailto(contact.email, enquiryEmail(v))
     // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
     const form0 = e.currentTarget
-    void saveLead('enquiry', { ...formData(form0), via }).then(setRef)
+    begin(via, saveLead('enquiry', { ...formData(form0), via }))
     if (url) window.open(url, '_blank', 'noopener')
-    setSent(via)
+    form0.reset() // the message is on its way: start the next one blank, so it can't be sent twice by accident
   }
   return (
     <section id="enquiry" className="section-pad" aria-labelledby="enquiry-title">
@@ -41,7 +41,7 @@ export function Enquiry() {
           )}
         </div>
         <Reveal className="card p-6 sm:p-8">
-          <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" data-testid="enquiry-form">
+          <form onSubmit={submit} onChange={() => { if (status && !status.saving) clear() }} className="grid gap-5 sm:grid-cols-2" data-testid="enquiry-form">
             <input {...honeypot} />
             <label className="label sm:col-span-2">Full name<input className="field" name="name" required maxLength={80} autoComplete="name" /></label>
             <label className="label">Phone number<input className="field" name="phone" type="tel" required inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" autoComplete="tel" /></label>
@@ -54,7 +54,13 @@ export function Enquiry() {
               <button type="submit" value="whatsapp" className="btn-primary"><MessageCircle size={18} aria-hidden="true" /> Send on WhatsApp</button>
               <button type="submit" value="email" className="btn-ghost"><Mail size={18} aria-hidden="true" /> Send by email</button>
             </div>
-            {sent && <p role="status" className="sm:col-span-2 rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm">{ref ? `Enquiry received (ref ${ref}). We'll get back to you soon. ` : ''}{sent === 'whatsapp' ? 'WhatsApp opened with your message: press send there too for a faster reply.' : 'Your email app opened with your message: press send there too.'}</p>}
+            <div aria-live="polite" className="sm:col-span-2 empty:hidden">
+              {status && (
+                <p role="status" className="rounded-xl border border-lime/40 bg-lime/10 p-4 text-sm" data-testid="enquiry-status">
+                  {status.saving ? 'Sending your enquiry…' : <>{status.ref ? `Enquiry received (ref ${status.ref}). We'll get back to you soon. ` : ''}{status.via === 'whatsapp' ? 'WhatsApp opened with your message: press send there too for a faster reply.' : 'Your email app opened with your message: press send there too.'}</>}
+                </p>
+              )}
+            </div>
           </form>
         </Reveal>
       </div>

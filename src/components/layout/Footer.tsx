@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Mail, MapPin, Phone } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { SocialIcons } from '../ui/SocialIcons'
 import { brand } from '../../config/brand'
@@ -52,9 +53,9 @@ export function Footer() {
         <div>
           <h2 className={h}>Contact</h2>
           <ul className="space-y-3 text-mist">
-            <li>{hasValue(contact.location) ? contact.location : <span className="text-white/40">Location to be announced</span>}</li>
-            <li>{hasValue(contact.phone) ? <a className={link} href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a> : <span className="text-white/40">Phone to be announced</span>}</li>
-            <li>{hasValue(contact.email) ? <a className={link} href={`mailto:${contact.email}`}>{contact.email}</a> : <span className="text-white/40">Email to be announced</span>}</li>
+            <li className="flex items-start gap-3"><MapPin size={18} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" /><span>{hasValue(contact.location) ? contact.location : <span className="text-white/40">Location to be announced</span>}</span></li>
+            <li className="flex items-start gap-3"><Phone size={18} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" /><span>{hasValue(contact.phone) ? <a className={link} href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a> : <span className="text-white/40">Phone to be announced</span>}</span></li>
+            <li className="flex items-start gap-3"><Mail size={18} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" /><span className="min-w-0 break-words">{hasValue(contact.email) ? <a className={link} href={`mailto:${contact.email}`}>{contact.email}</a> : <span className="text-white/40">Email to be announced</span>}</span></li>
           </ul>
         </div>
       </div>

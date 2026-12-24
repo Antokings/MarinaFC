@@ -4,9 +4,23 @@ import { MotionConfig } from 'framer-motion'
 import App from './App'
 import './index.css'
 import { setupPwa } from './lib/pwa'
+import { installEmailValidation } from './lib/emailValidation'
+import { installSelectArrow } from './lib/selectArrow'
 import { ErrorBoundary, reloadForNewVersion } from './components/ui/ErrorBoundary'
 
 setupPwa()
+
+// A password-reset (or other auth) link can land on the home page if the project's Site URL points there.
+// Forward it, token and all, to the account page before the app starts, so the "choose a new password" form opens.
+{
+  const h = window.location.hash
+  const here = window.location.pathname.replace(import.meta.env.BASE_URL, '/')
+  if ((h.includes('type=recovery') || /error_code=otp_expired/.test(h)) && !/^\/(account|parents)\/?$/.test(here)) {
+    window.history.replaceState(null, '', `${import.meta.env.BASE_URL}account/${h}`)
+  }
+}
+installEmailValidation()
+installSelectArrow()
 
 // The site was updated while this tab was open, so a page file it asks for no longer exists: load the new version once.
 window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault() })

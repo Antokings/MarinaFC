@@ -30,7 +30,7 @@ export function Hero() {
         height={1269}
         // @ts-expect-error fetchpriority is valid HTML but not yet in React's types
         fetchpriority="high"
-        className="absolute inset-x-0 top-0 -z-20 h-[46svh] w-full object-cover object-[50%_45%] sm:inset-0 sm:h-full sm:object-[60%_40%]"
+        className="absolute inset-x-0 top-0 -z-20 h-[46svh] w-full object-cover object-[50%_45%] sm:inset-0 sm:mx-auto sm:h-full sm:max-w-[2400px] sm:object-[60%_40%] min-[2400px]:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
       />
       <div className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-ink via-ink/75 to-ink/30 sm:block" />
       {/* phone: photo band at the top fading into the page */}

@@ -75,7 +75,7 @@ export function Gallery() {
                       {label(item.category)}<span className="text-white/40">/</span><span className="text-white/70">{item.date}</span>
                     </span>
                     <span className="mt-1 block font-display text-sm font-bold uppercase leading-tight tracking-wide min-[420px]:text-base sm:text-2xl">{item.caption}</span>
-                    <span className="mt-1 hidden max-h-0 overflow-hidden text-sm text-white/80 opacity-0 transition-all duration-500 group-hover:max-h-24 group-hover:opacity-100 sm:block">{item.text}</span>
+                    <span className="mt-1 hidden overflow-hidden text-sm text-white/80 sm:line-clamp-2 sm:block sm:group-hover:line-clamp-none sm:group-focus-visible:line-clamp-none">{item.text}</span>
                   </span>
                 </button>
               </motion.li>
