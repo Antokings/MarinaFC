@@ -184,6 +184,14 @@ function nextHalfHour() {
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
 
+const NB_PERIODS = [
+  { id: 'late', label: 'Late night', from: 0, to: 6 },
+  { id: 'morning', label: 'Morning', from: 6, to: 12 },
+  { id: 'afternoon', label: 'Afternoon', from: 12, to: 17 },
+  { id: 'evening', label: 'Evening', from: 17, to: 21 },
+  { id: 'night', label: 'Night', from: 21, to: 24 },
+]
+
 function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void; onCancel: () => void }) {
   const [f, setF] = useState({ source: 'walk-in' as BookingSource, externalRef: '', appAmount: '', sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: nextHalfHour(), slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
   const [day, setDay] = useState<Slot[] | null>(null)
@@ -196,8 +204,14 @@ function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: st
   }, [f.sport, f.size, f.date])
   const hm = (t: string) => t.slice(0, 5)
   const startIdx = day ? day.findIndex((x) => hm(x.slot_start) === f.start) : -1
-  const picked = new Set(day && startIdx >= 0 ? day.slice(startIdx, startIdx + f.slots).map((x) => hm(x.slot_start)) : [])
-  const clash = !!day && startIdx >= 0 && day.slice(startIdx, startIdx + f.slots).some((x) => x.state !== 'available')
+  const runFrom = (() => { const r: number[] = new Array(day?.length ?? 0).fill(0); if (day) for (let i = day.length - 1; i >= 0; i--) r[i] = day[i].state === 'available' ? 1 + (r[i + 1] ?? 0) : 0; return r })()
+  const fits = (i: number) => (runFrom[i] ?? 0) >= f.slots
+  const endOf = (i: number) => { const [h, m] = hm(day![i].slot_start).split(':').map(Number); const e = h * 60 + m + f.slots * 30; return `${String(Math.floor(e / 60) % 24).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}` }
+  const items = (day ?? []).map((x, i) => ({ x, i })).filter(({ x }) => x.state !== 'past')
+  const [period, setPeriod] = useState<string | null>(null)
+  const periods = NB_PERIODS.map((p) => { const its = items.filter(({ x }) => Number(x.slot_start.slice(0, 2)) >= p.from && Number(x.slot_start.slice(0, 2)) < p.to); return { ...p, items: its, free: its.filter(({ i }) => fits(i)).length } }).filter((p) => p.items.length)
+  const activePeriod = periods.find((p) => p.id === period) ?? periods.find((p) => p.id === 'evening' && p.free) ?? periods.find((p) => p.free) ?? periods[0]
+  const clash = startIdx >= 0 && !fits(startIdx)
   return (
     <Card title="New booking (walk-in or phone)" right={<button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={onCancel} data-testid="nb-close">Close</button>}>
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
@@ -210,26 +224,41 @@ function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: st
         ) : <span className="hidden lg:block" />}
         <label><span className="label">Date</span><DateField className="field" required value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
         <label><span className="label">Start time</span><input className="field" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
+        <label><span className="label">Duration</span><select className="field" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })}>{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select></label>
+        <label><span className="label">Players</span><input className="field" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} /></label>
         <div className="sm:col-span-2 lg:col-span-4" data-testid="nb-slots">
           <span className="label">Pick a start slot</span>
           {dayErr ? <p className="mt-2 text-sm text-red-300">{dayErr}</p> : !day ? <p className="mt-2 text-sm text-mist">Loading slots…</p> : (
-            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
-              {day.map((x) => {
-                const t = hm(x.slot_start), free = x.state === 'available', on = picked.has(t)
-                return (
-                  <button key={t} type="button" disabled={!free} aria-pressed={on} data-state={x.state} title={free ? 'Available' : x.label}
-                    onClick={() => setF({ ...f, start: t })}
-                    className={`rounded-lg border px-2 py-2 text-sm transition duration-200 ${on ? (clash ? 'border-red-400 bg-red-500/20 text-red-100' : 'border-lime bg-lime text-ink') : free ? 'border-white/20 hover:border-lime hover:text-lime' : 'cursor-not-allowed border-white/5 bg-white/5 text-white/30 line-through'}`}>
-                    {t12(t)}
+            <>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Time of day">
+                {periods.map((p) => (
+                  <button key={p.id} type="button" role="tab" aria-selected={activePeriod?.id === p.id} onClick={() => setPeriod(p.id)}
+                    className={`shrink-0 rounded-xl border px-3 py-2 text-left transition duration-200 ${activePeriod?.id === p.id ? 'border-lime/70 bg-lime/10' : 'border-white/10 hover:border-white/30'}`}>
+                    <span className={`block font-display text-sm font-bold uppercase tracking-wider ${activePeriod?.id === p.id ? 'text-lime' : ''}`}>{p.label}</span>
+                    <span className="block text-[11px] text-mist">{p.free ? `${p.free} start${p.free === 1 ? '' : 's'} free` : 'Full'}</span>
                   </button>
-                )
-              })}
-            </div>
+                ))}
+              </div>
+              {activePeriod ? (
+                <div key={activePeriod.id} className="anim-tab mt-3 flex snap-x gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]" role="group" aria-label={`${activePeriod.label} start times`}>
+                  {activePeriod.items.map(({ x, i }) => {
+                    const t = hm(x.slot_start), ok = fits(i), on = i === startIdx, inRange = startIdx >= 0 && i > startIdx && i < startIdx + f.slots
+                    const why = x.state === 'coaching' ? 'Coaching' : x.state === 'booked' ? 'Booked' : x.state === 'pending' ? 'On hold' : x.state === 'available' ? 'Too short' : (x.label || 'Closed')
+                    return (
+                      <button key={t} type="button" disabled={!ok} aria-pressed={on} data-state={x.state} data-testid={`nb-slot-${t}`}
+                        onClick={() => setF({ ...f, start: t })}
+                        className={`w-[112px] shrink-0 snap-start rounded-xl border px-3 py-2.5 text-left transition duration-200 ${on ? 'border-lime bg-lime text-ink shadow-[0_0_24px_-8px_rgba(183,242,58,0.8)]' : inRange ? 'border-lime/50 bg-lime/15 text-lime' : ok ? 'border-emerald-400/40 bg-emerald-500/[0.08] hover:-translate-y-0.5 hover:border-lime hover:bg-lime/10' : 'cursor-not-allowed border-white/5 bg-white/[0.02] text-white/30'}`}>
+                        <span className="block font-display text-lg font-bold leading-tight">{t12(t)}</span>
+                        <span className={`block text-[11px] ${on ? 'text-ink/75' : ok ? 'text-mist' : x.state === 'booked' ? 'text-red-300/70' : x.state === 'coaching' ? 'text-orange-300/70' : 'text-white/30'}`}>{ok ? `till ${t12(endOf(i))}` : why}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : <p className="mt-2 text-sm text-mist">No slots left on this day.</p>}
+            </>
           )}
-          <p className="mt-2 text-xs text-mist">{clash ? 'Part of this time is not free. Choose another start or a shorter duration.' : 'Tap the first slot. The Duration below sets how many slots are taken. Greyed slots are booked, blocked or past.'}</p>
+          <p className="mt-1 text-xs text-mist">Choose the Duration first, then tap a start time. Only times that fit the whole duration can be picked.</p>
         </div>
-        <label><span className="label">Duration</span><select className="field" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })}>{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select></label>
-        <label><span className="label">Players</span><input className="field" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} /></label>
         <label><span className="label">Customer name</span><input className="field" required placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
         <label><span className="label">Mobile</span><input className="field" required type="tel" inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" placeholder="98765 43210" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
         <label className="sm:col-span-2"><span className="label">Email (optional)</span><input className="field" type="email" placeholder="name@example.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
@@ -237,7 +266,7 @@ function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: st
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
           <label className="mr-auto flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} /> Payment received offline</label>
           <button type="button" className="btn-ghost !py-3" onClick={onCancel} data-testid="nb-cancel">Cancel</button>
-          <button className="btn-primary !py-3">Create booking</button>
+          <button className="btn-primary !py-3" disabled={clash || (!!day && startIdx < 0)} title={clash ? "That time is already taken" : undefined}>Create booking</button>
         </div>
       </form>
       <p className="mt-3 text-xs text-mist">The same rules apply as online: no overlaps, no coaching hours, no blocked or tournament times. Every booking also goes to Zoho CRM.</p>
