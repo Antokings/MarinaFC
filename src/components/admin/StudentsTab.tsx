@@ -4,6 +4,7 @@ import { addGuardian, classTime, deleteStudent, getBusiness, listGuardians, list
 
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
+import { DateField } from '../ui/DateField'
 
 const blank: Partial<Student> = { name: '', status: 'active', program_id: 'foundation', plan: 'weekday', joined_on: new Date().toISOString().slice(0, 10) }
 const age = (dob: string | null) => (dob ? Math.floor((Date.now() - Date.parse(dob)) / 3.15576e10) : null)
@@ -90,12 +91,11 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
     <Card title={f.id ? `Edit ${s.name}` : 'New student'} right={<button type="button" className="text-sm text-mist hover:text-lime" onClick={onClose}>Close</button>}>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="student-form">
         <label><span className="label">Child's name</span><input className="field" required value={f.name ?? ''} onChange={(e) => set('name', e.target.value)} /></label>
-        <label><span className="label">Date of birth{f.dob && ageOn(f.dob) !== null ? ` · ${ageOn(f.dob)} yrs` : ''}</span><input className="field" type="date" required max={MAX_DOB} min="1990-01-01" value={f.dob ?? ''}
-          onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* older browsers: the normal date box */ } }} onChange={(e) => set('dob', e.target.value)} data-testid="dob" /></label>
+        <label><span className="label">Date of birth{f.dob && ageOn(f.dob) !== null ? ` · ${ageOn(f.dob)} yrs` : ''}</span><DateField className="field" required max={MAX_DOB} min="1990-01-01" value={f.dob ?? ''} onChange={(v) => set('dob', v)} data-testid="dob" /></label>
         <label><span className="label">Gender</span><select className="field" value={f.gender ?? ''} onChange={(e) => set('gender', e.target.value)}><option value="">—</option><option>Boy</option><option>Girl</option></select></label>
         <label><span className="label">Age group / programme</span><select className="field" value={f.program_id ?? ''} onChange={(e) => set('program_id', e.target.value)}>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ages ? ` (${p.ages})` : ''}</option>)}</select></label>
         <label><span className="label">Batch</span><select className="field" value={f.plan ?? 'weekday'} onChange={(e) => set('plan', e.target.value)} data-testid="plan">{PLANS.map((p) => <option key={p.v} value={p.v}>{p.l} ({p.days}) · ₹{planFee(p.v, biz).toLocaleString('en-IN')}</option>)}</select></label>
-        <label><span className="label">Joined on</span><input className="field" type="date" required value={f.joined_on ?? ''} onChange={(e) => set('joined_on', e.target.value)} /></label>
+        <label><span className="label">Joined on</span><DateField className="field" required value={f.joined_on ?? ''} onChange={(v) => set('joined_on', v)} /></label>
         <label><span className="label">Status</span><select className="field" value={f.status ?? 'active'} onChange={(e) => set('status', e.target.value)}><option value="active">Active</option><option value="paused">Paused (no fee)</option><option value="left">Left</option></select></label>
         <label className="sm:col-span-2 lg:col-span-3"><span className="label">Notes (the parent can see these too)</span><textarea className="field" rows={2} value={f.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></label>
         <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">

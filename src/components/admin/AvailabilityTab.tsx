@@ -3,6 +3,7 @@ import { addBlock, addTournament, deleteBlock, deleteTournament, listBlocks, lis
 import type { Sport } from '../../lib/booking/types'
 import { istToday, t12 } from '../../lib/booking/format'
 import { Card, hhmm, Msg, SPORTS } from './ui'
+import { DateField } from '../ui/DateField'
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10)
 type View = 'day' | 'week' | 'month'
@@ -102,7 +103,7 @@ function BlockForm({ blocks, courts, onAdd, onDel }: { blocks: BlockRow[]; court
           {active.filter((c) => c.sport === 'football' && /5v5/.test(c.name)).map((c) => <option key={c.id} value={c.id}>{c.name} only</option>)}
         </select>
         <select className="field !mt-0" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <input className="field !mt-0" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label="Date" />
+        <DateField className="field !mt-0" required value={f.date} onChange={(v) => setF({ ...f, date: v })} aria-label="Date" />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-lime" checked={f.allDay} onChange={(e) => setF({ ...f, allDay: e.target.checked })} /> Whole day</label>
         {!f.allDay && <><input className="field !mt-0" type="time" step={1800} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} aria-label="From" /><input className="field !mt-0" type="time" step={1800} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} aria-label="To" /></>}
         <input className="field !mt-0 sm:col-span-2" placeholder="Reason (shown to customers as the label)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
@@ -125,8 +126,8 @@ function EventForm({ events, onAdd, onDel }: { events: TournamentRow[]; onAdd: (
     <Card title="Tournament / special event days">
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onAdd({ ...f, sport: f.sport || null }) }}>
         <input className="field !mt-0 sm:col-span-2" required placeholder="Title, e.g. Marina Cup" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-        <input className="field !mt-0" type="date" required value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value, ends_on: e.target.value > f.ends_on ? e.target.value : f.ends_on })} aria-label="Starts on" />
-        <input className="field !mt-0" type="date" required min={f.starts_on} value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} aria-label="Ends on" />
+        <DateField className="field !mt-0" required value={f.starts_on} onChange={(v) => setF({ ...f, starts_on: v, ends_on: v > f.ends_on ? v : f.ends_on })} aria-label="Starts on" />
+        <DateField className="field !mt-0" required min={f.starts_on} value={f.ends_on} onChange={(v) => setF({ ...f, ends_on: v })} aria-label="Ends on" />
         <select className="field !mt-0" value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value as '' | Sport })} aria-label="Sport"><option value="">All sports</option>{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
         <input className="field !mt-0" placeholder="Notes (internal)" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
         <button className="btn-primary sm:col-span-2 !py-3">Mark as tournament day</button>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ImagePlus, Pin, Plus } from 'lucide-react'
 import { deleteAnnouncement, listAnnouncements, saveAnnouncement, uploadNewsImage, type Announcement } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
+import { DateField } from '../ui/DateField'
 
 const KINDS = [['tournament', 'Tournament'], ['corporate', 'Corporate booking offer'], ['offer', 'Offer / discount'], ['event', 'Event / camp'], ['news', 'News']] as const
 const AUD = [['both', 'Website + parent portal'], ['website', 'Website only'], ['parents', 'Parent portal only']] as const
@@ -35,8 +36,8 @@ export function NewsTab() {
               <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
                 <label><span className="label">Type</span><select className="field" value={edit.kind} onChange={(e) => set('kind', e.target.value)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
                 <label><span className="label">Show on</span><select className="field" value={edit.audience} onChange={(e) => set('audience', e.target.value)}>{AUD.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-                <label><span className="label">Show from</span><input className="field" type="date" value={edit.starts_on ?? ''} onChange={(e) => set('starts_on', e.target.value)} /></label>
-                <label><span className="label">Hide after</span><input className="field" type="date" value={edit.ends_on ?? ''} onChange={(e) => set('ends_on', e.target.value)} /></label>
+                <label><span className="label">Show from</span><DateField className="field" value={edit.starts_on ?? ''} onChange={(v) => set('starts_on', v)} /></label>
+                <label><span className="label">Hide after</span><DateField className="field" value={edit.ends_on ?? ''} onChange={(v) => set('ends_on', v)} /></label>
               </div>
               <label className="block"><span className="label">Button link (optional: form, WhatsApp, booking page)</span><input className="field" type="url" value={edit.link_url ?? ''} onChange={(e) => set('link_url', e.target.value)} placeholder="https://" /></label>
               <div className="flex flex-wrap gap-5 text-sm">

@@ -7,6 +7,7 @@ import { mailto, registrationEmail } from '../../lib/mailText'
 import { formData, honeypot, saveLead } from '../../lib/leads'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
+import { DateField } from '../ui/DateField'
 
 const experience = ['Beginner (new to football)', 'Some experience (school / casual)', 'Played in a club or academy', 'Competitive / tournament player']
 const heardFrom = ['Friend or family', 'Instagram', 'Facebook', 'YouTube', 'Google', 'TurfTown', 'Walked past the ground', 'Other']
@@ -85,7 +86,7 @@ export function AcademyRegister() {
             <input {...honeypot} />
             <p className="sm:col-span-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-lime">Player</p>
             <label className="label sm:col-span-2">Player's full name<input className="field" name="player" required maxLength={80} autoComplete="off" /></label>
-            <label className="label">Date of birth<input className="field" name="dob" type="date" required max={MAX_DOB} title="The player must be at least 5 years old." /></label>
+            <label className="label">Date of birth<DateField className="field" name="dob" required max={MAX_DOB} title="The player must be at least 5 years old." /></label>
             <label className="label">Gender
               <select className="field" name="gender" required defaultValue=""><option value="" disabled>Select</option><option>Boy</option><option>Girl</option><option>Prefer not to say</option></select>
             </label>

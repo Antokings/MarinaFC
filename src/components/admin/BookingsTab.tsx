@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Plus, RefreshCw } from 'lucide-react'
 import { RefundPanel } from './RefundPanel'
+import { Collapse } from '../ui/Collapse'
 import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, rescheduleBooking, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
 import type { Game, Sport, TurfSize } from '../../lib/booking/types'
 import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
 import { Card, GAMES, hhmm, Msg, Pill } from './ui'
+import { DateField } from '../ui/DateField'
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10)
 
@@ -64,7 +66,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
   return (
     <div className="space-y-5">
       {msg && <Msg kind={msg.k} toast={msg}>{msg.t}</Msg>}
-      {adding && <NewBooking onCancel={() => setAdding(false)} onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setAdding(false); await load(); onChange() } }} />}
+      <Collapse show={adding}><NewBooking onCancel={() => setAdding(false)} onDone={async (m) => { setMsg(m); if (m.k === 'ok') { setAdding(false); await load(); onChange() } }} /></Collapse>
       <Card title="Bookings" right={
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => setAdding((a) => !a)}><Plus size={16} /> New booking</button>
@@ -75,8 +77,8 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
           <input className="field !mt-0 lg:col-span-2" placeholder="Search name, mobile or booking ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" data-testid="search" />
           <select className="field !mt-0" value={sport} onChange={(e) => setSport(e.target.value)} aria-label="Sport"><option value="">All sports</option>{GAMES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select>
           <select className="field !mt-0" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option>{['pending', 'confirmed', 'cancelled', 'expired'].map((s) => <option key={s}>{s}</option>)}</select>
-          <input className="field !mt-0" type="date" value={from} disabled={all} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
-          <input className="field !mt-0" type="date" value={to} disabled={all} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+          <DateField className="field !mt-0" value={from} disabled={all} onChange={(v) => setFrom(v)} aria-label="From date" />
+          <DateField className="field !mt-0" value={to} disabled={all} onChange={(v) => setTo(v)} aria-label="To date" />
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm text-mist"><input type="checkbox" className="accent-lime" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show all dates</label>
 
@@ -106,7 +108,7 @@ export function BookingsTab({ onChange }: { onChange: () => void }) {
         <p className="mt-3 text-xs text-mist">{view.length} shown{rows.length >= 2000 ? ' (limit 2000; narrow the dates)' : ''}</p>
       </Card>
 
-      {sel && <div id="booking-detail" className="scroll-mt-24"><Detail r={sel} c={cust.get(sel.customer_id)} court={courts.get(sel.court_id)} act={act} close={() => setSel(null)} /></div>}
+      <Collapse show={!!sel}>{sel && <div id="booking-detail" className="scroll-mt-24"><Detail r={sel} c={cust.get(sel.customer_id)} court={courts.get(sel.court_id)} act={act} close={() => setSel(null)} /></div>}</Collapse>
     </div>
   )
 }
@@ -151,7 +153,7 @@ function Detail({ r, c, court, act, close }: { r: BookingRow; c?: CustomerRow; c
             <div>
               <p className="label mb-2">Reschedule (same duration)</p>
               <div className="flex flex-wrap gap-2">
-                <input className="field !mt-0 !w-auto" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="New date" />
+                <DateField className="field !mt-0 !w-auto" value={date} onChange={(v) => setDate(v)} aria-label="New date" />
                 <input className="field !mt-0 !w-auto" type="time" step={1800} value={start} onChange={(e) => setStart(e.target.value)} aria-label="New start time" />
                 <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => act(() => rescheduleBooking(r.id, date, start), 'Booking rescheduled.')}>Move</button>
               </div>
@@ -193,7 +195,7 @@ function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: st
         {f.sport === 'football' ? (
           <label><span className="label">Turf size</span><select className="field" value={f.size} onChange={(e) => setF({ ...f, size: e.target.value as TurfSize })}><option value="7v7">Full turf (7v7)</option><option value="5v5">Half turf (5v5)</option></select></label>
         ) : <span className="hidden lg:block" />}
-        <label><span className="label">Date</span><input className="field" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+        <label><span className="label">Date</span><DateField className="field" required value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
         <label><span className="label">Start time</span><input className="field" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
         <label><span className="label">Duration</span><select className="field" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })}>{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select></label>
         <label><span className="label">Players</span><input className="field" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} /></label>

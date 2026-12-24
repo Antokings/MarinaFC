@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { backend } from '../../config/backend'
 import { channelMarkDone, channelSave, channelSetManual, channelStatus, channelSyncNow, channelTodo, type ChannelStatus, type ChannelTodo } from '../../lib/channels'
 import { Card } from './ui'
+import { Collapse } from '../ui/Collapse'
 
 type M = (m: { k: 'ok' | 'err'; t: string }) => void
 const when = (ts: string | null) => (ts ? new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'never')
@@ -11,6 +12,7 @@ const INGEST = `${backend.supabaseUrl}/rest/v1/rpc/channel_ingest`
 /** Admin → Settings → Other apps: keep Playo, District, TurfTown (through Kredam or similar) in step with this site. */
 export function ChannelCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
   const [s, setS] = useState<ChannelStatus | null>(null)
+  const [help, setHelp] = useState(false)
   const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState('')
   const [todo, setTodo] = useState<ChannelTodo[]>([])
@@ -95,8 +97,9 @@ export function ChannelCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
             </div>
           </form>
         ) : <button type="button" className="btn-ghost mt-4 !py-2.5" disabled={!!busy} onClick={() => run('sync', channelSyncNow, (r) => `Done. ${r.pending} waiting, ${r.failed} failed.`)}>Send now / retry failed</button>}
-        <details className="mt-4 text-xs text-mist">
-          <summary className="cursor-pointer text-white/80">How the other apps tell us about a booking</summary>
+        <div className="mt-4 text-xs text-mist">
+          <button type="button" className="text-white/80 hover:text-lime" aria-expanded={help} onClick={() => setHelp((h) => !h)}>{help ? "▾" : "▸"} How the other apps tell us about a booking</button>
+          <Collapse show={help}><div className="pb-1">
           <p className="mt-2">POST to <code className="break-all">{INGEST}</code> with the header <code>apikey</code> (the site's public key) and this JSON body:</p>
           <pre className="mt-2 overflow-x-auto rounded-lg bg-black/30 p-3">{`{ "p_secret": "<the shared secret>",
   "p_event": { "action": "taken", "source": "playo",
@@ -104,7 +107,8 @@ export function ChannelCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
     "court": "football-half-a",
     "start": "2026-12-29T18:00:00+05:30", "end": "2026-12-29T19:00:00+05:30" } }`}</pre>
           <p className="mt-2">Use <code>"action": "released"</code> (same source and external_ref) when it is cancelled. Courts: <code>football-turf</code> (full 7v7), <code>football-half-a</code>, <code>football-half-b</code>, <code>pickleball-court-1</code>; leave it out to block every court of the sport. Outgoing messages carry <code>X-MFC-Signature</code> = HMAC-SHA256 of the body with the shared secret.</p>
-        </details>
+        </div></Collapse>
+        </div>
       </div>
     </Card>
   )

@@ -198,3 +198,32 @@ input[type='month']::-webkit-calendar-picker-indicator { cursor: pointer; opacit
    Added to the app screens (admin, parents, account); grid children may shrink below their content width. */
 .text-safe { overflow-wrap: anywhere; }
 .text-safe .grid > *, .text-safe .flex > * { min-width: 0; }
+
+/* ---- smooth open / close motion (dialogs, drawers, panels, tabs, toasts) ----
+   Enter plays when the element mounts; exit plays while [data-closing] is set (see useClosing). */
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3); }
+@keyframes mfc-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes mfc-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes mfc-sheet-in { from { opacity: 0; transform: translateY(32px) scale(0.98) } to { opacity: 1; transform: none } }
+@keyframes mfc-sheet-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(32px) scale(0.98) } }
+@keyframes mfc-drawer-in { from { transform: translateX(100%) } to { transform: none } }
+@keyframes mfc-drawer-out { from { transform: none } to { transform: translateX(100%) } }
+@keyframes mfc-toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96) } to { opacity: 1; transform: none } }
+@keyframes mfc-up-in { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+@keyframes mfc-tab-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+.anim-backdrop { animation: mfc-fade-in 0.28s var(--ease-out) both; }
+.anim-backdrop[data-closing] { animation: mfc-fade-out 0.24s var(--ease-in) both; }
+.anim-sheet { animation: mfc-sheet-in 0.38s var(--ease-out) both; }
+.anim-sheet[data-closing] { animation: mfc-sheet-out 0.24s var(--ease-in) both; }
+.anim-drawer { animation: mfc-drawer-in 0.36s var(--ease-out) both; }
+.anim-drawer[data-closing] { animation: mfc-drawer-out 0.26s var(--ease-in) both; }
+.anim-toast { animation: mfc-toast-in 0.34s var(--ease-out) both; }
+.anim-up { animation: mfc-up-in 0.4s var(--ease-out) both; }
+.anim-tab { animation: mfc-tab-in 0.32s var(--ease-out) both; }
+
+/* inline panels (add form, booking detail, help text) grow and shrink instead of popping */
+.mfc-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.38s var(--ease-out), opacity 0.3s ease; }
+.mfc-collapse[data-open='true'] { grid-template-rows: 1fr; opacity: 1; }
+.mfc-collapse > .collapse-inner { min-height: 0; overflow: hidden; }
+.mfc-collapse[data-open='true'] > .collapse-inner { overflow: visible; transition: overflow 0s 0.38s; }

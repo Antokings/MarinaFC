@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { deleteMedia, fileUrl, fileUrls, listMedia, listMediaTags, listPrograms, listStudents, setMediaTags, uploadMedia, type Media, type MediaTag, type Program, type Student } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
+import { DateField } from '../ui/DateField'
 
 const quarter = () => { const d = new Date(); const q = Math.floor(d.getMonth() / 3); const m = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'][q]; return `${m} ${d.getFullYear()}` }
 
@@ -60,7 +61,7 @@ export function MediaTab({ kind }: { kind: 'photo' | 'document' }) {
                 accept={isPhoto ? 'image/*' : '.pdf,.doc,.docx,.xls,.xlsx,image/*'} onChange={(e) => setFiles([...(e.target.files ?? [])])} /></label>
             <label className="block"><span className="label">Title {isPhoto && files.length > 1 ? '(optional, file names used otherwise)' : ''}</span><input className="field" required={!isPhoto} placeholder={isPhoto ? 'e.g. Saturday match vs Chennai Stars' : 'e.g. Progress report'} value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} /></label>
             <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
-              {isPhoto ? <label><span className="label">Taken on</span><input className="field" type="date" value={meta.taken_on} onChange={(e) => setMeta({ ...meta, taken_on: e.target.value })} /></label>
+              {isPhoto ? <label><span className="label">Taken on</span><DateField className="field" value={meta.taken_on} onChange={(v) => setMeta({ ...meta, taken_on: v })} /></label>
                 : <label><span className="label">Period</span><input className="field" value={meta.period} onChange={(e) => setMeta({ ...meta, period: e.target.value })} /></label>}
               <label><span className="label">Note (optional)</span><input className="field" value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} /></label>
             </div>

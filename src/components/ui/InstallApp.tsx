@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, PlusSquare, Share, Smartphone, X } from 'lucide-react'
 import { useInstall } from '../../lib/pwa'
+import { useClosing } from './useClosing'
 
 /** Steps for iPhone / iPad, where apps are added from Safari's Share menu. */
-function IosSheet({ onClose }: { onClose: () => void }) {
+function IosSheet({ onClose: closeNow }: { onClose: () => void }) {
+  const { closing, close: onClose } = useClosing(closeNow)
   return createPortal(
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="ios-install-title" onClick={onClose}>
-      <div className="keep-dark w-full max-w-md rounded-2xl border border-white/10 bg-graphite p-6 text-white" onClick={(e) => e.stopPropagation()}>
+    <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="ios-install-title" onClick={onClose}>
+      <div data-closing={closing} className="anim-sheet keep-dark w-full max-w-md rounded-2xl border border-white/10 bg-graphite p-6 text-white" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <h2 id="ios-install-title" className="font-display text-2xl font-bold uppercase">Add Marina FC to your Home Screen</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/15 hover:border-lime"><X size={18} /></button>
@@ -58,7 +60,7 @@ export function InstallBanner() {
   if (hidden || (!canPrompt && !iosSteps)) return null
   return (
     <>
-      <div className="keep-dark fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-2xl border border-lime/30 bg-graphite/95 p-3 text-white shadow-2xl backdrop-blur md:hidden" role="region" aria-label="Install the Marina FC app" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} data-testid="install-banner">
+      <div className="anim-up keep-dark fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-2xl border border-lime/30 bg-graphite/95 p-3 text-white shadow-2xl backdrop-blur md:hidden" role="region" aria-label="Install the Marina FC app" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} data-testid="install-banner">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lime/15 text-lime"><Smartphone size={22} aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-bold uppercase leading-tight">Get the Marina FC app</p>

@@ -5,6 +5,7 @@ import { listInvoices, listStudents, type FeeInvoice, type Student } from '../..
 import { addDays, gameName, rupees, istToday } from '../../lib/booking/format'
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
+import { DateField } from '../ui/DateField'
 
 /** Money in: turf/court bookings (what was actually paid) + academy fees (paid invoices), per day or month. */
 export function ReportsTab() {
@@ -45,9 +46,9 @@ export function ReportsTab() {
   return (
     <div className="space-y-5">
       <Card title="Money in" right={<div className="flex flex-wrap items-center gap-2">
-        <input className="field !w-auto !py-2" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
+        <DateField className="field !w-auto !py-2" value={from} onChange={(v) => setFrom(v)} aria-label="From" />
         <span className="text-mist">to</span>
-        <input className="field !w-auto !py-2" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
+        <DateField className="field !w-auto !py-2" value={to} onChange={(v) => setTo(v)} aria-label="To" />
         {[['This month', today.slice(0, 8) + '01', today], ['Last 7 days', addDays(today, -6), today], ['This year', today.slice(0, 5) + '01-01', today]].map(([l, a, b]) => <button key={l} type="button" className="rounded-full border border-white/15 px-3 py-1.5 text-xs hover:border-lime" onClick={() => { setFrom(a); setTo(b) }}>{l}</button>)}
         <select className="field !w-auto !py-2" value={by} onChange={(e) => setBy(e.target.value as 'day' | 'month')}><option value="day">By day</option><option value="month">By month</option></select>
         <button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={() => downloadCsv(`marina-report-${from}-${to}.csv`, [[by === 'day' ? 'Date' : 'Month', 'Games', 'Football', 'Cricket', 'Pickleball', 'Academy fees', 'Total'], ...rows.map((r) => [r.k, r.games, r.football, r.cricket, r.pickleball, r.fees, r.total]), ['Total', tot.games, tot.football, tot.cricket, tot.pickleball, tot.fees, tot.total]])}><Download size={16} /> CSV</button>

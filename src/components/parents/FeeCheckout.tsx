@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Toasted } from '../ui/Toast'
+import { useClosing } from '../ui/useClosing'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Building2, CheckCircle2, CreditCard, FileText, Loader2, Smartphone, X } from 'lucide-react'
@@ -21,7 +22,8 @@ const digits = (s: string) => s.replace(/\D/g, '')
 const luhn = (n: string) => { let s = 0; for (let i = 0; i < n.length; i++) { let d = Number(n[n.length - 1 - i]); if (i % 2) { d *= 2; if (d > 9) d -= 9 } s += d } return n.length >= 12 && s % 10 === 0 }
 const expiryOk = (v: string) => { const m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(v); if (!m) return false; const mm = +m[1], yy = 2000 + +m[2], n = new Date(); return mm >= 1 && mm <= 12 && (yy > n.getFullYear() || (yy === n.getFullYear() && mm >= n.getMonth() + 1)) }
 
-export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: { invoice: FeeInvoice; childName: string; onClose: () => void; onPaid: (f: FeeInvoice) => void; onReceipt: (f: FeeInvoice) => void }) {
+export function FeeCheckout({ invoice, childName, onClose: closeNow, onPaid, onReceipt }: { invoice: FeeInvoice; childName: string; onClose: () => void; onPaid: (f: FeeInvoice) => void; onReceipt: (f: FeeInvoice) => void }) {
+  const { closing, close: onClose } = useClosing(closeNow)
   const [method, setMethod] = useState<FeeMethod>('upi')
   const [app, setApp] = useState<string | null>(null)
   const [vpa, setVpa] = useState('')
@@ -49,8 +51,8 @@ export function FeeCheckout({ invoice, childName, onClose, onPaid, onReceipt }: 
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Pay fee" data-testid="fee-checkout">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-5 sm:rounded-3xl sm:p-7">
+    <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Pay fee" data-testid="fee-checkout">
+      <div data-closing={closing} className="anim-sheet max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-5 sm:rounded-3xl sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-lime">{childName}</p><h2 className="font-display text-2xl font-bold uppercase">{stage === 'done' ? 'Payment received' : `Pay ${rupees(Number(invoice.total))}`}</h2><p className="text-sm text-mist">{invoice.description}</p></div>
           {stage !== 'processing' && <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/15"><X size={18} /></button>}

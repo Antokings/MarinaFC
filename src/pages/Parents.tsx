@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Toasted } from '../components/ui/Toast'
+import { useClosing } from '../components/ui/useClosing'
 import { NewPasswordForm } from '../components/account/Password'
 import { Link } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, X } from 'lucide-react'
@@ -148,6 +149,7 @@ function Portal({ email }: { email: string }) {
               </div>
             )}
 
+            <div key={tab} className="anim-tab">
             {tab === 'home' && (
               <div className="space-y-6" data-testid="p-home">
                 {reminders.length > 0 && (
@@ -235,6 +237,7 @@ function Portal({ email }: { email: string }) {
                 <p className="mt-4 text-xs text-mist">Paid at the office by cash or UPI? It shows here as paid once the office records it.</p>
               </section>
             )}
+            </div>
           </>
         )}
       </main>
@@ -270,8 +273,9 @@ function PhotoGrid({ items, urls, nameOf }: { items: Media[]; urls: Record<strin
   )
 }
 
-function Viewer({ items, i, urls, nameOf, onChange, onClose }: { items: Media[]; i: number; urls: Record<string, string>; nameOf: (m: Media) => string; onChange: (i: number) => void; onClose: () => void }) {
+function Viewer({ items, i, urls, nameOf, onChange, onClose: closeNow }: { items: Media[]; i: number; urls: Record<string, string>; nameOf: (m: Media) => string; onChange: (i: number) => void; onClose: () => void }) {
   const m = items[i]
+  const { closing, close: onClose } = useClosing(closeNow)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') onChange((i + 1) % items.length); if (e.key === 'ArrowLeft') onChange((i - 1 + items.length) % items.length) }
@@ -279,7 +283,7 @@ function Viewer({ items, i, urls, nameOf, onChange, onClose }: { items: Media[];
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = '' }
   }, [i, items.length, onChange, onClose])
   return (
-    <div className="fixed inset-0 z-[90] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={m.title} data-testid="photo-viewer">
+    <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[90] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={m.title} data-testid="photo-viewer">
       <div className="flex items-center justify-between gap-3 p-3">
         <div className="min-w-0 px-2"><p className="truncate font-semibold">{m.title}</p><p className="truncate text-xs text-mist">{nameOf(m)}{m.taken_on ? ` · ${m.taken_on}` : ''}</p></div>
         <div className="flex gap-2">

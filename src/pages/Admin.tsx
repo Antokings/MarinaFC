@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react'
+import { useClosing } from '../components/ui/useClosing'
 import { BarChart3, Inbox, CalendarCheck2, CalendarX2, Camera, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Tags, UserRound, Users, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { currentAdmin, signIn, signOut } from '../lib/booking/admin'
@@ -46,6 +47,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => s.id === window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'today'))
   const [key, setKey] = useState(0)
   const [menu, setMenu] = useState(false)
+  const { closing, close: closeMenu } = useClosing(() => setMenu(false))
   const bump = useCallback(() => setKey((k) => k + 1), [])
 
   useAppManifest('admin')   // installing from here gives the separate "MFC Admin" app
@@ -58,7 +60,7 @@ export default function AdminPage() {
   useEffect(() => { if (me) { void academyTick(); void reconcilePayments() } }, [me])
   const [newLeads, setNewLeads] = useState(0)
   useEffect(() => { if (me) countNewLeads().then(setNewLeads).catch(() => {}) }, [me, key, tab])
-  const go = (id: string) => { setTab(id); setMenu(false); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
+  const go = (id: string) => { setTab(id); if (menu) closeMenu(); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
 
   if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>
   if (!me) return <Login onIn={setMe} />
@@ -103,9 +105,9 @@ export default function AdminPage() {
       </header>
       {menu && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setMenu(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col overflow-y-auto bg-[#0b0e0d] p-4">
-            <div className="mb-6 flex items-center justify-between"><p className="text-xs text-mist">{me.email}</p><button type="button" onClick={() => setMenu(false)} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/15"><X size={18} /></button></div>
+          <div data-closing={closing} className="anim-backdrop absolute inset-0 bg-black/70" onClick={closeMenu} />
+          <div data-closing={closing} className="anim-drawer absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col overflow-y-auto bg-[#0b0e0d] p-4">
+            <div className="mb-6 flex items-center justify-between"><p className="text-xs text-mist">{me.email}</p><button type="button" onClick={closeMenu} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/15"><X size={18} /></button></div>
             <Nav />
             <InstallAppCard className="mt-6 !p-4" title="Install the MFC Admin app" text="Its own icon on your phone, opens straight here." />
             <button type="button" className="mt-6 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/75 hover:bg-white/5" onClick={async () => { await signOut(); setMe(null) }}><LogOut size={16} /> Sign out</button>
@@ -115,7 +117,7 @@ export default function AdminPage() {
 
       <main id="main" className="text-safe min-w-0 px-4 py-6 sm:px-8 lg:py-10">
         <h1 className="mb-6 hidden font-display text-4xl font-bold uppercase lg:block">{cur.label}</h1>
-        <cur.C me={me} bump={bump} refreshKey={key} />
+        <div key={cur.id} className="anim-tab"><cur.C me={me} bump={bump} refreshKey={key} /></div>
       </main>
     </div>
   )

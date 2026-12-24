@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Toasted } from '../ui/Toast'
+import { useClosing } from '../ui/useClosing'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, ArrowRight, CalendarClock, Loader2, X } from 'lucide-react'
 import { rescheduleMyBooking, rescheduleQuote, type RescheduleQuote } from '../../lib/booking/account'
@@ -12,7 +13,8 @@ const hhmm = (s: string) => s.slice(0, 5)
 const nowIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 16) // "YYYY-MM-DDTHH:MM" in IST
 
 /** Customer moves their own paid booking. The 2nd move is the final one and needs an explicit OK. */
-export function RescheduleDialog({ booking: b, onDone, onClose }: { booking: Booking; onDone: (nb: Booking) => void; onClose: () => void }) {
+export function RescheduleDialog({ booking: b, onDone, onClose: closeNow }: { booking: Booking; onDone: (nb: Booking) => void; onClose: () => void }) {
+  const { closing, close: onClose } = useClosing(closeNow)
   const today = istToday()
   const latest = b.reschedule_latest_date ?? addDays(b.date, 4)
   const days = useMemo(() => {
@@ -72,8 +74,8 @@ export function RescheduleDialog({ booking: b, onDone, onClose }: { booking: Boo
   const diff = quote ? Number(quote.difference) : 0
   // Rendered on <body> so the page footer (and any animated parent) can never cover it
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="rs-title" data-testid="reschedule-dialog">
-      <div className="max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-8">
+    <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="rs-title" data-testid="reschedule-dialog">
+      <div data-closing={closing} className="anim-sheet max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-graphite p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="eyebrow !mb-2">Reschedule · {b.ref}</p>

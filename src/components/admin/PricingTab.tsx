@@ -4,6 +4,7 @@ import { deleteOffer, deletePriceRule, deletePricing, listOffers, listPriceRules
 import type { Sport, TurfSize } from '../../lib/booking/types'
 import { inr, t12 } from '../../lib/booking/format'
 import { Card, Msg, SPORTS } from './ui'
+import { DateField } from '../ui/DateField'
 
 const GROUPS: { sport: Sport; size: TurfSize | null; title: string }[] = [
   { sport: 'football', size: '7v7', title: 'Full turf · 7v7 (football / cricket)' },
@@ -124,8 +125,8 @@ function OfferEdit({ o, owner, onSave, onDelete }: { o: OfferRow; owner: boolean
       onSubmit={(e) => { e.preventDefault(); onSave({ label: f.label.trim(), percent_off: Number(f.percent_off), starts_on: f.starts_on, ends_on: f.ends_on, sport: (f.sport || null) as Sport | null, is_active: f.is_active }) }}>
       <label className="block min-[440px]:col-span-2 lg:col-span-1"><span className="label">Name</span><input className="field" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></label>
       <label className="block"><span className="label">% off</span><input className="field" type="number" min={1} max={100} required value={f.percent_off} onChange={(e) => setF({ ...f, percent_off: e.target.value })} /></label>
-      <label className="block"><span className="label">From</span><input className="field" type="date" required value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} /></label>
-      <label className="block"><span className="label">Until</span><input className="field" type="date" required value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} /></label>
+      <label className="block"><span className="label">From</span><DateField className="field" required value={f.starts_on} onChange={(v) => setF({ ...f, starts_on: v })} /></label>
+      <label className="block"><span className="label">Until</span><DateField className="field" required value={f.ends_on} onChange={(v) => setF({ ...f, ends_on: v })} /></label>
       <label className="block"><span className="label">For</span>
         <select className="field" value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value })}><option value="">All sports</option>{SPORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}</select></label>
       <span className="flex flex-wrap items-center gap-3 pb-1 min-[440px]:col-span-2 lg:col-span-1">
@@ -148,8 +149,8 @@ function PromoForm({ onAdd }: { onAdd: (row: Partial<PricingRow>) => void }) {
       <input className="field !mt-0" required placeholder="CODE" value={f.promo_code} onChange={(e) => setF({ ...f, promo_code: e.target.value })} />
       <input className="field !mt-0" type="number" min={1} max={100} required placeholder="% off" value={f.percent_off} onChange={(e) => setF({ ...f, percent_off: e.target.value })} />
       <input className="field !mt-0" placeholder="Label (optional)" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} />
-      <input className="field !mt-0" type="date" value={f.valid_from} onChange={(e) => setF({ ...f, valid_from: e.target.value })} aria-label="Valid from" />
-      <input className="field !mt-0" type="date" value={f.valid_to} onChange={(e) => setF({ ...f, valid_to: e.target.value })} aria-label="Valid to" />
+      <DateField className="field !mt-0" value={f.valid_from} onChange={(v) => setF({ ...f, valid_from: v })} aria-label="Valid from" />
+      <DateField className="field !mt-0" value={f.valid_to} onChange={(v) => setF({ ...f, valid_to: v })} aria-label="Valid to" />
       <button className="btn-primary !py-3">Add code</button>
     </form>
   )

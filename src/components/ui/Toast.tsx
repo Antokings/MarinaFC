@@ -26,7 +26,7 @@ export function ToastHost() {
     <div className="pointer-events-none fixed inset-x-0 top-4 z-[300] flex flex-col items-center gap-2 px-4 sm:top-6 sm:items-end sm:px-6" data-testid="toasts">
       {toasts.map((t) => (
         <div key={t.id} role={t.kind === 'err' ? 'alert' : 'status'} data-testid={t.kind === 'err' ? 'toast-err' : 'toast-ok'}
-          className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${t.kind === 'err' ? 'border-red-500/50 bg-red-950/90 text-red-100' : 'border-lime/50 bg-ink/95 text-lime'}`}>
+          className={`anim-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ${t.kind === 'err' ? 'border-red-500/50 bg-red-950/90 text-red-100' : 'border-lime/50 bg-ink/95 text-lime'}`}>
           {t.kind === 'err' ? <AlertTriangle size={18} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0" />}
           <span className="flex-1">{t.text}</span>
           <button type="button" onClick={() => dismiss(t.id)} aria-label="Close message" className="shrink-0 opacity-70 hover:opacity-100"><X size={16} /></button>
