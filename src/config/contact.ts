@@ -22,6 +22,14 @@ export const contact = {
   enquiryUrl: null as string | null,
   /** Office hours (from the club's previous website). The turf itself is bookable 24 hours. */
   hours: 'Office: Mon–Sat 8 AM–7 PM · Sunday: matches & events · Turf bookings open 24 hours' as string | null,
+  /** 'apps' = temporary: /book shows a page to choose TurfTown / Playo / District. 'website' = our own booking flow. */
+  bookingMode: 'apps' as 'apps' | 'website',
+  /** Other apps where the turf can be booked; shown as links on the "Book your slot" page. */
+  bookingApps: [
+    { name: 'TurfTown', url: 'https://open.turftown.in/venue/football/67309b86d1ce812f8887a4fd' },
+    { name: 'Playo', url: 'http://go.playo.app/PLAYOO/9k9Y-' },
+    { name: 'District', url: 'https://link.district.in/DSTRKT/dqlwa1fm' },
+  ] as { name: string; url: string }[],
 }
 
 export const hasValue = (v: string | null | undefined): v is string => !!v && v.trim().length > 0
