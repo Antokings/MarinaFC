@@ -11,6 +11,6 @@
 export const deploy = {
   repoName: 'marina-fc',
   githubUser: 'YOUR-GITHUB-USERNAME',
-  customDomain: true,
+  customDomain: false,
   siteUrl: null as string | null,
 }
