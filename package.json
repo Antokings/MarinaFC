@@ -7,6 +7,7 @@
     "preview": "vite preview",
     "art": "node scripts/generate-art.mjs",
     "check": "node scripts/check-dist.mjs",
+    "build:go-live": "node scripts/build-target.mjs go-live",
     "setup:env": "node scripts/setup-backend-env.mjs",
     "setup:auth-emails": "node scripts/setup-auth-emails.mjs"
   },

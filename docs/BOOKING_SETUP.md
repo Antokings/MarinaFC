@@ -180,3 +180,13 @@ Supabase sends these, not the database, so they need their own setup (Supabase D
 4. The Supabase built-in sender is rate limited (a few emails an hour); custom SMTP removes that limit.
 - The reset link opens `/account/` (or `/parents/` from the Parents app) with a "choose a new password" form. If a link lands on another page, the site forwards it to `/account/`. An expired or already-used link shows "That link has expired…" with the reset form ready.
 - The field names the script sends follow Supabase's Management API (`PATCH /v1/projects/{ref}/config/auth`); if Supabase renames one it will say so in the error.
+
+## Two servers, one code base
+| Server | Addresses | How it is built |
+|---|---|---|
+| Current (GitHub Pages) | `https://antokings.github.io/MarinaFC/`, `…/MarinaFC/parents`, `…/MarinaFC/admin/` | automatic on every push to `main` (`.github/workflows/deploy.yml`), base path `/<repo>/`. Locally: `npm run dev` → `http://localhost:5173/marina-fc/…` |
+| Other server (go-live) | `https://go-live.marinafootballclub.com/`, `/parents`, `/admin` | `npm run build:go-live` → upload the `dist-go-live/` folder. Or GitHub → Actions → "Build go-live bundle (other server)" → Run workflow → download the `go-live-site` artifact. Base path `/` |
+
+- `customDomain` in `src/config/deploy.ts` stays `false`; the go-live build overrides the base path and public address through `VITE_BASE` and `SITE_URL`, so the GitHub Pages build is never affected.
+- The go-live server must serve each folder's `index.html` (`/admin` → `admin/index.html`, as GitHub Pages does) and use `404.html` for unknown addresses.
+- Supabase Auth (password reset / sign-up links) can only send people back to addresses on its Redirect URL list: add `https://go-live.marinafootballclub.com/**` next to `https://antokings.github.io/MarinaFC/**` (`EXTRA_REDIRECT_URLS` in `.env` does this for `npm run setup:auth-emails`). The Site URL is the one the emails fall back to: keep it on the server that is live.
