@@ -1,5 +1,5 @@
 import { emailError } from './emailValidation'
-import { notify } from '../components/ui/Toast'
+import { dismiss, notify } from '../components/ui/Toast'
 
 /** Site-wide: when a form can't be submitted, say why, right next to each field that is wrong.
  *  The browser already blocks an invalid or incomplete form but shows only a small bubble on the first field (easy to miss, and gone
@@ -51,6 +51,8 @@ export function installFormValidation() {
   let batch: Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> = []
   let timer: number | undefined
   let n = 0
+  let alertId = 0 // the "please check the highlighted fields" alert on screen, so it can be taken down when it no longer applies
+  const takeDownAlert = () => { if (alertId) { dismiss(alertId); alertId = 0 } }
 
   document.addEventListener('invalid', (e) => {
     const el = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
@@ -76,7 +78,10 @@ export function installFormValidation() {
       target.scrollIntoView({ block: 'center', behavior: 'smooth' })
       target.focus({ preventScroll: true })
       window.setTimeout(() => { if (document.activeElement !== target) target.focus({ preventScroll: true }) }, 80)
-      notify('err', count === 1 ? 'Please check the highlighted field.' : `Please check the ${count} highlighted fields.`)
+      takeDownAlert()
+      alertId = notify('err', count === 1 ? 'Please check the highlighted field.' : `Please check the ${count} highlighted fields.`)
+      const mine = alertId
+      window.setTimeout(() => { if (alertId === mine) takeDownAlert() }, 9000) // an old warning must not linger
     }, 0)
   }, true)
 
@@ -84,10 +89,13 @@ export function installFormValidation() {
     const el = e.target as HTMLElement
     if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
       if (el.getAttribute('data-error-id') && el.checkValidity()) clear(el)
+      if (!document.querySelector('[data-error-id]')) takeDownAlert() // every wrong field is now fixed
     }
   }
   document.addEventListener('input', fix, true)
   document.addEventListener('change', fix, true)
+  // a form that goes through (all fields valid) takes any old warning down
+  document.addEventListener('submit', () => takeDownAlert())
   // a form that was reset or submitted fine starts clean
   document.addEventListener('reset', (e) => { (e.target as HTMLFormElement).querySelectorAll('[data-error-id]').forEach(clear) }, true)
 }

@@ -146,7 +146,7 @@ function Login({ onIn }: { onIn: (m: Me) => void }) {
           <h2 className="font-display text-2xl font-bold uppercase">Sign in</h2>
           <p className="mt-1 text-sm text-mist">For Marina FC staff only.</p>
           {err && <div className="mt-4"><Msg kind="err">{err}</Msg></div>}
-          <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="a-email" /></label>
+          <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" data-email-lenient="" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="a-email" /></label>
           <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="a-pass" /></label>
           <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>

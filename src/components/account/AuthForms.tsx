@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { clearToasts, Toasted } from '../ui/Toast'
 import { showSuccess } from '../ui/SuccessAlert'
-import { emailError } from '../../lib/emailValidation'
+import { emailError, mailDomainOk, NO_MAIL_DOMAIN } from '../../lib/emailValidation'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { logIn, resetPassword, saveProfile, signUp } from '../../lib/booking/account'
@@ -34,9 +34,15 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg(null); clearToasts()
-    const ee = emailError(f.email); setEmailErr(ee)
+    const ee = emailError(f.email, { strict: mode === 'signup' }); setEmailErr(ee)
     if (ee) return
-    if (mode === 'signup') { const err = newPasswordError(f.password, f.confirm); if (err) return setMsg({ k: 'err', t: err }) }
+    if (mode === 'signup') {
+      const err = newPasswordError(f.password, f.confirm); if (err) return setMsg({ k: 'err', t: err })
+      setBusy(true)
+      const okDomain = await mailDomainOk(f.email.trim().slice(f.email.trim().lastIndexOf('@') + 1))
+      setBusy(false)
+      if (okDomain === false) return setEmailErr(NO_MAIL_DOMAIN)
+    }
     setBusy(true)
     setRememberMe(keep)
     try {
@@ -72,7 +78,7 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
         {signupNote && mode === 'signup' && <p className="text-sm text-mist">{signupNote}</p>}
         {msg && <Note kind={msg.k}>{msg.t}</Note>}
         <label className="block"><span className="label">Email</span>
-          <input className="field" type="email" required autoComplete="email" value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); if (emailErr) setEmailErr(emailError(e.target.value)) }} onBlur={() => { if (mode === 'signup' && f.email) setEmailErr(emailError(f.email)) }} aria-invalid={mode === 'signup' && emailErr ? true : undefined} aria-describedby={mode === 'signup' && emailErr ? "c-email-err" : undefined} data-testid="c-email" />
+          <input className="field" type="email" required autoComplete="email" {...(mode !== 'signup' ? { 'data-email-lenient': '' } : {})} value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); if (emailErr) setEmailErr(emailError(e.target.value, { strict: mode === 'signup' })) }} onBlur={() => { if (mode === 'signup' && f.email) { const m = emailError(f.email); setEmailErr(m); if (!m) void mailDomainOk(f.email.slice(f.email.lastIndexOf('@') + 1)).then((ok) => { if (ok === false) setEmailErr(NO_MAIL_DOMAIN) }) } }} aria-invalid={mode === 'signup' && emailErr ? true : undefined} aria-describedby={mode === 'signup' && emailErr ? "c-email-err" : undefined} data-testid="c-email" />
           {/* Sign-up checks its own fields (noValidate). Log in / reset use the site-wide field messages, so only one message shows. */}
           {mode === 'signup' && emailErr && <span id="c-email-err" className="err" role="alert" data-testid="c-email-err">{emailErr}</span>}</label>
         {mode === 'login' && <PasswordInput label="Password" value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="current-password" testId="c-pass" />}

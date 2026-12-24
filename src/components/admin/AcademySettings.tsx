@@ -68,7 +68,7 @@ export function AdminUsersCard({ owner, onMsg }: { owner: boolean; onMsg: M }) {
       </ul>
       {owner && (
         <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void run(f.email, f.role, `${f.email} is now ${f.role}.`).then(() => setF({ email: '', role: 'staff' })) }}>
-          <label className="flex-1"><span className="label">Email (they must sign up on the website first)</span><input className="field" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+          <label className="flex-1"><span className="label">Email (they must sign up on the website first)</span><input className="field" type="email" data-email-lenient="" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
           <label><span className="label">Role</span><select className="field" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as 'staff' | 'owner' })}><option value="staff">Staff (daily work)</option><option value="owner">Owner (also prices & settings)</option></select></label>
           <button className="btn-primary !py-2.5">Give access</button>
         </form>

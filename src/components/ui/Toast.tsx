@@ -7,7 +7,7 @@ let toasts: ToastItem[] = []
 let seq = 0
 const subs = new Set<() => void>()
 const emit = () => subs.forEach((f) => f())
-export function notify(kind: 'ok' | 'err', text: string) {
+export function notify(kind: 'ok' | 'err', text: string): number {
   const dup = toasts.find((t) => t.kind === kind && t.text === text)
   if (dup) { dismiss(dup.id) } // a repeat replaces the earlier one instead of stacking
   if (kind === 'ok') toasts = toasts.filter((t) => t.kind !== 'err') // a success clears older failure messages
@@ -15,8 +15,9 @@ export function notify(kind: 'ok' | 'err', text: string) {
   toasts = [...toasts.slice(-3), { id, kind, text }]
   emit()
   if (kind === 'ok') setTimeout(() => dismiss(id), 5000)
+  return id
 }
-const dismiss = (id: number) => { toasts = toasts.filter((t) => t.id !== id); emit() }
+export const dismiss = (id: number) => { toasts = toasts.filter((t) => t.id !== id); emit() }
 
 /** Removes every message on screen (used when a fresh start makes the old ones meaningless, e.g. after an account is created). */
 export function clearToasts() { toasts = []; emit() }
