@@ -3,7 +3,8 @@ import { Download, Plus, RefreshCw } from 'lucide-react'
 import { RefundPanel } from './RefundPanel'
 import { Collapse } from '../ui/Collapse'
 import { cancelBooking, confirmBooking, createManualBooking, listBookings, listCourts, listCustomers, markPaid, rescheduleBooking, sourceLabel, type BookingRow, type BookingSource, type CourtRow, type CustomerRow } from '../../lib/booking/admin'
-import type { Game, Sport, TurfSize } from '../../lib/booking/types'
+import type { Game, Slot, Sport, TurfSize } from '../../lib/booking/types'
+import { getDaySlots } from '../../lib/booking/api'
 import { markNoShow } from '../../lib/academy/admin'
 import { gameName, inr, istToday, t12 } from '../../lib/booking/format'
 import { Card, GAMES, hhmm, Msg, Pill } from './ui'
@@ -185,6 +186,18 @@ function nextHalfHour() {
 
 function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: string }) => void; onCancel: () => void }) {
   const [f, setF] = useState({ source: 'walk-in' as BookingSource, externalRef: '', appAmount: '', sport: 'football' as Sport, game: 'football' as Game, size: '7v7' as TurfSize, date: istToday(), start: nextHalfHour(), slots: 2, name: '', phone: '', email: '', players: 10, requests: '', paid: true })
+  const [day, setDay] = useState<Slot[] | null>(null)
+  const [dayErr, setDayErr] = useState('')
+  useEffect(() => {
+    let alive = true
+    setDay(null); setDayErr('')
+    getDaySlots(f.sport, f.date, f.sport === 'football' ? f.size : null).then((r) => alive && setDay(r)).catch((e) => alive && setDayErr((e as Error).message))
+    return () => { alive = false }
+  }, [f.sport, f.size, f.date])
+  const hm = (t: string) => t.slice(0, 5)
+  const startIdx = day ? day.findIndex((x) => hm(x.slot_start) === f.start) : -1
+  const picked = new Set(day && startIdx >= 0 ? day.slice(startIdx, startIdx + f.slots).map((x) => hm(x.slot_start)) : [])
+  const clash = !!day && startIdx >= 0 && day.slice(startIdx, startIdx + f.slots).some((x) => x.state !== 'available')
   return (
     <Card title="New booking (walk-in or phone)" right={<button type="button" className="btn-ghost !px-4 !py-2 text-sm" onClick={onCancel} data-testid="nb-close">Close</button>}>
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={async (e) => {
@@ -197,6 +210,24 @@ function NewBooking({ onDone, onCancel }: { onDone: (m: { k: 'ok' | 'err'; t: st
         ) : <span className="hidden lg:block" />}
         <label><span className="label">Date</span><DateField className="field" required value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
         <label><span className="label">Start time</span><input className="field" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
+        <div className="sm:col-span-2 lg:col-span-4" data-testid="nb-slots">
+          <span className="label">Pick a start slot</span>
+          {dayErr ? <p className="mt-2 text-sm text-red-300">{dayErr}</p> : !day ? <p className="mt-2 text-sm text-mist">Loading slots…</p> : (
+            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
+              {day.map((x) => {
+                const t = hm(x.slot_start), free = x.state === 'available', on = picked.has(t)
+                return (
+                  <button key={t} type="button" disabled={!free} aria-pressed={on} data-state={x.state} title={free ? 'Available' : x.label}
+                    onClick={() => setF({ ...f, start: t })}
+                    className={`rounded-lg border px-2 py-2 text-sm transition duration-200 ${on ? (clash ? 'border-red-400 bg-red-500/20 text-red-100' : 'border-lime bg-lime text-ink') : free ? 'border-white/20 hover:border-lime hover:text-lime' : 'cursor-not-allowed border-white/5 bg-white/5 text-white/30 line-through'}`}>
+                    {t12(t)}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-mist">{clash ? 'Part of this time is not free. Choose another start or a shorter duration.' : 'Tap the first slot. The Duration below sets how many slots are taken. Greyed slots are booked, blocked or past.'}</p>
+        </div>
         <label><span className="label">Duration</span><select className="field" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })}>{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select></label>
         <label><span className="label">Players</span><input className="field" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} /></label>
         <label><span className="label">Customer name</span><input className="field" required placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
