@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Toasted } from '../components/ui/Toast'
 import { useClosing } from '../components/ui/useClosing'
 import { NewPasswordForm } from '../components/account/Password'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupee, LogOut, UserPlus, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
 import { logOut, updatePassword, useSession } from '../lib/booking/account'
-import { rupees } from '../lib/booking/format'
+import { fmtDate, rupees } from '../lib/booking/format'
 import { useAppManifest } from '../lib/pwa'
 import { InstallAppCard } from '../components/ui/InstallAppCard'
 import {
@@ -166,7 +167,7 @@ function Portal({ email }: { email: string }) {
               <div className="space-y-6" data-testid="p-home">
                 {reminders.length > 0 && (
                   <div className="flex items-start justify-between gap-3 rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm" role="alert" data-testid="fee-reminder">
-                    <p><b>Reminder:</b> please pay {reminders.length === 1 ? `${reminders[0].student}'s ${monthLabel(reminders[0].period_month)} fee` : 'the academy fees below'} by {reminders[0].due_date ? new Date(reminders[0].due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) : 'the due date'}.</p>
+                    <p><b>Reminder:</b> please pay {reminders.length === 1 ? `${reminders[0].student}'s ${monthLabel(reminders[0].period_month)} fee` : 'the academy fees below'} by {reminders[0].due_date ? fmtDate(reminders[0].due_date) : 'the due date'}.</p>
                     <button type="button" className="shrink-0 text-white/70 hover:text-white" aria-label="Dismiss reminder" onClick={() => { void dismissReminders(); setReminders([]) }}><X size={18} /></button>
                   </div>
                 )}
@@ -188,7 +189,7 @@ function Portal({ email }: { email: string }) {
                           <dt className="text-mist">Classes</dt><dd>{k.time_slot || classTime(k.plan, k.program_id)}</dd>
                           <dt className="text-mist">Monthly fee</dt><dd>{rupees(Number(k.monthly_fee ?? planFee(k.plan, d.biz)))}</dd>
                           <dt className="text-mist">Pay by</dt><dd>{d.biz?.fee_due_day ?? 10}th of the month</dd>
-                          <dt className="text-mist">With us since</dt><dd>{new Date(k.joined_on).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</dd>
+                          <dt className="text-mist">Joined on</dt><dd>{fmtDate(k.joined_on)}</dd>
                         </dl>
                         <MedicalNotes studentId={k.id} value={k.medical} onSaved={() => void load()} />
                       </div>
@@ -241,7 +242,7 @@ function Portal({ email }: { email: string }) {
                         <li key={i.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${i.status === 'unpaid' ? 'border-orange-400/40 bg-orange-500/5' : 'border-white/10 bg-graphite'}`}>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{monthLabel(i.period_month)} · {nameOf(i.student_id)}</p>
-                            <p className="text-sm text-mist">{i.number} · {i.status === 'paid' ? `Paid ${i.paid_at?.slice(0, 10) ?? ''}${Number(i.refund_amount ?? 0) > 0 ? ` · ${rupees(Number(i.refund_amount))} refunded` : ''}` : late ? <span className="text-red-300">Overdue (was due {i.due_date})</span> : `Due ${i.due_date ?? ''}`}</p>
+                            <p className="text-sm text-mist">{i.number} · {i.status === 'paid' ? `Paid ${fmtDate(i.paid_at)}${Number(i.refund_amount ?? 0) > 0 ? ` · ${rupees(Number(i.refund_amount))} refunded` : ''}` : late ? <span className="text-red-300">Overdue (was due {fmtDate(i.due_date)})</span> : `Due ${fmtDate(i.due_date)}`}</p>
                           </div>
                           <p className="font-display text-2xl font-bold">{rupees(Number(i.total))}</p>
                           <div className="flex w-full gap-2 sm:w-auto">
@@ -308,25 +309,26 @@ function Viewer({ items, i, urls, nameOf, onChange, onClose: closeNow }: { items
     document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = '' }
   }, [i, items.length, onChange, onClose])
-  return (
+  // Rendered on <body> so no animated / transformed ancestor can scale it (that made the photo look blurred).
+  return createPortal(
     <div data-closing={closing} className="anim-backdrop fixed inset-0 z-[90] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={m.title} data-testid="photo-viewer">
       <div className="flex items-center justify-between gap-3 p-3">
-        <div className="min-w-0 px-2"><p className="truncate font-semibold">{tc(m.title)}</p><p className="truncate text-xs text-mist">{nameOf(m)}{m.taken_on ? ` · ${m.taken_on}` : ''}</p></div>
+        <div className="min-w-0 px-2"><p className="truncate font-semibold">{tc(m.title)}</p><p className="truncate text-xs text-mist">{nameOf(m)}{m.taken_on ? ` · ${fmtDate(m.taken_on)}` : ''}</p></div>
         <div className="flex gap-2">
           <button type="button" className="btn-primary !px-4 !py-2 text-sm" disabled={busy} data-testid="photo-download" onClick={async () => { setBusy(true); try { await downloadFile(m.file_path, niceName(m, nameOf(m).split(',')[0])) } finally { setBusy(false) } }}><Download size={16} /> Download</button>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-xl border border-white/20"><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Close preview" title="Close (Esc)" data-testid="photo-close" className="grid h-11 w-11 place-items-center rounded-full border border-white/40 bg-white/15 text-white transition hover:bg-white hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime"><X size={22} /></button>
         </div>
       </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center p-2">
-        {urls[m.file_path] && <img src={urls[m.file_path]} alt={m.title} className="max-h-full max-w-full object-contain" />}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-2" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+        {urls[m.file_path] && <img src={urls[m.file_path]} alt={m.title} decoding="sync" draggable={false} className="max-h-full max-w-full select-none object-contain" style={{ imageRendering: 'auto', filter: 'none', transform: 'none' }} />}
         {items.length > 1 && <>
           <button type="button" disabled={i === 0} onClick={() => onChange(i - 1)} aria-label="Previous" className="disabled:pointer-events-none disabled:opacity-35 absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronLeft /></button>
           <button type="button" disabled={i === items.length - 1} onClick={() => onChange(i + 1)} aria-label="Next" className="disabled:pointer-events-none disabled:opacity-35 absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronRight /></button>
         </>}
       </div>
       <p className="pb-4 text-center text-xs text-mist">{i + 1} / {items.length}</p>
-    </div>
-  )
+    </div>,
+    document.body)
 }
 
 function DownloadAll({ items, name }: { items: Media[]; name: (m: Media) => string }) {
@@ -345,7 +347,7 @@ function DocList({ items, nameOf }: { items: Media[]; nameOf: (m: Media) => stri
       {items.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-graphite p-4">
           <FileText className="shrink-0 text-lime" size={28} />
-          <div className="min-w-0 flex-1"><p className="font-semibold">{tc(m.title)}{m.period ? ` · ${m.period}` : ''}</p><p className="text-sm text-mist">{nameOf(m)} · Shared {m.created_at.slice(0, 10)}</p>{m.description && <p className="mt-1 text-sm text-white/75">{m.description}</p>}</div>
+          <div className="min-w-0 flex-1"><p className="font-semibold">{tc(m.title)}{m.period ? ` · ${m.period}` : ''}</p><p className="text-sm text-mist">{nameOf(m)} · Shared {fmtDate(m.created_at)}</p>{m.description && <p className="mt-1 text-sm text-white/75">{m.description}</p>}</div>
           <button type="button" className="btn-primary !px-4 !py-2 text-sm" data-testid="doc-download" onClick={() => void downloadFile(m.file_path, niceName(m, nameOf(m).split(',')[0]))}><Download size={16} /> Download</button>
         </li>
       ))}
