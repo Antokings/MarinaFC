@@ -54,7 +54,7 @@ export default function CareersPage() {
               <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" data-testid="apply-form">
                 <input {...honeypot} />
                 <label className="label sm:col-span-2">Full name<input className="field" name="name" required maxLength={80} autoComplete="name" /></label>
-                <label className="label">Phone<input className="field" name="phone" type="tel" required inputMode="tel" pattern="[+0-9 ]{10,15}" autoComplete="tel" /></label>
+                <label className="label">Phone<input className="field" name="phone" type="tel" required inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" autoComplete="tel" /></label>
                 <label className="label">Email<input className="field" name="email" type="email" required autoComplete="email" /></label>
                 <label className="label">Role you're applying for
                   <select className="field" name="role" required defaultValue=""><option value="" disabled>Select</option>{roles.map((r) => <option key={r}>{r}</option>)}</select></label>

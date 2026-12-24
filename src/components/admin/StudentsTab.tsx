@@ -118,11 +118,11 @@ function StudentForm({ s, programs, biz, guardians, owner, onClose, onSaved, onD
           </ul>
           <form className="mt-3 grid gap-3 sm:grid-cols-5" data-testid="guardian-form" onSubmit={async (e) => {
             e.preventDefault()
-            try { await addGuardian({ student_id: f.id!, name: g.name || null, email: g.email.trim().toLowerCase(), phone: g.phone || null, relation: g.relation || null }); setG({ name: '', email: '', phone: '', relation: 'Parent' }); onMsg({ k: 'ok', t: 'Parent added. They can now sign up / sign in with that email.' }); onSaved(f as Student) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
+            try { await addGuardian({ student_id: f.id!, name: g.name || null, email: g.email.trim().toLowerCase(), phone: g.phone, relation: g.relation || null }); setG({ name: '', email: '', phone: '', relation: 'Parent' }); onMsg({ k: 'ok', t: 'Parent added. They can now sign up / sign in with that email.' }); onSaved(f as Student) } catch (x) { onMsg({ k: 'err', t: (x as Error).message }) }
           }}>
             <input className="field" placeholder="Parent name" value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} />
             <input className="field" type="email" required placeholder="Email (login)" value={g.email} onChange={(e) => setG({ ...g, email: e.target.value })} />
-            <input className="field" placeholder="Phone" value={g.phone} onChange={(e) => setG({ ...g, phone: e.target.value })} />
+            <input className="field" type="tel" required inputMode="tel" autoComplete="tel" maxLength={16} title="10-digit mobile number, e.g. 98765 43210" placeholder="Mobile (10 digits)" value={g.phone} onChange={(e) => setG({ ...g, phone: e.target.value })} />
             <select className="field" value={g.relation} onChange={(e) => setG({ ...g, relation: e.target.value })}><option>Parent</option><option>Father</option><option>Mother</option><option>Guardian</option></select>
             <button className="btn-primary !py-2.5"><UserPlus size={16} /> Add parent</button>
           </form>

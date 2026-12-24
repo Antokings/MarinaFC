@@ -107,8 +107,8 @@ export function AcademyRegister() {
 
             <p className="sm:col-span-2 mt-2 font-display text-sm font-bold uppercase tracking-[0.2em] text-lime">Parent / guardian</p>
             <label className="label sm:col-span-2">Name<input className="field" name="parent" required maxLength={80} autoComplete="name" /></label>
-            <label className="label">Phone<input className="field" name="phone" type="tel" required inputMode="tel" pattern="[+0-9 ]{10,15}" autoComplete="tel" /></label>
-            <label className="label">WhatsApp (if different)<input className="field" name="whatsapp" type="tel" inputMode="tel" pattern="[+0-9 ]{10,15}" /></label>
+            <label className="label">Phone<input className="field" name="phone" type="tel" required inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" autoComplete="tel" /></label>
+            <label className="label">WhatsApp (if different)<input className="field" name="whatsapp" type="tel" inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" /></label>
             <label className="label">Email<input className="field" name="email" type="email" autoComplete="email" /></label>
             <label className="label">Area / locality<input className="field" name="area" maxLength={80} /></label>
 

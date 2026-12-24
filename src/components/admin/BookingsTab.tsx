@@ -191,7 +191,7 @@ function NewBooking({ onDone }: { onDone: (m: { k: 'ok' | 'err'; t: string }) =>
         <input className="field !mt-0" type="time" step={1800} required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} aria-label="Start time" />
         <select className="field !mt-0" value={f.slots} onChange={(e) => setF({ ...f, slots: Number(e.target.value) })} aria-label="Duration">{Array.from({ length: 8 }, (_, i) => i + 1).filter((n) => f.sport === 'pickleball' || n >= 2).map((n) => <option key={n} value={n}>{n * 30 < 60 ? '30 min' : `${Math.floor(n / 2)} hr${n % 2 ? ' 30 min' : ''}`}</option>)}</select>
         <input className="field !mt-0" required placeholder="Customer name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <input className="field !mt-0" required placeholder="Mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input className="field !mt-0" required type="tel" inputMode="tel" pattern="(\+?91|0)?[ \-]?[6-9]([ \-]?[0-9]){9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         <input className="field !mt-0" type="email" placeholder="Email (optional)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <input className="field !mt-0" type="number" min={1} value={f.players} onChange={(e) => setF({ ...f, players: Number(e.target.value) })} aria-label="Players" />
         <input className="field !mt-0 sm:col-span-2" placeholder="Notes" value={f.requests} onChange={(e) => setF({ ...f, requests: e.target.value })} />

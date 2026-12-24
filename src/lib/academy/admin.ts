@@ -63,7 +63,18 @@ export async function saveStudent(s: Partial<Student> & { name: string }) {
   return data as Student
 }
 export async function deleteStudent(id: string) { const c = await db(); const { error } = await c.from('students').delete().eq('id', id); if (error) throw friendly(error.message) }
-export async function addGuardian(g: Omit<Guardian, 'id'>) { const c = await db(); const { error } = await c.from('student_guardians').insert(g); if (error) throw friendly(error.message) }
+/** Indian mobile: 10 digits starting 6-9, optional +91 / 91 / 0 prefix. Returns "+91 98765 43210" or null if invalid. */
+export function normalizeMobile(v: string): string | null {
+  const d = v.replace(/[\s().-]/g, '')
+  if (/[^\d+]/.test(d)) return null
+  const m = d.match(/^(?:\+91|91|0)?([6-9]\d{9})$/)
+  return m ? `+91 ${m[1].slice(0, 5)} ${m[1].slice(5)}` : null
+}
+export async function addGuardian(g: Omit<Guardian, 'id'>) {
+  const ph = normalizeMobile(g.phone ?? '')
+  if (!ph) throw new Error('Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9).')
+  g = { ...g, phone: ph }
+  const c = await db(); const { error } = await c.from('student_guardians').insert(g); if (error) throw friendly(error.message) }
 export async function removeGuardian(id: string) { const c = await db(); const { error } = await c.from('student_guardians').delete().eq('id', id); if (error) throw friendly(error.message) }
 
 // ---------- photos & documents ----------
