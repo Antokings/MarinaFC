@@ -66,10 +66,15 @@ html.theme-stadium .keep-dark { color: rgb(var(--c-fg)); }
     text-rendering: optimizeLegibility;
     background: rgb(var(--c-ink));
     -webkit-text-size-adjust: 100%;
+    /* tablets: decorative glows / marquee must never widen the page (clip, unlike hidden, keeps sticky headers working) */
+    overflow-x: clip;
+    max-width: 100%;
   }
   body {
     @apply bg-ink font-sans text-white antialiased;
     overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
   }
   /* form fields never force their grid/flex cell wider than the screen (needed down to 320px) */
   code { overflow-wrap: anywhere; }
