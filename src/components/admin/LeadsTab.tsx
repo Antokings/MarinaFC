@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, FileText, MessageCircle, Phone, UserPlus } from 'lucide-react'
+import { mailto, replyEmail } from '../../lib/mailText'
 import { convertLead, listLeads, PLANS, resumeUrl, updateLead, type Lead, type Plan } from '../../lib/academy/admin'
 import { Card, Msg } from './ui'
 import { downloadCsv } from './csv'
@@ -95,7 +96,7 @@ function Detail({ l, onClose, act }: { l: Lead; onClose: () => void; act: (fn: (
             <a className="btn-primary !px-4 !py-2 text-sm" href={`tel:${l.phone}`}><Phone size={16} /> Call</a>
             <a className="btn-ghost !px-4 !py-2 text-sm" href={wa(l.whatsapp || l.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
             {l.resume_path && <button type="button" className="btn-ghost !px-4 !py-2 text-sm" data-testid="open-cv" onClick={() => act(async () => { const w = window.open('', '_blank'); const u = await resumeUrl(l.resume_path!); if (w) w.location.href = u; else window.location.href = u }, 'CV opened in a new tab.')}><FileText size={16} /> Open CV</button>}
-            {l.email && <a className="btn-ghost !px-4 !py-2 text-sm" href={`mailto:${l.email}?subject=${encodeURIComponent('Marina FC')}`}>Email</a>}
+            {l.email && <a className="btn-ghost !px-4 !py-2 text-sm" href={mailto(l.email, replyEmail({ name: l.parent_name || l.name, ref: l.ref, about: l.subject || l.program }))}>Email</a>}
           </div>
           <div>
             <p className="label mb-2">Status</p>

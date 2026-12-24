@@ -23,7 +23,7 @@ export const contact = {
   /** Office hours (from the club's previous website). The turf itself is bookable 24 hours. */
   hours: 'Office: Mon–Sat 8 AM–7 PM · Sunday: matches & events · Turf bookings open 24 hours' as string | null,
   /** 'apps' = temporary: /book shows a page to choose TurfTown / Playo / District. 'website' = our own booking flow. */
-  bookingMode: 'apps' as 'apps' | 'website',
+  bookingMode: 'website' as 'apps' | 'website',
   /** Other apps where the turf can be booked; shown as links on the "Book your slot" page. */
   bookingApps: [
     { name: 'TurfTown', url: 'https://open.turftown.in/venue/football/67309b86d1ce812f8887a4fd' },
@@ -34,10 +34,16 @@ export const contact = {
 
 export const hasValue = (v: string | null | undefined): v is string => !!v && v.trim().length > 0
 
+const corporateEmailBody = [
+  'Hello Marina FC team,', '', 'We would like to enquire about a corporate / private event at Marina Arena.', '',
+  'Company / group name:', 'Preferred date:', 'Number of people:', 'Sport (football / cricket / pickleball):', 'Anything else:', '',
+  'Please share the available slots and pricing.', '', 'Thank you,',
+].join('\n')
+
 /** The best available way to start a corporate enquiry, or null if none is configured yet. */
 export function enquiryLink(): string | null {
   if (hasValue(contact.enquiryUrl)) return contact.enquiryUrl
-  if (hasValue(contact.email)) return `mailto:${contact.email}?subject=Corporate%20event%20enquiry`
+  if (hasValue(contact.email)) return `mailto:${contact.email}?subject=${encodeURIComponent('Corporate event enquiry')}&body=${encodeURIComponent(corporateEmailBody)}`
   if (hasValue(contact.whatsapp)) return contact.whatsapp
   return null
 }

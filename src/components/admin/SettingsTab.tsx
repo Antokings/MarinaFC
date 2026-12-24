@@ -6,6 +6,7 @@ import { Card, Msg, SPORTS, WEEKDAYS } from './ui'
 import { AdminUsersCard, BusinessCard, ProgramFeesCard } from './AcademySettings'
 import { ZohoCard } from './ZohoCard'
 import { ChannelCard } from './ChannelCard'
+import { EmailCard } from './EmailCard'
 
 const tm = (s: string | null) => (s ?? '').slice(0, 5)
 
@@ -38,6 +39,7 @@ export function SettingsTab({ owner }: { owner: boolean }) {
         <p className="mt-3 text-xs text-mist">To add another court of the same sport, insert it into the <code>courts</code> table (see docs/BOOKING_SETUP.md). Availability then automatically spans all active courts.</p>
       </Card>
       <ChannelCard owner={owner} onMsg={setMsg} />
+      <EmailCard owner={owner} onMsg={setMsg} />
       <ZohoCard owner={owner} onMsg={setMsg} />
       <AdminUsersCard owner={owner} onMsg={setMsg} />
     </div>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Mail, MessageCircle } from 'lucide-react'
 import { contact, hasValue } from '../../config/contact'
+import { enquiryEmail, mailto } from '../../lib/mailText'
 import { formData, honeypot, saveLead } from '../../lib/leads'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -19,7 +20,7 @@ export function Enquiry() {
     const text = [`*Marina FC enquiry: ${v('subject')}*`, `Name: ${v('name')}`, `Phone: ${v('phone')}`, `Email: ${v('email')}`, '', v('message')].join('\n')
     let url: string | null = null
     if (via === 'whatsapp' && hasValue(contact.whatsapp)) url = `${contact.whatsapp}?text=${encodeURIComponent(text)}`
-    if (via === 'email' && hasValue(contact.email)) url = `mailto:${contact.email}?subject=${encodeURIComponent(`Enquiry: ${v('subject')}`)}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`
+    if (via === 'email' && hasValue(contact.email)) url = mailto(contact.email, enquiryEmail(v))
     // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
     const form0 = e.currentTarget
     void saveLead('enquiry', { ...formData(form0), via }).then(setRef)

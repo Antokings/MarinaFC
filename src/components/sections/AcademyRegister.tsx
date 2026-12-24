@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { MessageCircle, Mail } from 'lucide-react'
 import { batchSlots, batches, programs } from '../../config/club'
 import { contact, hasValue } from '../../config/contact'
+import { mailto, registrationEmail } from '../../lib/mailText'
 import { formData, honeypot, saveLead } from '../../lib/leads'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -51,7 +52,7 @@ export function AcademyRegister() {
     const text = build(form)
     let url: string | null = null
     if (via === 'whatsapp' && hasValue(contact.whatsapp)) url = `${contact.whatsapp}?text=${encodeURIComponent(text)}`
-    if (via === 'email' && hasValue(contact.email)) url = `mailto:${contact.email}?subject=${encodeURIComponent('Academy registration')}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`
+    if (via === 'email' && hasValue(contact.email)) url = mailto(contact.email, registrationEmail((k) => String(new FormData(form).get(k) ?? '').trim()))
     // keep a copy for the team (admin → Enquiries), then hand over to WhatsApp / email as before
     const form0 = e.currentTarget
     void saveLead('registration', { ...formData(form0), via }).then(setRef)
