@@ -79,7 +79,7 @@ export function NewPasswordFields({ value, confirm, onChange, onConfirm, testId 
 }
 
 /** "Set a new password" box shown after a reset link (customers and parents). */
-export function NewPasswordForm({ onSave, className = '' }: { onSave: (p: string) => Promise<void>; className?: string }) {
+export function NewPasswordForm({ onSave, onDone, className = '' }: { onSave: (p: string) => Promise<void>; onDone?: () => void; className?: string }) {
   const [p, setP] = useState('')
   const [c, setC] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
@@ -89,7 +89,7 @@ export function NewPasswordForm({ onSave, className = '' }: { onSave: (p: string
       const err = newPasswordError(p, c); if (err) return setMsg({ ok: false, t: err })
       try {
         await onSave(p); setP(''); setC(''); window.history.replaceState(null, '', window.location.pathname)
-        showSuccess({ title: 'Password updated!', text: 'Your password has been changed. Log in with your new password.', button: 'Go to log in' })
+        showSuccess({ title: 'Password updated!', text: 'Your password has been changed and you are now logged in.', button: 'Continue', onOk: onDone })
       } catch (x) { setMsg({ ok: false, t: (x as Error).message }) }
     }}>
       <h2 className="font-display text-xl font-bold uppercase">Set a new password</h2>

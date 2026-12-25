@@ -35,6 +35,7 @@ export default function AccountPage() {
   const navigate = useNavigate()
   const [link] = useState(readRecoveryLink) // opened from the reset-password email
   const [verified, setVerified] = useState(false)
+  const [finished, setFinished] = useState(false) // new password chosen and logged in
   const [expired, setExpired] = useState(false)
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
@@ -50,7 +51,7 @@ export default function AccountPage() {
     try { await reconcilePayments(); const [p, b] = await Promise.all([getProfile(), myBookings()]); setProfile(p); setList(b) } catch (e) { setErr((e as Error).message) }
   }, [])
   // while choosing a new password after a reset, the page only shows that form: no profile / bookings are loaded for the temporary reset session
-  const resetting = !!session && (recovering || verified)
+  const resetting = !!session && (recovering || verified) && !finished
   useEffect(() => { if (session && !resetting) void load(); else if (session === null) { setProfile(null); setList(null) } }, [session, resetting, load])
 
   async function cancel(b: Booking) {
@@ -88,7 +89,7 @@ export default function AccountPage() {
         {backendReady && link && !verified && !expired && <RecoveryStep link={link} onVerified={() => setVerified(true)} onExpired={() => setExpired(true)} />}
         {backendReady && session === null && !(link && !verified && !expired) && <AuthPanel title="Log in" homeAfterSignup startOnReset={expired} startNotice={expired ? 'This link has expired or was already used. Enter your email to get a new one.' : undefined} onDone={() => void goAfterLogin(navigate)} />}
 
-        {session && (recovering || verified) && <NewPassword />}
+        {resetting && <NewPassword onDone={() => { setFinished(true); void goAfterLogin(navigate) }} />}
 
         {session && profile !== undefined && (
           <div className="space-y-8">
@@ -192,6 +193,6 @@ function Row({ b, onCancel, onPay, onPayBalance, onReschedule, busy }: { b: Book
   )
 }
 
-function NewPassword() {
-  return <NewPasswordForm className="mb-8" onSave={finishPasswordReset} />
+function NewPassword({ onDone }: { onDone: () => void }) {
+  return <NewPasswordForm className="mb-8" onSave={finishPasswordReset} onDone={onDone} />
 }

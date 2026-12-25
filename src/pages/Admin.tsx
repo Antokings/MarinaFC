@@ -70,7 +70,7 @@ export default function AdminPage() {
 
   if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>
   if (reset === 'link' && link) return <AdminShell><RecoveryStep link={link} onVerified={() => setReset('new')} onExpired={() => setReset('expired')} /></AdminShell>
-  if (reset === 'new') return <AdminShell><NewPasswordForm onSave={async (p) => { await finishPasswordReset(p); setMe(null); setReset(null) }} /></AdminShell>
+  if (reset === 'new') return <AdminShell><NewPasswordForm onSave={finishPasswordReset} onDone={() => { setReset(null); currentAdmin().then(setMe).catch(() => setMe(null)) }} /></AdminShell>
   if (!me) return <Login onIn={setMe} startOnReset={reset === 'expired'} />
 
   const cur = SECTIONS.find((s) => s.id === tab) ?? SECTIONS[0]

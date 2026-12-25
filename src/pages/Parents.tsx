@@ -48,6 +48,7 @@ export default function ParentsPage() {
   const session = useSession()
   const [link] = useState(readRecoveryLink) // opened from the reset-password email
   const [verified, setVerified] = useState(false)
+  const [finished, setFinished] = useState(false) // new password chosen and logged in
   const [expired, setExpired] = useState(false)
   useAppManifest('parents')   // installing from here gives the separate "MFC Parents" app
   useEffect(() => { document.title = 'Parent portal | Marina FC' }, [])
@@ -56,8 +57,8 @@ export default function ParentsPage() {
   if (session === undefined) return <div className="grid min-h-screen place-items-center bg-ink text-mist">Loading…</div>
   if (!session) return <Landing recovery={link && !verified && !expired ? { link, onVerified: () => setVerified(true), onExpired: () => setExpired(true) } : null} expired={expired} />
   // choosing a new password after a reset: just that form (nothing of the portal is loaded for the temporary reset session)
-  if (recovering || verified) return <Shell><NewPassword /></Shell>
-  return <Portal email={session.user.email ?? ''} resetting={false} />
+  if ((recovering || verified) && !finished) return <Shell><NewPassword onDone={() => setFinished(true)} /></Shell>
+  return <Portal email={session.user.email ?? ''} />
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -84,7 +85,7 @@ function Landing({ recovery, expired }: { recovery: { link: RecoveryLink; onVeri
 
 interface Data { students: Student[]; programs: Program[]; guardians: Guardian[]; media: Media[]; tags: MediaTag[]; invoices: FeeInvoice[]; biz: Business | null; posts: Post[] }
 
-function Portal({ email, resetting }: { email: string; resetting: boolean }) {
+function Portal({ email }: { email: string }) {
   const [st, setSt] = useState<ParentStatus | null>(null)
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
@@ -152,7 +153,6 @@ function Portal({ email, resetting }: { email: string; resetting: boolean }) {
       </header>
 
       <main className="text-safe mx-auto max-w-5xl px-4 py-6">
-        {(recovering || resetting) && <NewPassword />}
         <Toasted kind="err" text={err} />
         {!st && !err && <p className="text-mist">Loading…</p>}
         {st && !st.children && (
@@ -389,6 +389,6 @@ function DocList({ items, nameOf }: { items: Media[]; nameOf: (m: Media) => stri
   )
 }
 
-function NewPassword() {
-  return <NewPasswordForm className="mb-6" onSave={finishPasswordReset} />
+function NewPassword({ onDone }: { onDone: () => void }) {
+  return <NewPasswordForm className="mb-6" onSave={finishPasswordReset} onDone={onDone} />
 }
