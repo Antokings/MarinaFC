@@ -105,3 +105,34 @@ export function installFormValidation() {
   // a form that was reset or submitted fine starts clean
   document.addEventListener('reset', (e) => { (e.target as HTMLFormElement).querySelectorAll('[data-error-id]').forEach(clear) }, true)
 }
+
+/** Last line of defence, for EVERY form on the site: a field never shows more than one message.
+ *  Whatever the source (the form's own text, the browser check, a message left over from another tab or step), if one field's box ends up
+ *  with two or more visible messages, the form's own message wins and the rest are hidden (hidden, not removed, so React is never confused);
+ *  if the shown one goes away, a hidden one is shown again. Watches the page, so forms added later are covered too. Call once at start-up. */
+export function installOneMessageGuard() {
+  const SEL = '.err, [data-field-error]'
+  const HID = 'data-dup-hidden'
+  let queued = false
+  const run = () => {
+    queued = false
+    const boxes = new Map<Element, HTMLElement[]>()
+    document.querySelectorAll<HTMLElement>(SEL).forEach((m) => {
+      if (m.hasAttribute(HID)) { m.hidden = false; m.removeAttribute(HID) } // start from "all shown", then hide the extras
+    })
+    document.querySelectorAll<HTMLElement>(SEL).forEach((m) => {
+      if (m.hidden || !m.textContent?.trim() || m.offsetParent === null) return
+      const box = m.closest('label') ?? m.parentElement
+      if (!box) return
+      boxes.set(box, [...(boxes.get(box) ?? []), m])
+    })
+    boxes.forEach((list) => {
+      if (list.length < 2) return
+      const keep = list.find((m) => !m.hasAttribute(MARK)) ?? list[0] // the form's own message, else ours
+      list.forEach((m) => { if (m !== keep) { m.hidden = true; m.setAttribute(HID, ''); m.setAttribute('aria-hidden', 'true') } })
+    })
+  }
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run) } }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true })
+  schedule()
+}

@@ -66,14 +66,14 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
       {mode !== 'forgot' && (
         <div className="mt-5 grid grid-cols-2 rounded-full border border-white/10 p-1" role="tablist" aria-label="Account">
           {(['login', 'signup'] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setMsg(null); setEmailErr('') }}
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setMsg(null); setEmailErr(''); clearToasts() }}
               className={`rounded-full py-2 font-display text-sm font-bold uppercase tracking-wider transition ${mode === m ? 'bg-lime text-ink' : 'text-mist hover:text-white'}`}>
               {m === 'login' ? 'Log in' : 'Create account'}
             </button>
           ))}
         </div>
       )}
-      <form onSubmit={submit} onChange={() => { if (msg?.k === 'ok') setMsg(null) }} noValidate={mode === 'signup'} className="mt-5 space-y-4">
+      <form key={mode} onSubmit={submit} onChange={() => { if (msg?.k === 'ok') setMsg(null) }} noValidate={mode === 'signup'} className="mt-5 space-y-4">
         {intro && mode === 'login' && <p className="text-sm text-mist">{intro}</p>}
         {signupNote && mode === 'signup' && <p className="text-sm text-mist">{signupNote}</p>}
         {msg && <Note kind={msg.k}>{msg.t}</Note>}

@@ -6,7 +6,7 @@ import './index.css'
 import { setupPwa } from './lib/pwa'
 import { installEmailValidation } from './lib/emailValidation'
 import { installSelectArrow } from './lib/selectArrow'
-import { installFormValidation } from './lib/formValidation'
+import { installFormValidation, installOneMessageGuard } from './lib/formValidation'
 import { ErrorBoundary, reloadForNewVersion } from './components/ui/ErrorBoundary'
 
 setupPwa()
@@ -24,6 +24,7 @@ setupPwa()
 installEmailValidation()
 installSelectArrow()
 installFormValidation()
+installOneMessageGuard()
 
 // The site was updated while this tab was open, so a page file it asks for no longer exists: load the new version once.
 window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault() })
