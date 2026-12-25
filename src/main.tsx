@@ -17,7 +17,7 @@ setupPwa()
   const h = window.location.hash, q = window.location.search
   const here = window.location.pathname.replace(import.meta.env.BASE_URL, '/')
   const reset = h.includes('type=recovery') || /error_code=otp_expired/.test(h) || (/[?&]token_hash=/.test(q) && /[?&]type=(recovery|signup|email)/.test(q))
-  if (reset && !/^\/(account|parents)\/?$/.test(here)) {
+  if (reset && !/^\/(account|parents|admin)\/?$/.test(here)) {
     window.history.replaceState(null, '', `${import.meta.env.BASE_URL}account/${q}${h}`)
   }
 }

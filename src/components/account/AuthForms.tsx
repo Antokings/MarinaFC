@@ -27,7 +27,11 @@ export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote,
   const [keep, setKeep] = useState(rememberMe)
   const linkProblem = typeof window !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(window.location.hash)
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(linkProblem || startOnReset ? 'forgot' : 'login')
-  const [f, setF] = useState({ email: '', password: '', confirm: '' })
+  const [f, setF] = useState(() => {
+    let email = ''
+    try { email = sessionStorage.getItem('mfc-prefill-email') ?? ''; sessionStorage.removeItem('mfc-prefill-email') } catch { /* private mode */ }
+    return { email, password: '', confirm: '' } // after a password reset the log-in form already has the email
+  })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(linkProblem ? { k: 'err', t: 'That link has expired or was already used. Enter your email to get a new reset link.' } : startNotice ? { k: 'err', t: startNotice } : null)
   const [emailErr, setEmailErr] = useState('')

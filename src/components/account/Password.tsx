@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Eye, EyeOff, X } from 'lucide-react'
+import { showSuccess } from '../ui/SuccessAlert'
 
 /** Password rules for new passwords (sign up, reset, change). Existing passwords still log in as before. */
 export const PASSWORD_RULES: { id: string; label: string; ok: (p: string) => boolean }[] = [
@@ -86,7 +87,10 @@ export function NewPasswordForm({ onSave, className = '' }: { onSave: (p: string
     <form className={`mx-auto max-w-md space-y-3 rounded-2xl border border-lime/30 bg-lime/5 p-6 ${className}`} noValidate onSubmit={async (e) => {
       e.preventDefault()
       const err = newPasswordError(p, c); if (err) return setMsg({ ok: false, t: err })
-      try { await onSave(p); setMsg({ ok: true, t: 'Password updated.' }); setP(''); setC(''); window.history.replaceState(null, '', window.location.pathname) } catch (x) { setMsg({ ok: false, t: (x as Error).message }) }
+      try {
+        await onSave(p); setP(''); setC(''); window.history.replaceState(null, '', window.location.pathname)
+        showSuccess({ title: 'Password updated!', text: 'Your password has been changed. Log in with your new password.', button: 'Go to log in' })
+      } catch (x) { setMsg({ ok: false, t: (x as Error).message }) }
     }}>
       <h2 className="font-display text-xl font-bold uppercase">Set a new password</h2>
       <NewPasswordFields value={p} confirm={c} onChange={setP} onConfirm={setC} testId="np-pass" />

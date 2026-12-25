@@ -72,6 +72,16 @@ export async function updatePassword(password: string) {
   if (error) throw friendly(error.message)
 }
 
+/** After choosing a new password from the reset email: save it, sign out of the temporary reset session, and remember the email so the
+ *  log-in form that follows is already filled in. The person then logs in with the NEW password. */
+export async function finishPasswordReset(password: string) {
+  const c = await getClient()
+  const { data } = await c.auth.getUser()
+  await updatePassword(password)
+  try { if (data.user?.email) sessionStorage.setItem('mfc-prefill-email', data.user.email) } catch { /* private mode */ }
+  await c.auth.signOut()
+}
+
 export const getProfile = () => rpc<Profile | null>('customer_profile')
 export const saveProfile = (name: string, phone: string) => rpc<Profile>('customer_save_profile', { p_name: name, p_phone: phone })
 export const myBookings = () => rpc<Booking[]>('customer_my_bookings')

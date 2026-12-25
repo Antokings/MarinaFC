@@ -3,6 +3,9 @@ import { useClosing } from '../components/ui/useClosing'
 import { BarChart3, Inbox, CalendarCheck2, CalendarX2, Camera, FileText, IndianRupee, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Tags, UserRound, Users, X } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { currentAdmin, signIn, signOut } from '../lib/booking/admin'
+import { finishPasswordReset, readRecoveryLink, resetPassword } from '../lib/booking/account'
+import { NewPasswordForm } from '../components/account/Password'
+import { RecoveryStep } from '../components/account/RecoveryStep'
 import { Msg } from '../components/admin/ui'
 import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
@@ -44,6 +47,9 @@ const SECTIONS: { id: string; label: string; group: 'Turf' | 'Academy' | 'Club';
 
 export default function AdminPage() {
   const [me, setMe] = useState<Me | null | undefined>(undefined)
+  // opened from the reset-password email: press the button, choose a new password, then back to sign in
+  const [link] = useState(readRecoveryLink)
+  const [reset, setReset] = useState<'link' | 'new' | 'expired' | null>(() => (typeof window === 'undefined' ? null : link ? 'link' : window.location.hash.includes('type=recovery') ? 'new' : null))
   const [tab, setTab] = useState(() => (typeof window !== 'undefined' && SECTIONS.some((s) => s.id === window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'today'))
   const [key, setKey] = useState(0)
   const [menu, setMenu] = useState(false)
@@ -63,7 +69,9 @@ export default function AdminPage() {
   const go = (id: string) => { setTab(id); if (menu) closeMenu(); window.history.replaceState(null, '', `#${id}`); window.scrollTo({ top: 0 }) }
 
   if (me === undefined) return <div className="grid min-h-screen place-items-center text-mist">Loading…</div>
-  if (!me) return <Login onIn={setMe} />
+  if (reset === 'link' && link) return <AdminShell><RecoveryStep link={link} onVerified={() => setReset('new')} onExpired={() => setReset('expired')} /></AdminShell>
+  if (reset === 'new') return <AdminShell><NewPasswordForm onSave={async (p) => { await finishPasswordReset(p); setMe(null); setReset(null) }} /></AdminShell>
+  if (!me) return <Login onIn={setMe} startOnReset={reset === 'expired'} />
 
   const cur = SECTIONS.find((s) => s.id === tab) ?? SECTIONS[0]
   const Nav = () => (
@@ -123,8 +131,27 @@ export default function AdminPage() {
   )
 }
 
-function Login({ onIn }: { onIn: (m: Me) => void }) {
-  const [f, setF] = useState({ email: '', password: '' })
+/** The admin page frame (logo, photo) around the reset steps. */
+function AdminShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative isolate min-h-screen bg-ink px-5 pb-16 pt-[52vw] sm:pt-64">
+      <PhotoBackdrop src={bannerImages.contact} />
+      <div className="mx-auto max-w-md">
+        <div className="mb-6 flex items-center gap-3"><LogoMark className="h-14 w-auto" /><h1 className="display text-4xl">Marina FC · Admin</h1></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function Login({ onIn, startOnReset = false }: { onIn: (m: Me) => void; startOnReset?: boolean }) {
+  const [f, setF] = useState(() => {
+    let email = ''
+    try { email = sessionStorage.getItem('mfc-prefill-email') ?? ''; sessionStorage.removeItem('mfc-prefill-email') } catch { /* private mode */ }
+    return { email, password: '' } // after a password reset the sign-in form already has the email
+  })
+  const [forgot, setForgot] = useState(startOnReset)
+  const [sent, setSent] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function login(e: React.FormEvent) {
@@ -136,11 +163,27 @@ function Login({ onIn }: { onIn: (m: Me) => void }) {
       onIn(a)
     } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
+  async function sendReset(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setErr('')
+    try { await resetPassword(f.email.trim(), 'admin/'); setSent(true) } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+  }
   return (
     <div className="relative isolate min-h-screen bg-ink px-5 pb-16 pt-[52vw] sm:pt-64">
       <PhotoBackdrop src={bannerImages.contact} />
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex items-center gap-3"><LogoMark className="h-14 w-auto" /><h1 className="display text-4xl">Marina FC · Admin</h1></div>
+        {forgot ? (
+          <form key="forgot" onSubmit={sendReset} className="rounded-2xl border border-white/10 bg-graphite p-6 sm:p-8" aria-label="Reset admin password">
+            <h2 className="font-display text-2xl font-bold uppercase">Reset password</h2>
+            <p className="mt-1 text-sm text-mist">{startOnReset && !sent ? 'That link has expired or was already used. ' : ''}Enter your staff email and we'll send a link to choose a new password.</p>
+            {err && <div className="mt-4"><Msg kind="err">{err}</Msg></div>}
+            {sent && <div className="mt-4"><Msg kind="ok">If that email has an account, a password reset link is on its way.</Msg></div>}
+            <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" data-email-lenient="" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="admin-reset-email" /></label>
+            <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+            <button type="button" className="mt-4 block w-full text-center text-sm text-mist hover:text-lime" onClick={() => { setForgot(false); setSent(false); setErr('') }}>Back to sign in</button>
+          </form>
+        ) : null}
+        {!forgot && <>
         {!backendReady && <Msg kind="err">The booking backend is not connected.</Msg>}
         <form onSubmit={login} className="rounded-2xl border border-white/10 bg-graphite p-6 sm:p-8" aria-label="Admin sign in">
           <h2 className="font-display text-2xl font-bold uppercase">Sign in</h2>
@@ -149,7 +192,9 @@ function Login({ onIn }: { onIn: (m: Me) => void }) {
           <label className="mt-5 block"><span className="label">Email</span><input className="field" type="email" data-email-lenient="" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="a-email" /></label>
           <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="a-pass" /></label>
           <button className="btn-primary mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <button type="button" className="mt-4 block w-full text-center text-sm text-mist hover:text-lime" onClick={() => { setForgot(true); setErr('') }} data-testid="admin-forgot">Forgot password?</button>
         </form>
+        </>}
         <InstallAppCard title="Get the Marina FC Admin app" text="Adds a “MFC Admin” icon to your phone, separate from the customer and parent apps." />
       </div>
     </div>

@@ -8,7 +8,7 @@ import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupe
 import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
-import { logOut, readRecoveryLink, updatePassword, useSession, type RecoveryLink } from '../lib/booking/account'
+import { finishPasswordReset, logOut, readRecoveryLink, useSession, type RecoveryLink } from '../lib/booking/account'
 import { fmtDate, rupees } from '../lib/booking/format'
 import { titleCase } from '../lib/text'
 import { useAppManifest } from '../lib/pwa'
@@ -388,5 +388,5 @@ function DocList({ items, nameOf }: { items: Media[]; nameOf: (m: Media) => stri
 }
 
 function NewPassword() {
-  return <NewPasswordForm className="mb-6" onSave={updatePassword} />
+  return <NewPasswordForm className="mb-6" onSave={finishPasswordReset} />
 }

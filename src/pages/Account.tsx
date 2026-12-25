@@ -4,11 +4,12 @@ import { NewPasswordForm } from '../components/account/Password'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { parentStatus } from '../lib/academy/parent'
+import { currentAdmin } from '../lib/booking/admin'
 import { RecoveryStep } from '../components/account/RecoveryStep'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { onlineCharge, payOnline, PaymentCancelled, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
-import { cancelMyBooking, getProfile, logOut, myBookings, readRecoveryLink, updatePassword, useSession } from '../lib/booking/account'
+import { cancelMyBooking, getProfile, logOut, myBookings, finishPasswordReset, readRecoveryLink, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../components/account/AuthForms'
@@ -19,6 +20,15 @@ const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pe
 
 // read before the login library consumes the link's #token (password reset emails land here)
 const recovering = typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
+
+/** After a successful log-in: staff go to the admin dashboard, parents to their portal, everyone else to the website home page. */
+async function goAfterLogin(navigate: (to: string) => void) {
+  const admin = await currentAdmin().catch(() => null)
+  if (admin) return navigate('/admin')
+  const parent = await parentStatus().catch(() => null)
+  if (parent && parent.children > 0) return navigate('/parents')
+  navigate('/')
+}
 
 export default function AccountPage() {
   const session = useSession()
@@ -74,7 +84,7 @@ export default function AccountPage() {
 
         {backendReady && session === undefined && <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
         {backendReady && link && !verified && !expired && <RecoveryStep link={link} onVerified={() => setVerified(true)} onExpired={() => setExpired(true)} />}
-        {backendReady && session === null && !(link && !verified && !expired) && <AuthPanel title="Log in" homeAfterSignup startOnReset={expired} startNotice={expired ? 'This link has expired or was already used. Enter your email to get a new one.' : undefined} onDone={() => { void parentStatus().then((p) => { if (p.children > 0) navigate('/parents') }).catch(() => { /* not a parent: stay on My bookings */ }) }} />}
+        {backendReady && session === null && !(link && !verified && !expired) && <AuthPanel title="Log in" homeAfterSignup startOnReset={expired} startNotice={expired ? 'This link has expired or was already used. Enter your email to get a new one.' : undefined} onDone={() => void goAfterLogin(navigate)} />}
 
         {session && (recovering || verified) && <NewPassword />}
 
@@ -181,5 +191,5 @@ function Row({ b, onCancel, onPay, onPayBalance, onReschedule, busy }: { b: Book
 }
 
 function NewPassword() {
-  return <NewPasswordForm className="mb-8" onSave={updatePassword} />
+  return <NewPasswordForm className="mb-8" onSave={finishPasswordReset} />
 }
