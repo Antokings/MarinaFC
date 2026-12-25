@@ -77,6 +77,7 @@ export function friendly(message: string): ApiError {
     [/DUPLICATE_EXTERNAL/, 'DUPLICATE_EXTERNAL', 'That app booking ID is already entered.'],
     [/ZOHO_NOT_CONNECTED/, 'ZOHO_NOT_CONNECTED', 'Connect Zoho CRM first.'],
     [/INVALID_NAME/, 'INVALID_NAME', 'Enter the full name.'],
+    [/LINK_EXPIRED/, 'LINK_EXPIRED', 'This link has expired or was already used. Request a new one below.'],
     [/INVALID_DOB/, 'INVALID_DOB', 'Enter the child\'s date of birth.'],
     [/INVALID_PHONE/, 'INVALID_PHONE', 'Enter a valid 10-digit mobile number starting with 6, 7, 8 or 9.'],
     [/NOT_LOGGED_IN/, 'NOT_LOGGED_IN', 'Please log in again.'],

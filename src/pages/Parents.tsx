@@ -8,7 +8,7 @@ import { Camera, ChevronLeft, ChevronRight, Download, FileText, Home, IndianRupe
 import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
-import { logOut, updatePassword, useSession } from '../lib/booking/account'
+import { logOut, readRecoveryLink, updatePassword, useSession, type RecoveryLink } from '../lib/booking/account'
 import { fmtDate, rupees } from '../lib/booking/format'
 import { titleCase } from '../lib/text'
 import { useAppManifest } from '../lib/pwa'
@@ -23,6 +23,7 @@ import { AuthPanel } from '../components/account/AuthForms'
 import { FeeCheckout } from '../components/parents/FeeCheckout'
 import { LinkChildForm, LinkRequests, MedicalNotes, RegisterNewChildLink } from '../components/parents/LinkChild'
 import { Modal } from '../components/ui/Modal'
+import { RecoveryStep } from '../components/account/RecoveryStep'
 import { parentPortal } from '../config/parentPortal'
 import { reconcilePayments } from '../lib/payments/razorpay'
 import { PostCard, type Post } from '../components/sections/Announcements'
@@ -45,13 +46,16 @@ const niceName = (m: Media, child?: string) => `${tc([child, m.title].filter(Boo
 
 export default function ParentsPage() {
   const session = useSession()
+  const [link] = useState(readRecoveryLink) // opened from the reset-password email
+  const [verified, setVerified] = useState(false)
+  const [expired, setExpired] = useState(false)
   useAppManifest('parents')   // installing from here gives the separate "MFC Parents" app
   useEffect(() => { document.title = 'Parent portal | Marina FC' }, [])
 
   if (!backendReady) return <Shell><p className="text-mist">The parent portal is not connected yet.</p></Shell>
   if (session === undefined) return <div className="grid min-h-screen place-items-center bg-ink text-mist">Loading…</div>
-  if (!session) return <Landing />
-  return <Portal email={session.user.email ?? ''} />
+  if (!session) return <Landing recovery={link && !verified && !expired ? { link, onVerified: () => setVerified(true), onExpired: () => setExpired(true) } : null} expired={expired} />
+  return <Portal email={session.user.email ?? ''} resetting={recovering || verified} />
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -63,13 +67,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Landing() {
+function Landing({ recovery, expired }: { recovery: { link: RecoveryLink; onVerified: () => void; onExpired: () => void } | null; expired: boolean }) {
   return (
     <Shell>
       <div className="mb-6 flex items-center gap-3"><LogoMark className="h-14 w-auto" /><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-lime">Marina FC Academy</p><h1 className="display text-4xl">Parent portal</h1></div></div>
       <p className="mb-6 text-mist">Your child's photos, progress reports and monthly fees, in one place.</p>
-      <AuthPanel title="Parent login" returnPath="parents/" intro="Use the email address you gave the academy."
-        signupNote="First time here? Create your password using the same email you gave Marina FC when your child joined." />
+      {recovery ? <RecoveryStep {...recovery} /> : <AuthPanel title="Parent login" returnPath="parents/" startOnReset={expired} startNotice={expired ? 'This link has expired or was already used. Enter your email to get a new one.' : undefined} intro="Use the email address you gave the academy."
+        signupNote="First time here? Create your password using the same email you gave Marina FC when your child joined." />}
       <InstallAppCard title="Get the Marina FC Parents app" text="Adds a “MFC Parents” icon to your home screen that opens straight to this portal." />
       <p className="mt-8 text-center text-sm text-mist"><Link to="/" className="hover:text-lime">← Back to the Marina FC website</Link></p>
     </Shell>
@@ -78,7 +82,7 @@ function Landing() {
 
 interface Data { students: Student[]; programs: Program[]; guardians: Guardian[]; media: Media[]; tags: MediaTag[]; invoices: FeeInvoice[]; biz: Business | null; posts: Post[] }
 
-function Portal({ email }: { email: string }) {
+function Portal({ email, resetting }: { email: string; resetting: boolean }) {
   const [st, setSt] = useState<ParentStatus | null>(null)
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
@@ -146,7 +150,7 @@ function Portal({ email }: { email: string }) {
       </header>
 
       <main className="text-safe mx-auto max-w-5xl px-4 py-6">
-        {recovering && <NewPassword />}
+        {(recovering || resetting) && <NewPassword />}
         <Toasted kind="err" text={err} />
         {!st && !err && <p className="text-mist">Loading…</p>}
         {st && !st.children && (

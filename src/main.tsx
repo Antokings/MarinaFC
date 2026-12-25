@@ -14,10 +14,11 @@ setupPwa()
 // A password-reset (or other auth) link can land on the home page if the project's Site URL points there.
 // Forward it, token and all, to the account page before the app starts, so the "choose a new password" form opens.
 {
-  const h = window.location.hash
+  const h = window.location.hash, q = window.location.search
   const here = window.location.pathname.replace(import.meta.env.BASE_URL, '/')
-  if ((h.includes('type=recovery') || /error_code=otp_expired/.test(h)) && !/^\/(account|parents)\/?$/.test(here)) {
-    window.history.replaceState(null, '', `${import.meta.env.BASE_URL}account/${h}`)
+  const reset = h.includes('type=recovery') || /error_code=otp_expired/.test(h) || (/[?&]token_hash=/.test(q) && /[?&]type=(recovery|signup|email)/.test(q))
+  if (reset && !/^\/(account|parents)\/?$/.test(here)) {
+    window.history.replaceState(null, '', `${import.meta.env.BASE_URL}account/${q}${h}`)
   }
 }
 installEmailValidation()

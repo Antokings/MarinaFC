@@ -22,14 +22,14 @@ function Note({ kind, children }: { kind: 'ok' | 'err'; children: React.ReactNod
 }
 
 /** Customer log in / create account / forgot password. */
-export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/', homeAfterSignup = false }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string; homeAfterSignup?: boolean }) {
+export function AuthPanel({ title = 'Log in to book', onDone, intro, signupNote, returnPath = 'account/', homeAfterSignup = false, startOnReset = false, startNotice }: { title?: string; onDone?: () => void; intro?: React.ReactNode; signupNote?: string; returnPath?: string; homeAfterSignup?: boolean; startOnReset?: boolean; startNotice?: string }) {
   const navigate = useNavigate()
   const [keep, setKeep] = useState(rememberMe)
   const linkProblem = typeof window !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(window.location.hash)
-  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(linkProblem ? 'forgot' : 'login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(linkProblem || startOnReset ? 'forgot' : 'login')
   const [f, setF] = useState({ email: '', password: '', confirm: '' })
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(linkProblem ? { k: 'err', t: 'That link has expired or was already used. Enter your email to get a new reset link.' } : null)
+  const [msg, setMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(linkProblem ? { k: 'err', t: 'That link has expired or was already used. Enter your email to get a new reset link.' } : startNotice ? { k: 'err', t: startNotice } : null)
   const [emailErr, setEmailErr] = useState('')
 
   async function submit(e: React.FormEvent) {

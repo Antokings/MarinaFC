@@ -44,6 +44,22 @@ export async function logIn(email: string, password: string) {
   const { error } = await c.auth.signInWithPassword({ email, password })
   if (error) throw friendly(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message)
 }
+/** A reset / confirmation link from our own email: https://site/account/?token_hash=...&type=recovery (see supabase/auth-email-templates). */
+export interface RecoveryLink { tokenHash: string; type: 'recovery' | 'signup' | 'email' }
+export function readRecoveryLink(): RecoveryLink | null {
+  if (typeof window === 'undefined') return null
+  const q = new URLSearchParams(window.location.search)
+  const tokenHash = q.get('token_hash'), type = q.get('type')
+  if (!tokenHash || (type !== 'recovery' && type !== 'signup' && type !== 'email')) return null
+  return { tokenHash, type }
+}
+/** Turns the emailed link into a signed-in session (only called when the person presses the button). */
+export async function verifyRecoveryLink(l: RecoveryLink) {
+  const c = await getClient()
+  const { error } = await c.auth.verifyOtp({ token_hash: l.tokenHash, type: l.type })
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash) // the single-use code leaves the address bar, used or not
+  if (error) throw friendly(/expired|invalid|used/i.test(error.message) ? 'LINK_EXPIRED' : error.message)
+}
 export async function logOut() { const c = await getClient(); await c.auth.signOut() }
 export async function resetPassword(email: string, returnPath = 'account/') {
   const c = await getClient()

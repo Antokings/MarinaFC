@@ -53,10 +53,13 @@ export function PasswordChecklist({ value }: { value: string }) {
 }
 
 /** New password + confirm, with rules. Returns an error message or '' when everything is fine. */
+export const PASSWORDS_DIFFER = 'Password and Confirm password do not match. Type the same password in both fields.'
 export function newPasswordError(p: string, confirm: string) {
+  // two different passwords is reported first, so the message always says what is actually wrong
+  if (confirm.length > 0 && p !== confirm) return PASSWORDS_DIFFER
   const miss = passwordProblems(p)
   if (miss.length) return `Your password needs: ${miss.map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1)).join(', ')}.`
-  if (p !== confirm) return 'The two passwords don\u2019t match.'
+  if (p !== confirm) return 'Please type your password again in Confirm password.'
   return ''
 }
 
@@ -69,7 +72,7 @@ export function NewPasswordFields({ value, confirm, onChange, onConfirm, testId 
       <PasswordInput label="Password" value={value} onChange={onChange} autoComplete="new-password" testId={testId} />
       <PasswordChecklist value={value} />
       <PasswordInput label="Confirm password" value={confirm} onChange={onConfirm} autoComplete="new-password" testId={`${testId}2`} invalid={mismatch} />
-      {mismatch && <p className="text-xs text-red-300" role="alert">The two passwords don't match.</p>}
+      {mismatch && <p className="text-sm text-red-300" role="alert" data-testid="pw-mismatch">{PASSWORDS_DIFFER}</p>}
     </div>
   )
 }

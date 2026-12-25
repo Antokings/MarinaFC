@@ -4,10 +4,11 @@ import { NewPasswordForm } from '../components/account/Password'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { parentStatus } from '../lib/academy/parent'
+import { RecoveryStep } from '../components/account/RecoveryStep'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
 import { onlineCharge, payOnline, PaymentCancelled, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
-import { cancelMyBooking, getProfile, logOut, myBookings, updatePassword, useSession } from '../lib/booking/account'
+import { cancelMyBooking, getProfile, logOut, myBookings, readRecoveryLink, updatePassword, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
 import { duration, gameName, inr, istToday, longDate, t12 } from '../lib/booking/format'
 import { AuthPanel, ProfileForm } from '../components/account/AuthForms'
@@ -22,6 +23,9 @@ const recovering = typeof window !== 'undefined' && window.location.hash.include
 export default function AccountPage() {
   const session = useSession()
   const navigate = useNavigate()
+  const [link] = useState(readRecoveryLink) // opened from the reset-password email
+  const [verified, setVerified] = useState(false)
+  const [expired, setExpired] = useState(false)
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
   const [list, setList] = useState<Booking[] | null>(null)
@@ -69,9 +73,10 @@ export default function AccountPage() {
         )}
 
         {backendReady && session === undefined && <div className="grid min-h-[200px] place-items-center text-mist"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
-        {backendReady && session === null && <AuthPanel title="Log in" homeAfterSignup onDone={() => { void parentStatus().then((p) => { if (p.children > 0) navigate('/parents') }).catch(() => { /* not a parent: stay on My bookings */ }) }} />}
+        {backendReady && link && !verified && !expired && <RecoveryStep link={link} onVerified={() => setVerified(true)} onExpired={() => setExpired(true)} />}
+        {backendReady && session === null && !(link && !verified && !expired) && <AuthPanel title="Log in" homeAfterSignup startOnReset={expired} startNotice={expired ? 'This link has expired or was already used. Enter your email to get a new one.' : undefined} onDone={() => { void parentStatus().then((p) => { if (p.children > 0) navigate('/parents') }).catch(() => { /* not a parent: stay on My bookings */ }) }} />}
 
-        {session && recovering && <NewPassword />}
+        {session && (recovering || verified) && <NewPassword />}
 
         {session && profile !== undefined && (
           <div className="space-y-8">

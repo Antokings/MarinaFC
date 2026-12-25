@@ -54,12 +54,31 @@ export function installFormValidation() {
   let alertId = 0 // the "please check the highlighted fields" alert on screen, so it can be taken down when it no longer applies
   const takeDownAlert = () => { if (alertId) { dismiss(alertId); alertId = 0 } }
 
+  const flush = () => {
+    const form = batch[0].form as HTMLFormElement
+    const first = (form.querySelector('[data-error-id], [aria-invalid="true"]') as typeof batch[number] | null) ?? batch[0]
+    const count = batch.length
+    batch = []
+    const target = first.matches('input[readonly][aria-hidden="true"]') ? (first.parentElement?.querySelector('button') as HTMLElement | null) ?? first : first
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    target.focus({ preventScroll: true })
+    window.setTimeout(() => { if (document.activeElement !== target) target.focus({ preventScroll: true }) }, 80)
+    takeDownAlert()
+    alertId = notify('err', count === 1 ? 'Please check the highlighted field.' : `Please check the ${count} highlighted fields.`)
+    const mine = alertId
+    window.setTimeout(() => { if (alertId === mine) takeDownAlert() }, 9000) // an old warning must not linger
+  }
+
   document.addEventListener('invalid', (e) => {
     const el = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     const form = el.form
     if (!form || form.noValidate) return
     e.preventDefault() // no browser bubble: we show our own
     clear(el)
+    // One message per field, always: if the form already shows its own message for this field, keep that one and add nothing.
+    const box = el.closest('label') ?? el.parentElement
+    const own = box ? [...box.querySelectorAll<HTMLElement>('.err')].some((x) => !x.hasAttribute(MARK) && !x.hidden && x.offsetParent !== null) : false
+    if (own) { el.setAttribute('aria-invalid', 'true'); batch.push(el); window.clearTimeout(timer); timer = window.setTimeout(flush, 0); return }
     const id = `fe-${++n}`
     const msg = document.createElement('span')
     msg.id = id; msg.className = 'err'; msg.setAttribute('role', 'alert'); msg.setAttribute(MARK, ''); msg.textContent = messageFor(el)
@@ -69,20 +88,7 @@ export function installFormValidation() {
     el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id); el.setAttribute('data-error-id', id)
     batch.push(el)
     window.clearTimeout(timer)
-    timer = window.setTimeout(() => {
-      const form = batch[0].form as HTMLFormElement
-      const first = (form.querySelector('[data-error-id]') as typeof batch[number] | null) ?? batch[0]
-      const count = batch.length
-      batch = []
-      const target = first.matches('input[readonly][aria-hidden="true"]') ? (first.parentElement?.querySelector('button') as HTMLElement | null) ?? first : first
-      target.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      target.focus({ preventScroll: true })
-      window.setTimeout(() => { if (document.activeElement !== target) target.focus({ preventScroll: true }) }, 80)
-      takeDownAlert()
-      alertId = notify('err', count === 1 ? 'Please check the highlighted field.' : `Please check the ${count} highlighted fields.`)
-      const mine = alertId
-      window.setTimeout(() => { if (alertId === mine) takeDownAlert() }, 9000) // an old warning must not linger
-    }, 0)
+    timer = window.setTimeout(flush, 0)
   }, true)
 
   const fix = (e: Event) => {

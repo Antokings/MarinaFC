@@ -40,7 +40,9 @@ if (env.SUPABASE_ACCESS_TOKEN) {
   current = await g.json()
 }
 const wanted = [`${site}/**`, ...(env.EXTRA_REDIRECT_URLS ? env.EXTRA_REDIRECT_URLS.split(',').map((x) => x.trim()).filter(Boolean) : [])]
-const allow = [...new Set([...(current.uri_allow_list ? String(current.uri_allow_list).split(',').map((x) => x.trim()).filter(Boolean) : []), ...wanted])]
+// REDIRECT_URLS_MODE=replace: the list becomes exactly the addresses wanted (an old server is dropped); otherwise new ones are added to what exists
+const keep = env.REDIRECT_URLS_MODE === 'replace' ? [] : (current.uri_allow_list ? String(current.uri_allow_list).split(',').map((x) => x.trim()).filter(Boolean) : [])
+const allow = [...new Set([...keep, ...wanted])]
 const sameSite = String(current.site_url ?? '').replace(/\/+$/, '') === site
 const body = {
   ...(sameSite ? {} : { site_url: site }),
@@ -50,12 +52,18 @@ const body = {
   mailer_subjects_confirmation: 'Confirm your Marina FC account',
   mailer_templates_confirmation_content: tpl('confirmation.html'),
 }
+// Supabase's free plan only lets the email wording be changed when a custom sender (SMTP) is set up; without one, only the addresses are updated.
+const haveSmtp = !!(env.RESEND_API_KEY && env.MAIL_FROM_EMAIL) || !!current.smtp_host
+if (!haveSmtp) {
+  for (const k of ['mailer_subjects_recovery', 'mailer_templates_recovery_content', 'mailer_subjects_confirmation', 'mailer_templates_confirmation_content']) delete body[k]
+  console.log('NOTE: no custom sender (Resend) yet, and Supabase only allows custom email wording with one. Updating the site address and redirect list only.\n')
+}
 if (env.RESEND_API_KEY && env.MAIL_FROM_EMAIL) {
   Object.assign(body, { smtp_host: 'smtp.resend.com', smtp_port: '465', smtp_user: 'resend', smtp_pass: env.RESEND_API_KEY, smtp_admin_email: env.MAIL_FROM_EMAIL, smtp_sender_name: env.MAIL_FROM_NAME || 'Marina FC' })
 } else {
   console.log('NOTE: RESEND_API_KEY / MAIL_FROM_EMAIL not set, so the sender stays as it is now. Only the site address, redirect list and email wording are set.\n')
 }
-const show = { ...body, ...(body.smtp_pass ? { smtp_pass: '••••••••' } : {}), mailer_templates_recovery_content: `(${body.mailer_templates_recovery_content.length} chars of HTML)`, mailer_templates_confirmation_content: `(${body.mailer_templates_confirmation_content.length} chars of HTML)` }
+const show = Object.fromEntries(Object.entries(body).map(([k, v]) => [k, k === 'smtp_pass' ? '••••••••' : k.startsWith('mailer_templates') ? `(${String(v).length} chars of HTML)` : v]))
 console.log(apply ? 'Applying to Supabase project ' + env.SUPABASE_PROJECT_REF : 'Dry run. Would set on project ' + env.SUPABASE_PROJECT_REF + ':')
 console.log(JSON.stringify(show, null, 2))
 if (!apply) { console.log('\nNothing was changed. Run again with --apply to make these changes.'); process.exit(0) }
