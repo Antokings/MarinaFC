@@ -1,18 +1,11 @@
-name: Deploy to GitHub Pages
+name: Build site (dist)
 
+# Builds the website for https://www.marinafootballclub.com/ (settings in src/config/deploy.ts) and keeps the finished
+# "dist" folder as a download on the run (Actions -> the run -> Artifacts -> dist). Upload its contents to the web server.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -24,24 +17,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build
-        run: npm run build
-        env:
-          REPO_NAME: ${{ github.event.repository.name }}
-          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - run: npm run build
       - run: npm run check
-        env:
-          REPO_NAME: ${{ github.event.repository.name }}
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
+          name: dist
           path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

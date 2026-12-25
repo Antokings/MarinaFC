@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 const repo = process.env.REPO_NAME ?? readFileSync(join(root, 'src/config/deploy.ts'), 'utf8').match(/repoName:\s*'([^']+)'/)[1]
-const base = process.env.VITE_BASE ?? `/${repo}/`
+const deploySrc = readFileSync(join(root, 'src/config/deploy.ts'), 'utf8')
+const customDomain = /customDomain:\s*true/.test(deploySrc)   // served from the domain root, like vite.config.ts decides
+const base = process.env.VITE_BASE ?? (customDomain ? '/' : `/${repo}/`)
 let errors = 0
 const fail = (m) => { errors++; console.error('✗', m) }
 const ok = (m) => console.log('✓', m)

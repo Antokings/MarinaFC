@@ -13,4 +13,3 @@ supabase/.generated/
 
 # QA reports and screenshots stay local
 docs/qa-razorpay/
-dist-go-live
