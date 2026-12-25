@@ -18,8 +18,6 @@ import { RescheduleDialog } from '../components/account/RescheduleDialog'
 
 const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pending') && `${b.date}T${b.end_time === '00:00' ? '24:00' : b.end_time}` > `${istToday()}T${new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)}`
 
-// read before the login library consumes the link's #token (password reset emails land here)
-const recovering = typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
 
 /** After a successful log-in: staff go to the admin dashboard, parents to their portal, everyone else to the website home page. */
 async function goAfterLogin(navigate: (to: string) => void) {
@@ -34,6 +32,8 @@ export default function AccountPage() {
   const session = useSession()
   const navigate = useNavigate()
   const [link] = useState(readRecoveryLink) // opened from the reset-password email
+  // read when THIS visit starts (not once per page load): coming back to My bookings later must not show the reset form again
+  const [recovering] = useState(() => window.location.hash.includes('type=recovery'))
   const [verified, setVerified] = useState(false)
   const [finished, setFinished] = useState(false) // new password chosen and logged in
   const [expired, setExpired] = useState(false)

@@ -31,7 +31,7 @@ import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
 import { LogoMark } from '../components/ui/Logo'
 
 /** Parent portal (also the "Marina FC Parents" app when installed from this page). */
-const recovering = typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
+
 type Tab = 'home' | 'photos' | 'documents' | 'fees'
 const TABS: { id: Tab; label: string; Icon: typeof Home }[] = [
   { id: 'home', label: 'Home', Icon: Home }, { id: 'photos', label: 'Photos', Icon: Camera },
@@ -47,6 +47,8 @@ const niceName = (m: Media, child?: string) => `${tc([child, m.title].filter(Boo
 export default function ParentsPage() {
   const session = useSession()
   const [link] = useState(readRecoveryLink) // opened from the reset-password email
+  // read when THIS visit starts (not once per page load): coming back to the portal later must not show the reset form again
+  const [recovering] = useState(() => window.location.hash.includes('type=recovery'))
   const [verified, setVerified] = useState(false)
   const [finished, setFinished] = useState(false) // new password chosen and logged in
   const [expired, setExpired] = useState(false)
