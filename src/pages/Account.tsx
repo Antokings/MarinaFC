@@ -49,7 +49,9 @@ export default function AccountPage() {
     setErr('')
     try { await reconcilePayments(); const [p, b] = await Promise.all([getProfile(), myBookings()]); setProfile(p); setList(b) } catch (e) { setErr((e as Error).message) }
   }, [])
-  useEffect(() => { if (session) void load(); else if (session === null) { setProfile(null); setList(null) } }, [session, load])
+  // while choosing a new password after a reset, the page only shows that form: no profile / bookings are loaded for the temporary reset session
+  const resetting = !!session && (recovering || verified)
+  useEffect(() => { if (session && !resetting) void load(); else if (session === null) { setProfile(null); setList(null) } }, [session, resetting, load])
 
   async function cancel(b: Booking) {
     if (!window.confirm(`Cancel ${gameName(b.game)} on ${longDate(b.date)}, ${t12(b.start_time)}?`)) return

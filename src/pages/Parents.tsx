@@ -55,7 +55,9 @@ export default function ParentsPage() {
   if (!backendReady) return <Shell><p className="text-mist">The parent portal is not connected yet.</p></Shell>
   if (session === undefined) return <div className="grid min-h-screen place-items-center bg-ink text-mist">Loading…</div>
   if (!session) return <Landing recovery={link && !verified && !expired ? { link, onVerified: () => setVerified(true), onExpired: () => setExpired(true) } : null} expired={expired} />
-  return <Portal email={session.user.email ?? ''} resetting={recovering || verified} />
+  // choosing a new password after a reset: just that form (nothing of the portal is loaded for the temporary reset session)
+  if (recovering || verified) return <Shell><NewPassword /></Shell>
+  return <Portal email={session.user.email ?? ''} resetting={false} />
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
