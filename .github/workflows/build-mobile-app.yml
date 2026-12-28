@@ -40,8 +40,10 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
 
   ios:
+    # pinned Mac image: macos-latest is a busy alias ("job was not acquired by Runner" = no Mac free)
     if: ${{ inputs.platform == 'ios' || inputs.platform == 'both' }}
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
