@@ -4,12 +4,14 @@ import { MotionConfig } from 'framer-motion'
 import App from './App'
 import './index.css'
 import { setupPwa } from './lib/pwa'
+import { setupNative } from './lib/native'
 import { installEmailValidation } from './lib/emailValidation'
 import { installSelectArrow } from './lib/selectArrow'
 import { installFormValidation, installOneMessageGuard } from './lib/formValidation'
 import { ErrorBoundary, reloadForNewVersion } from './components/ui/ErrorBoundary'
 
 setupPwa()
+void setupNative()
 
 // A password-reset (or other auth) link can land on the home page if the project's Site URL points there.
 // Forward it, token and all, to the account page before the app starts, so the "choose a new password" form opens.

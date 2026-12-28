@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Marina FC</string>
+    <string name="title_activity_main">Marina FC</string>
+    <string name="package_name">com.marinafootballclub.app</string>
+    <string name="custom_url_scheme">com.marinafootballclub.app</string>
+</resources>

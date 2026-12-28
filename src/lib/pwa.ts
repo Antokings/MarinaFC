@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isNativeApp } from './native'
 
 /** Chrome / Edge / Samsung Internet fire this when the site can be installed; we keep it so a button can open the prompt. */
 interface InstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -11,7 +12,7 @@ export function setupPwa() {
   if (typeof window === 'undefined') return
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallPromptEvent; notify() })
   window.addEventListener('appinstalled', () => { deferred = null; try { localStorage.setItem('mfc-installed', '1') } catch { /* ignore */ } notify() })
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {   // the app ships its own files: no service worker inside it
     window.addEventListener('load', () => {
       const hadController = !!navigator.serviceWorker.controller
       navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((reg) => {
@@ -27,7 +28,7 @@ export function setupPwa() {
 }
 
 export const isStandalone = () =>
-  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+  typeof window !== 'undefined' && (isNativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
 /** iPhone / iPad (iPadOS reports itself as a Mac with touch) */
 export const isIOS = () =>
   typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))

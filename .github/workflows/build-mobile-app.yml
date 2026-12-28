@@ -1,0 +1,48 @@
+name: Build mobile app (Android + iOS check)
+
+# Manual only. Builds the Marina FC app from the same code as the website (see docs/MOBILE_APP.md).
+#  android : debug APK (install on a phone to test) + release AAB (the file Google Play takes; unsigned unless the signing secrets exist)
+#  ios     : compiles the iOS project for the simulator without signing, to prove it builds. Uploading to the App Store needs a Mac / Apple certificates (see the guide).
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:app
+      - run: npx cap sync android
+      - name: Build debug APK and release AAB
+        working-directory: android
+        run: ./gradlew assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:app
+      - run: npx cap sync ios
+      - name: Compile for the simulator (no signing)
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build

@@ -13,3 +13,8 @@ supabase/.generated/
 
 # QA reports and screenshots stay local
 docs/qa-razorpay/
+
+# app build output and upload bundle
+dist-app
+dist-go-live
+marinafc-site-for-upload.zip
