@@ -1,0 +1,50 @@
+name: Apply backend settings (Supabase)
+
+# Manual only. Reads the values from this repository's Settings -> Secrets and variables -> Actions
+# (same names as in .env) and applies them to Supabase:
+#   razorpay     = npm run setup:env          (Razorpay keys, other-apps sync -> Supabase Vault / config tables)
+#   auth-emails  = npm run setup:auth-emails  (Site URL, redirect list, Resend SMTP, branded reset / confirm emails)
+# Secrets are masked (***) in the log and never reach the website build.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to apply
+        type: choice
+        options: [razorpay, auth-emails]
+        default: razorpay
+      apply:
+        description: Really apply (untick for a dry run of auth-emails)
+        type: boolean
+        default: true
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Razorpay + other apps
+        if: ${{ inputs.what == 'razorpay' }}
+        run: npm run setup:env
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          CHANNEL_WEBHOOK_URL: ${{ secrets.CHANNEL_WEBHOOK_URL }}
+          CHANNEL_SECRET: ${{ secrets.CHANNEL_SECRET }}
+      - name: Auth emails
+        if: ${{ inputs.what == 'auth-emails' }}
+        run: npm run setup:auth-emails -- ${{ inputs.apply && '--apply' || '' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          MAIL_FROM_EMAIL: ${{ vars.MAIL_FROM_EMAIL }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
+          EXTRA_REDIRECT_URLS: ${{ vars.EXTRA_REDIRECT_URLS }}
