@@ -29,6 +29,11 @@
         </provider>
     </application>
 
+    <!-- UPI apps the payment window can open (Android 11+ needs them listed) -->
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" /></intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

@@ -9,7 +9,7 @@
     "check": "node scripts/check-dist.mjs",
     "setup:env": "node scripts/setup-backend-env.mjs",
     "setup:auth-emails": "node scripts/setup-auth-emails.mjs",
-    "build:app": "tsc --noEmit && vite build --outDir dist-app",
+    "build:app": "tsc --noEmit && vite build --outDir dist-app && node scripts/patch-app-html.mjs",
     "app:sync": "npm run build:app && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",

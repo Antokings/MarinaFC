@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { deploy } from '../../config/deploy'
 import { friendly, getClient } from '../booking/client'
 
 /**
@@ -42,18 +44,39 @@ function loadCheckout(): Promise<void> {
 
 export class PaymentCancelled extends Error { constructor() { super('Payment cancelled. Nothing was charged.') } }
 
+async function openNative(o: { key_id: string; order_id: string; amount: number; currency: string; description: string; prefill: Record<string, string> }, color: string): Promise<RzpSuccess> {
+  try {
+    return await RazorpayNative.open({ options: {
+      key: o.key_id, order_id: o.order_id, amount: o.amount, currency: o.currency, name: 'Marina FC', description: o.description,
+      image: new URL('icons/icon-192.png', deploy.siteUrl ?? 'https://www.marinafootballclub.com/').href,
+      prefill: o.prefill, theme: { color },
+    } })
+  } catch (e) {
+    const err = e as { code?: string | number; message?: string }
+    if (String(err.code) === '0' || /cancel/i.test(err.message ?? '')) throw new PaymentCancelled()
+    throw new Error(err.message || 'The payment did not go through. Nothing was charged.')
+  }
+}
+
+/** Native Razorpay checkout inside the Android app (src: android/.../RazorpayPlugin.java). The web checkout cannot open UPI apps from a WebView. */
+interface RazorpayNative { open(o: { options: Record<string, unknown> }): Promise<RzpSuccess> }
+const RazorpayNative = registerPlugin<RazorpayNative>('Razorpay')
+const useNativeCheckout = () => Capacitor.getPlatform() === 'android'
+
 /** Opens Razorpay for a booking advance, the balance of a booking, or a fee invoice; resolves with the database's answer once verified. */
 export async function payOnline<T>(kind: 'booking' | 'balance' | 'invoice', id: string): Promise<T> {
   const c = await getClient()
-  const [, start] = await Promise.all([loadCheckout(), c.rpc('pay_start', { p_kind: kind, p_id: id })])
+  const native = useNativeCheckout()
+  const [, start] = await Promise.all([native ? Promise.resolve() : loadCheckout(), c.rpc('pay_start', { p_kind: kind, p_id: id })])
   if (start.error) throw friendly(start.error.message)
   const o = start.data as { key_id: string; order_id: string; amount: number; currency: string; description: string; prefill: Record<string, string> }
   const lime = getComputedStyle(document.documentElement).getPropertyValue('--c-lime').trim().split(/\s+/).map(Number)
-  const res = await new Promise<RzpSuccess>((resolve, reject) => {
+  const color = lime.length === 3 && lime.every((n) => n >= 0) ? `#${lime.map((n) => n.toString(16).padStart(2, '0')).join('')}` : '#b6f23a'
+  const res = native ? await openNative(o, color) : await new Promise<RzpSuccess>((resolve, reject) => {
     const rz = new window.Razorpay!({
       key: o.key_id, order_id: o.order_id, amount: o.amount, currency: o.currency, name: 'Marina FC', description: o.description,
       image: new URL(`${import.meta.env.BASE_URL}icons/icon-192.png`, location.origin).href,
-      prefill: o.prefill, theme: { color: lime.length === 3 && lime.every((n) => n >= 0) ? `#${lime.map((n) => n.toString(16).padStart(2, '0')).join('')}` : '#b6f23a' },
+      prefill: o.prefill, theme: { color },
       handler: (r: RzpSuccess) => resolve(r),
       modal: { ondismiss: () => reject(new PaymentCancelled()), confirm_close: true },
     })

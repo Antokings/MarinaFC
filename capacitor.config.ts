@@ -14,6 +14,7 @@ const config: CapacitorConfig = {
   ios: { contentInset: 'automatic', backgroundColor: '#0b0e0d' },
   plugins: {
     SplashScreen: { launchShowDuration: 0, backgroundColor: '#0b0e0d', androidScaleType: 'CENTER_CROP', showSpinner: false },
+    SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'auto' },
     StatusBar: { style: 'DARK', backgroundColor: '#0b0e0d', overlaysWebView: false },
   },
 }
