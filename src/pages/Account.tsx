@@ -8,6 +8,8 @@ import { currentAdmin } from '../lib/booking/admin'
 import { RecoveryStep } from '../components/account/RecoveryStep'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
+import { contact } from '../config/contact'
+import { getClient } from '../lib/booking/client'
 import { onlineCharge, payOnline, PaymentCancelled, reconcilePayments, usePaymentInfo } from '../lib/payments/razorpay'
 import { cancelMyBooking, getProfile, logOut, myBookings, finishPasswordReset, readRecoveryLink, useSession } from '../lib/booking/account'
 import type { Booking, Profile } from '../lib/booking/types'
@@ -23,6 +25,9 @@ const isUpcoming = (b: Booking) => (b.status === 'confirmed' || b.status === 'pe
 async function goAfterLogin(navigate: (to: string) => void) {
   const admin = await currentAdmin().catch(() => null)
   if (admin) return navigate('/admin')
+  // test logins go straight to the booking flow, even if they also have linked children
+  const email = (await (await getClient()).auth.getSession().catch(() => null))?.data.session?.user.email?.toLowerCase()
+  if (email && contact.testBookingEmails.includes(email)) return navigate('/book')
   const parent = await parentStatus().catch(() => null)
   if (parent && parent.children > 0) return navigate('/parents')
   navigate('/')

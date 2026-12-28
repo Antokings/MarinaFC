@@ -24,6 +24,8 @@ export const contact = {
   hours: 'Office: Mon–Sat 8 AM–7 PM · Sunday: matches & events · Turf bookings open 24 hours' as string | null,
   /** 'apps' = temporary: /book shows a page to choose TurfTown / Playo / District. 'website' = our own booking flow. */
   bookingMode: 'apps' as 'apps' | 'website',
+  /** Test logins that see the real booking flow on /book while bookingMode is 'apps' (everyone else sees the app links). */
+  testBookingEmails: ['orbit@vinsinfo.com'] as string[],
   /** Other apps where the turf can be booked; shown as links on the "Book your slot" page. */
   bookingApps: [
     { name: 'TurfTown', url: 'https://open.turftown.in/venue/football/67309b86d1ce812f8887a4fd' },

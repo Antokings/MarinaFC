@@ -3,10 +3,13 @@ import { PageBanner } from '../components/ui/PageBanner'
 import { BookingFlow } from '../components/booking/BookingFlow'
 import { bannerImages } from '../config/gallery'
 import { contact } from '../config/contact'
+import { useSession } from '../lib/booking/account'
 
 export default function BookPage() {
   // temporary: until booking on our own site is switched back on, send people to the apps (config: contact.bookingMode)
-  const viaApps = contact.bookingMode === 'apps' && contact.bookingApps.length > 0
+  const session = useSession()
+  const isTester = !!session?.user.email && contact.testBookingEmails.includes(session.user.email.toLowerCase())
+  const viaApps = contact.bookingMode === 'apps' && contact.bookingApps.length > 0 && !isTester
   return (
     <>
       <PageBanner title="Book" kicker={viaApps ? 'Football, cricket or pickleball. Choose an app to book your slot.' : 'Football, cricket or pickleball. Open 24 hours, live availability, instant confirmation.'} image={bannerImages.book} scene="free" />

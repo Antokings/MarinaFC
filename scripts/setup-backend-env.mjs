@@ -1,10 +1,10 @@
 /**
  * Applies the secrets in .env to the Supabase database (Razorpay + other-apps sync).
- *   node scripts/setup-backend-env.mjs            -> writes supabase/.generated/backend_setup.sql (paste it into the Supabase SQL Editor)
- *   node scripts/setup-backend-env.mjs --apply    -> also runs it with psql against SUPABASE_DB_URL
+ *   npm run setup:env              -> reads .env and applies it to Supabase (needs SUPABASE_DB_URL; psql or the bundled pg driver)
+ *   npm run setup:env -- --no-apply -> only writes supabase/.generated/backend_setup.sql (paste it into the SQL Editor, then delete it)
  * Secrets go only to Supabase Vault. Nothing here ends up in the website bundle.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -56,9 +56,24 @@ const file = join(dir, 'backend_setup.sql')
 writeFileSync(file, out.join('\n') + '\n')
 console.log(`Wrote ${file}`)
 
-if (process.argv.includes('--apply')) {
-  if (!env.SUPABASE_DB_URL) { console.error('✗ --apply needs SUPABASE_DB_URL in .env (Supabase → Project Settings → Database → Connection string)'); process.exit(1) }
+// Applies by default when SUPABASE_DB_URL is in .env (use --no-apply to only write the file).
+// Uses psql if it is installed, otherwise the bundled "pg" driver, so no extra tools are needed.
+if (!process.argv.includes('--no-apply') && env.SUPABASE_DB_URL) {
+  const sql = readFileSync(file, 'utf8')
   const r = spawnSync('psql', [env.SUPABASE_DB_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-f', file], { stdio: 'inherit' })
-  if (r.error) { console.error('✗ psql was not found. Paste the generated file into the Supabase SQL Editor instead.'); process.exit(1) }
-  process.exit(r.status ?? 1)
-} else console.log('Next: paste that file into the Supabase SQL Editor and run it (or run again with --apply).')
+  let ok = !r.error && r.status === 0
+  if (r.error) {
+    try {
+      const { default: pg } = await import('pg')
+      const c = new pg.Client({ connectionString: env.SUPABASE_DB_URL, ssl: { rejectUnauthorized: false } })
+      await c.connect()
+      try { await c.query(sql); ok = true } finally { await c.end() }
+    } catch (e) { console.error('✗ Could not apply:', String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')) }
+  }
+  if (ok) {
+    rmSync(file, { force: true })   // it contains the secrets: never leave it on disk
+    console.log('✓ Applied to Supabase. The generated file was deleted.')
+    process.exit(0)
+  }
+  process.exit(1)
+} else console.log(env.SUPABASE_DB_URL ? 'Written only (--no-apply). Paste the file into the Supabase SQL Editor, then delete it.' : 'SUPABASE_DB_URL is not set in .env: paste the generated file into the Supabase SQL Editor, then delete it.')

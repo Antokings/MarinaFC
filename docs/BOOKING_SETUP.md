@@ -145,7 +145,7 @@ None of those apps gives venues an API, so this works through a channel manager 
 - Test: `bash supabase/tests/run_sync_tests.sh` (55 checks, webhook stubbed).
 
 ## Secrets from .env (Razorpay, other apps)
-`cp .env.example .env`, fill `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (and optionally `CHANNEL_*`), then `npm run setup:env` and paste `supabase/.generated/backend_setup.sql` into the Supabase SQL Editor (or `npm run setup:env -- --apply` with `SUPABASE_DB_URL` set and `psql` installed). The Key ID goes to `payment_config`, the Key Secret to Supabase Vault, and the site switches from demo to Razorpay (`select public.payment_mode();` → `razorpay`). Re-run it to rotate keys. Delete the generated file afterwards.
+`cp .env.example .env`, fill `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (and optionally `CHANNEL_*`), then run `npm run setup:env`. It reads `.env` and applies it straight to Supabase (needs `SUPABASE_DB_URL`; secrets go to Vault and the temporary SQL file is deleted). `npm run setup:env -- --no-apply` only writes the file for pasting into the SQL Editor. Run it again whenever the Razorpay keys change (e.g. test → live).
 
 ## Kredam manual mode (migration 027)
 - Checked 23 Dec 2026: kredam.in publishes no API, webhook, iCal or Zapier. Kredam links Playo, Hudle, District, KheloMore and TurfTown through venue logins and its dashboard ("blocking a slot closes it everywhere at once"). Whether it can take a feed from your own website is **not stated**; ask Kredam (WhatsApp +91 79887 07297, hello@kredam.in).
