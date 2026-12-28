@@ -189,6 +189,14 @@ export const routes: RouteDef[] = [
     description: "Parents: see your child's photos and progress reports, and pay monthly academy fees.",
   },
   {
+    id: 'delete-account',
+    path: '/delete-account',
+    label: 'Delete account',
+    nav: false,
+    title: 'Delete your account | Marina FC',
+    description: 'How to delete your Marina FC account and personal data, and what is kept.',
+  },
+  {
     id: 'account',
     path: '/account',
     label: 'My bookings',

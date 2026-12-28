@@ -19,3 +19,8 @@ dist-app
 dist-go-live
 marinafc-site-for-upload.zip
 app-builds
+
+# signing keys never go in git
+*.jks
+*.keystore
+keystore.properties

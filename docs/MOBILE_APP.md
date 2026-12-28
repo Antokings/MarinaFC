@@ -38,7 +38,7 @@ Raise the build number in Xcode for every upload.
 - Google Play Console: one-time US$25. Apple Developer Program: US$99/year. Register as an organisation (needs a D-U-N-S number) so the club, not a person, is the seller.
 
 ## Before submitting: checklist
-1. **Delete account inside the app.** Required by Apple (5.1.1(v)) and Google. Not built yet: needs a database function that removes the login and anonymises personal data.
+1. **Delete account inside the app.** Required by Apple (5.1.1(v)) and Google. Built: "Delete my account" on My bookings and in the Parent portal calls the database function `delete_my_account()` (migration 037), and https://www.marinafootballclub.com/delete-account explains it for the Play Console form. Check migration 037 is applied in Supabase before submitting.
 2. **Privacy policy URL**: https://www.marinafootballclub.com/privacy (exists). Fill in the data-safety form (Google) and privacy labels (Apple): name, email, phone, photos of children (parents), payment info is handled by Razorpay.
 3. **Payments**: Razorpay Checkout runs inside the app's web view. Test UPI apps, cards and net banking on real Android and iPhone devices. If UPI app switching fails on a device, add Razorpay's native SDK/plugin.
    Apple: turf slots and academy fees are real-world services, so card/UPI payment is allowed (not In-App Purchase).
@@ -50,3 +50,10 @@ Raise the build number in Xcode for every upload.
 
 ## Gating the test (until the website booking is switched on)
 `/book` shows the TurfTown / Playo / District links to everyone except the logins in `contact.testBookingEmails` (src/config/contact.ts). The app follows the same rule, because it is the same code. Switch `contact.bookingMode` to `'website'` to open booking to all.
+
+## Store texts
+Draft listing, data-safety and App Privacy answers: docs/STORE_LISTING.md.
+
+## Release signing (Android)
+Create the upload key once: `keytool -genkey -v -keystore marinafc-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`. Never commit it (`*.jks` is git-ignored).
+In GitHub add secrets `ANDROID_KEYSTORE_BASE64` (the file, base64: `base64 -w0 marinafc-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The "Build mobile app" workflow then produces a signed `.aab` for Play. `versionCode` follows the GitHub run number, so every build is newer than the last.

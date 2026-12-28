@@ -144,6 +144,7 @@ We do not sell your data and we do not use it for third-party advertising.
 
 ## Your rights
 - You can ask to see, correct or delete your personal data, or withdraw consent, by contacting us. We reply within 30 days.
+- You can also delete your account yourself, in the app or on the website, under "Delete my account" (see /delete-account). Past bookings and payments are kept without your name, because we must keep our accounts.
 
 ## Contact (grievance officer)
 ${reach}`,

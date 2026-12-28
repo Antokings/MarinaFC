@@ -25,6 +25,7 @@ const Book = lazy(() => import('./pages/Book'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
 const Pay = lazy(() => import('./pages/Pay'))
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
 const Parents = lazy(() => import('./pages/Parents'))
 const Careers = lazy(() => import('./pages/Careers'))
 const PolicyPage = lazy(() => import('./pages/Policy'))
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="book" element={<Suspense fallback={<Fallback />}><Book /></Suspense>} />
           {(['terms', 'refunds', 'delivery', 'privacy'] as const).map((id) => <Route key={id} path={id} element={<Suspense fallback={<Fallback />}><PolicyPage id={id} /></Suspense>} />)}
           <Route path="careers" element={<Suspense fallback={<Fallback />}><Careers /></Suspense>} />
+          <Route path="delete-account" element={<Suspense fallback={<Fallback />}><DeleteAccount /></Suspense>} />
           <Route path="account" element={<Suspense fallback={<Fallback />}><Account /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>

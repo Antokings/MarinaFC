@@ -9,6 +9,7 @@ import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
 import { finishPasswordReset, logOut, readRecoveryLink, useSession, type RecoveryLink } from '../lib/booking/account'
+import { DeleteAccountCard } from '../components/account/DeleteAccount'
 import { fmtDate, rupees } from '../lib/booking/format'
 import { titleCase } from '../lib/text'
 import { useAppManifest } from '../lib/pwa'
@@ -167,6 +168,7 @@ function Portal({ email }: { email: string }) {
             {linkReqs.length > 0 && <div><h2 className="mb-2 font-display text-xl font-bold uppercase">Your requests</h2><LinkRequests items={linkReqs} /></div>}
             <RegisterNewChildLink />
             <button type="button" className="btn-ghost" onClick={() => void logOut()}><LogOut size={16} /> Log out</button>
+            <DeleteAccountCard />
           </div>
         )}
 
@@ -294,6 +296,7 @@ function Portal({ email }: { email: string }) {
               </section>
             )}
             </div>
+            <DeleteAccountCard className="mt-10 mb-24 sm:mb-0" />
           </>
         )}
       </main>

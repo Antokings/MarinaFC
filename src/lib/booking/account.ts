@@ -60,6 +60,11 @@ export async function verifyRecoveryLink(l: RecoveryLink) {
   window.history.replaceState(null, '', window.location.pathname + window.location.hash) // the single-use code leaves the address bar, used or not
   if (error) throw friendly(/expired|invalid|used/i.test(error.message) ? 'LINK_EXPIRED' : error.message)
 }
+/** Deletes the logged-in person's account (database function delete_my_account), then clears the login on this device. */
+export async function deleteMyAccount() {
+  await rpc<{ deleted: boolean }>('delete_my_account')
+  try { await (await getClient()).auth.signOut({ scope: 'local' }) } catch { /* the login no longer exists on the server: nothing left to sign out of */ }
+}
 export async function logOut() { const c = await getClient(); await c.auth.signOut() }
 export async function resetPassword(email: string, returnPath = 'account/') {
   const c = await getClient()

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { parentStatus } from '../lib/academy/parent'
 import { currentAdmin } from '../lib/booking/admin'
+import { DeleteAccountCard } from '../components/account/DeleteAccount'
 import { RecoveryStep } from '../components/account/RecoveryStep'
 import { AlertTriangle, CalendarDays, Loader2, LogOut, Pencil } from 'lucide-react'
 import { backendReady } from '../config/backend'
@@ -141,6 +142,8 @@ export default function AccountPage() {
                 <ul className="space-y-3 opacity-70">{past.map((b) => <Row key={b.id} b={b} />)}</ul>
               </section>
             )}
+
+            <DeleteAccountCard className="mt-4" />
           </div>
         )}
       </div>
