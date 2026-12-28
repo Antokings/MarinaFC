@@ -5,9 +5,16 @@ name: Build mobile app (Android + iOS check)
 #  ios     : compiles the iOS project for the simulator without signing, to prove it builds. Uploading to the App Store needs a Mac / Apple certificates (see the guide).
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: What to build (iOS needs a Mac runner and can wait ~15 minutes in the queue)
+        type: choice
+        options: [android, ios, both]
+        default: android
 
 jobs:
   android:
+    if: ${{ inputs.platform != 'ios' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +40,7 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
 
   ios:
+    if: ${{ inputs.platform == 'ios' || inputs.platform == 'both' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
