@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- marinafc://payment?... : the payment page in the browser hands the result back to the app -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="marinafc" android:host="payment" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -28,11 +35,6 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
     </application>
-
-    <!-- UPI apps the payment window can open (Android 11+ needs them listed) -->
-    <queries>
-        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" /></intent>
-    </queries>
 
     <!-- Permissions -->
 

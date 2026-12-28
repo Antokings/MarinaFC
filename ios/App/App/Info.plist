@@ -66,6 +66,15 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.marinafootballclub.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>marinafc</string></array>
+		</dict>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>upi</string><string>gpay</string><string>tez</string><string>phonepe</string><string>paytmmp</string><string>paytm</string><string>bhim</string><string>credpay</string><string>amazonpay</string><string>whatsapp</string>

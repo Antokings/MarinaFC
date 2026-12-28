@@ -22,6 +22,11 @@ export async function setupNative() {
 
   // A link for this site opened the app: show the same page inside the app (keeps the token in ?query / #hash for the reset form)
   void App.addListener('appUrlOpen', ({ url }) => {
+    // the payment page (opened in the phone's browser) hands the result back: marinafc://payment?status=ok&payment=..&order=..&sig=..
+    if (url.startsWith('marinafc://payment')) {
+      try { window.dispatchEvent(new CustomEvent('mfc-payment', { detail: Object.fromEntries(new URL(url).searchParams) })) } catch { /* ignore */ }
+      return
+    }
     try {
       const u = new URL(url)
       const base = import.meta.env.BASE_URL.replace(/\/$/, '')

@@ -198,6 +198,15 @@ export const routes: RouteDef[] = [
     description: 'Log in to see and manage your Marina FC bookings.',
   },
   {
+    id: 'pay',
+    path: '/pay',
+    label: 'Payment',
+    nav: false,
+    noindex: true,
+    title: 'Secure payment | Marina FC',
+    description: 'Secure Razorpay payment for Marina FC. Opened from the Marina FC app.',
+  },
+  {
     id: 'admin',
     path: '/admin',
     label: 'Admin',

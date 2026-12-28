@@ -24,6 +24,7 @@ import NotFound from './pages/NotFound'
 const Book = lazy(() => import('./pages/Book'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Account = lazy(() => import('./pages/Account'))
+const Pay = lazy(() => import('./pages/Pay'))
 const Parents = lazy(() => import('./pages/Parents'))
 const Careers = lazy(() => import('./pages/Careers'))
 const PolicyPage = lazy(() => import('./pages/Policy'))
@@ -61,6 +62,8 @@ export default function App() {
           <Route path="account" element={<Suspense fallback={<Fallback />}><Account /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>
+        {/* payment page the app opens in the phone's browser (UPI apps work there); hands the result back to the app */}
+        <Route path="pay" element={<Suspense fallback={<Fallback />}><Pay /></Suspense>} />
         {/* the admin portal has its own screen: no public menu, footer or booking buttons */}
         <Route path="admin" element={<Suspense fallback={<Fallback />}><Admin /></Suspense>} />
         {/* parent portal / parents' app: its own app-style screen */}
