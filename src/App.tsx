@@ -73,6 +73,7 @@ export default function App() {
         <Route path="parents" element={<Suspense fallback={<Fallback />}><Parents /></Suspense>} />
       </Routes>
       <UpdateBar />
+      <OfflineScreen />
     </BrowserRouter>
   )
 }
