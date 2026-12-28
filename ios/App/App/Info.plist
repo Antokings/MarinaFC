@@ -66,6 +66,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Marina FC uses the camera only when you choose to take a photo to attach, such as a CV or an academy photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Marina FC reads a photo or file only when you choose one to attach.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

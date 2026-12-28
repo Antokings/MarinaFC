@@ -53,6 +53,7 @@ export function friendly(message: string): ApiError {
     [/NOT_PAID|NOT_CONFIRMED/, 'NOT_CONFIRMED', 'Only confirmed bookings with the advance paid can be rescheduled.'],
     [/COACHING_HOURS|COACHING_PROTECTED/, 'COACHING_HOURS', 'That time is reserved for coaching.'],
     [/LOGIN_REQUIRED/, 'LOGIN_REQUIRED', 'Please log in to continue.'],
+    [/Could not find the function .*delete_my_account|PGRST202.*delete_my_account/, 'DELETE_NOT_READY', 'Account deletion is being switched on. Please email support@marinafootballclub.com from your account email and we will delete it within 30 days.'],
     [/HAS_UPCOMING_BOOKINGS/, 'HAS_UPCOMING_BOOKINGS', 'You have an upcoming booking. Please cancel it (or play it) first, then delete your account.'],
     [/ADMIN_ACCOUNT/, 'ADMIN_ACCOUNT', 'This is a staff account. Ask the Marina FC owner to remove it.'],
     [/PROFILE_REQUIRED/, 'PROFILE_REQUIRED', 'Please add your name and mobile number first.'],
