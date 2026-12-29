@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
  * The app talks to the same Supabase project as the website, so bookings, payments and parent data are shared.
  */
 const config: CapacitorConfig = {
-  appId: 'com.marinafootballclub.app',
+  appId: 'com.traininghub.app',
   appName: 'Marina FC',
   webDir: 'dist-app',
   backgroundColor: '#0b0e0d',

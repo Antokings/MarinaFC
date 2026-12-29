@@ -8,7 +8,7 @@ Do not write any password in this file: the repository is public. Give the revie
 | | |
 |---|---|
 | App name | Marina FC |
-| Package / bundle id | `com.marinafootballclub.app` |
+| Package / bundle id | `com.traininghub.app` |
 | Category | Sports |
 | Content rating | Everyone (no user-generated public content, no ads). Do **not** tick "made for kids": parents log in, children do not. |
 | Support email | support@marinafootballclub.com |

@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.marinafootballclub.app"
+    namespace = "com.traininghub.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.marinafootballclub.app"
+        applicationId "com.traininghub.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // every build needs a higher number than the last one in the store: GitHub's run number does that automatically

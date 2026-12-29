@@ -1,4 +1,4 @@
-package com.marinafootballclub.app;
+package com.traininghub.app;
 
 import com.getcapacitor.BridgeActivity;
 

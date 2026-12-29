@@ -7,7 +7,7 @@ payments, parents and admin data are shared with the website. Nothing about the 
 | | Website | Store app |
 |---|---|---|
 | Build | `npm run build` → `dist/` (upload to the web server) | `npm run build:app` → `dist-app/` |
-| Id | www.marinafootballclub.com | `com.marinafootballclub.app`, name "Marina FC" |
+| Id | www.marinafootballclub.com | `com.traininghub.app`, name "Marina FC" |
 | Updates | upload new files | new store release (the app ships its own copy of the files) |
 
 ## Everyday commands
