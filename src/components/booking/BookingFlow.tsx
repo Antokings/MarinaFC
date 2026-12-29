@@ -3,7 +3,6 @@ import { Toasted } from '../ui/Toast'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Eye, Loader2, ShieldCheck, UserRound } from 'lucide-react'
 import { backendReady } from '../../config/backend'
-import { contact } from '../../config/contact'
 import { getDaySlots, getPrice, getPublicConfig } from '../../lib/booking/api'
 import { bookSlot, cancelMyBooking, getProfile, updateHold, useSession } from '../../lib/booking/account'
 import { previewConfig, previewSlots } from '../../lib/booking/preview'
@@ -335,17 +334,6 @@ export function BookingFlow() {
         </div>
       ))}
 
-
-      {contact.bookingApps.length > 0 && (
-        <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4" data-testid="booking-apps">
-          <p className="text-sm text-mist">Prefer another app? You can also book Marina Arena on:</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            {contact.bookingApps.map((a) => (
-              <a key={a.name} href={a.url} target="_blank" rel="noopener noreferrer" className="btn-ghost !px-5 !py-2.5 text-sm">Book on {a.name}</a>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-8">

@@ -48,5 +48,5 @@ Raise the build number in Xcode for every upload.
 7. **Reset / sign-up email links** open the website in a browser. To open them inside the app, add Android App Links (`/.well-known/assetlinks.json`) and iOS Universal Links (`apple-app-site-association` + the Associated Domains capability) for www.marinafootballclub.com.
 8. Icons: `assets/icon-only.png` was upscaled from the 512 px site icon. Replace it with the club's original 1024×1024 logo and run `npm run app:assets` for sharper store icons.
 
-## Booking mode
-`contact.bookingMode` is `'website'`: /book shows the real booking flow to everyone and asks for a login (or sign-up) before a booking is made. Set it to `'apps'` to show only the TurfTown / Playo / District links again (logins in `contact.testBookingEmails` still see the real flow).
+## Booking
+/book shows the real booking flow to everyone and asks for a login (or sign-up) before a booking is made. The site no longer links to other booking apps (TurfTown, Playo, District).
