@@ -9,6 +9,7 @@ import { backendReady } from '../config/backend'
 import { bannerImages } from '../config/gallery'
 import { asset } from '../lib/asset'
 import { finishPasswordReset, logOut, readRecoveryLink, useSession, type RecoveryLink } from '../lib/booking/account'
+import { contact } from '../config/contact'
 import { DeleteAccountCard } from '../components/account/DeleteAccount'
 import { fmtDate, rupees } from '../lib/booking/format'
 import { titleCase } from '../lib/text'
@@ -89,6 +90,8 @@ function Landing({ recovery, expired }: { recovery: { link: RecoveryLink; onVeri
 interface Data { students: Student[]; programs: Program[]; guardians: Guardian[]; media: Media[]; tags: MediaTag[]; invoices: FeeInvoice[]; biz: Business | null; posts: Post[] }
 
 function Portal({ email }: { email: string }) {
+  // fee payment stays closed for parents (parentPortal.feePaymentOpen) except for the test logins, who pay the test amount
+  const payOpen = parentPortal.feePaymentOpen || contact.testBookingEmails.includes(email.toLowerCase())
   const [st, setSt] = useState<ParentStatus | null>(null)
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
@@ -211,7 +214,7 @@ function Portal({ email }: { email: string }) {
                 {due.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/40 bg-orange-500/10 p-5">
                     <div><p className="font-display text-xl font-bold uppercase">Fee due: {rupees(due.reduce((s, i) => s + Number(i.total), 0))}</p><p className="text-sm text-white/75">{due.map((i) => `${nameOf(i.student_id)} · ${monthLabel(i.period_month)}`).join(', ')}</p></div>
-                    <button type="button" className="btn-primary" disabled={!parentPortal.feePaymentOpen} title={parentPortal.feePaymentOpen ? undefined : parentPortal.closedNote} onClick={() => due.length === 1 ? setPaying(due[0]) : go('fees')}>Pay now</button>
+                    <button type="button" className="btn-primary" disabled={!payOpen} title={payOpen ? undefined : parentPortal.closedNote} onClick={() => due.length === 1 ? setPaying(due[0]) : go('fees')}>Pay now</button>
                   </div>
                 )}
                 {linkReqs.some((q) => q.status !== 'linked') && <LinkRequests items={linkReqs.filter((q) => q.status !== 'linked')} />}
@@ -270,7 +273,7 @@ function Portal({ email }: { email: string }) {
               <section data-testid="p-fees">
                 <h1 className="mb-1 font-display text-3xl font-bold uppercase">Fees</h1>
                 <p className="mb-4 text-sm text-mist">Each month's invoice appears here as soon as the academy raises it. Please pay by the {d.biz?.fee_due_day ?? 10}th.</p>
-                {!parentPortal.feePaymentOpen && <p className="mb-4 rounded-xl border border-orange-400/40 bg-orange-500/10 p-3 text-sm text-orange-100" role="note" data-testid="fee-pay-closed">{parentPortal.closedNote}</p>}
+                {!payOpen && <p className="mb-4 rounded-xl border border-orange-400/40 bg-orange-500/10 p-3 text-sm text-orange-100" role="note" data-testid="fee-pay-closed">{parentPortal.closedNote}</p>}
                 {due.length > 0 && <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-white/10 bg-ink/60 px-4 py-3" data-testid="fee-total"><span className="text-mist">{child === 'all' ? 'All children' : nameOf(child)}</span><b className="font-display text-2xl">Total due {rupees(due.reduce((n, i) => n + Number(i.total), 0))}</b><span className="text-sm text-mist">{due.length} unpaid invoice{due.length > 1 ? 's' : ''}</span></p>}
                 {invoices.length === 0 ? <p className="text-mist">No fee invoices yet.</p> : (
                   <ul className="space-y-3">
@@ -284,7 +287,7 @@ function Portal({ email }: { email: string }) {
                           </div>
                           <p className="font-display text-2xl font-bold">{rupees(Number(i.total))}</p>
                           <div className="flex w-full gap-2 sm:w-auto">
-                            {i.status === 'unpaid' && <button type="button" className="btn-primary flex-1 !py-2 sm:flex-none" disabled={!parentPortal.feePaymentOpen} title={parentPortal.feePaymentOpen ? undefined : parentPortal.closedNote} onClick={() => setPaying(i)} data-testid="pay-fee">Pay now</button>}
+                            {i.status === 'unpaid' && <button type="button" className="btn-primary flex-1 !py-2 sm:flex-none" disabled={!payOpen} title={payOpen ? undefined : parentPortal.closedNote} onClick={() => setPaying(i)} data-testid="pay-fee">Pay now</button>}
                             <button type="button" className="btn-ghost flex-1 !py-2 sm:flex-none" onClick={() => showInvoice(i)}><FileText size={16} /> {i.status === 'paid' ? 'Receipt' : 'Invoice'}</button>
                           </div>
                         </li>
@@ -318,7 +321,7 @@ function Portal({ email }: { email: string }) {
           <div className="mt-4"><RegisterNewChildLink /></div>
         </div>
       </Modal>
-      {paying && parentPortal.feePaymentOpen && <FeeCheckout invoice={paying} childName={nameOf(paying.student_id)} onClose={() => setPaying(null)} onPaid={() => void load()} onReceipt={showInvoice} />}
+      {paying && payOpen && <FeeCheckout invoice={paying} childName={nameOf(paying.student_id)} onClose={() => setPaying(null)} onPaid={() => void load()} onReceipt={showInvoice} />}
     </div>
   )
 }

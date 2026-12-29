@@ -24,3 +24,4 @@ app-builds
 *.jks
 *.keystore
 keystore.properties
+/*.zip
