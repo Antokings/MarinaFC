@@ -1,7 +1,9 @@
 {
   "name": "marina-fc",
   "version": "1.0.0",
-  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -14,7 +16,7 @@
     "app:sync": "npm run build:app && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
-    "app:assets": "capacitor-assets generate --assetPath assets"
+    "app:assets": "npx --yes @capacitor/assets@4 generate --assetPath assets"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.2",
@@ -35,7 +37,6 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
-    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.7.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
