@@ -8,7 +8,7 @@ Built with **React 19 · React Router · Vite · TypeScript · Tailwind CSS · F
 
 ## 1. Quick start
 
-Requires Node.js 20+ (22 recommended).
+Requires Node.js 22.12+ (or 20.19+) — Vite 8 will not start on older 20.x. If `npm run dev` fails with "Cannot find native binding", install a current Node, then delete `node_modules` and `package-lock.json` and run `npm install` again.
 
 ```bash
 npm install
