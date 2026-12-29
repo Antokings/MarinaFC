@@ -36,7 +36,7 @@ football, turf, pickleball, booking, academy, Chennai, kids football, sports, Ma
 ## Notes for the reviewers
 - The app is a native shell around the club's booking and parent portal. Payments open Razorpay in the phone's browser and return to the app.
 - Test login for booking: provide the test email and password in the sign-in information box.
-- Booking is currently limited to test logins while online booking is being switched on; other users see links to the booking apps. (Remove this note once `contact.bookingMode` is set to 'website'.)
+- Booking is open to everyone; people browse times first and must log in or create an account to book.
 - Parents' area: needs a parent account linked to a child. Provide a parent test login if the reviewers need to see it.
 - Account deletion: My bookings (bottom of the page) or Parent portal, "Delete my account".
 

@@ -48,12 +48,5 @@ Raise the build number in Xcode for every upload.
 7. **Reset / sign-up email links** open the website in a browser. To open them inside the app, add Android App Links (`/.well-known/assetlinks.json`) and iOS Universal Links (`apple-app-site-association` + the Associated Domains capability) for www.marinafootballclub.com.
 8. Icons: `assets/icon-only.png` was upscaled from the 512 px site icon. Replace it with the club's original 1024×1024 logo and run `npm run app:assets` for sharper store icons.
 
-## Gating the test (until the website booking is switched on)
-`/book` shows the TurfTown / Playo / District links to everyone except the logins in `contact.testBookingEmails` (src/config/contact.ts). The app follows the same rule, because it is the same code. Switch `contact.bookingMode` to `'website'` to open booking to all.
-
-## Store texts
-Draft listing, data-safety and App Privacy answers: docs/STORE_LISTING.md.
-
-## Release signing (Android)
-Create the upload key once: `keytool -genkey -v -keystore marinafc-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`. Never commit it (`*.jks` is git-ignored).
-In GitHub add secrets `ANDROID_KEYSTORE_BASE64` (the file, base64: `base64 -w0 marinafc-upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. The "Build mobile app" workflow then produces a signed `.aab` for Play. `versionCode` follows the GitHub run number, so every build is newer than the last.
+## Booking mode
+`contact.bookingMode` is `'website'`: /book shows the real booking flow to everyone and asks for a login (or sign-up) before a booking is made. Set it to `'apps'` to show only the TurfTown / Playo / District links again (logins in `contact.testBookingEmails` still see the real flow).
